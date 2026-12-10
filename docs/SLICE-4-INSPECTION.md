@@ -83,7 +83,7 @@ Meetings (FeltKit 0.5.3 runtime, its own state)
     │  as Meetings principal "collab-space" (registered by a Meetings admin, invited by the host)
 Collab Space (FeltKit 0.6.3 runtime, its own state)
     ▲  decision.get@1, decision.consumer.record@1 over POST /appport
-    │  as Collab Space principal "checklist" (an agent session with a viewer grant on the workspace)
+    │  as Collab Space principal "app:checklist" (an agent session with a viewer grant on the workspace)
 checklist (appboundry.app/1 artifact on AppBoundry 1.16.0, its own state)
 ```
 

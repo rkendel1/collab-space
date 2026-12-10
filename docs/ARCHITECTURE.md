@@ -1,4 +1,4 @@
-# Architecture (Slices 1–3)
+# Architecture (Slices 1–4)
 
 collab-space is a FeltKit application (`npm create feltkit@latest`, FeltKit 0.6.3). Every workspace lives in the
 deployment that serves it. Whoever runs that deployment owns the data, the domain and the accounts. Nothing in
@@ -14,6 +14,20 @@ browser ◄── live queries (objects, presence) and the workspace.cursor chan
                                                                         └── FeltKit: accounts, sessions, roles,
                                                                             audit trail, activity log
 ```
+
+## Across products (Slice 4, ADR 018, docs/CROSS-PRODUCT.md)
+
+```
+Meetings (own deployment) ◄── integration "meetings": POST /appport, credential in FeltKit custody,
+                              each call in _feltkit_integration_calls ── feltkit/promotions.ts
+Collab Space decisions: origin = collab-space.resource-ref/1 (a reference, never a copy), decisionConsumers
+checklist on AppBoundry ──► capabilities@1 → Collab Space /appport (decision.get, decision.consumer.record),
+                              each call in B's own _appboundry_outbound
+```
+
+Collab Space never writes to another product and never runs a package. It reads a source as its own principal
+there. Applications reach it as ordinary principals with ordinary grants. Changes are pulled and recorded
+(source checks, consumer records); there is no event bus. Pure contract code is in `shared/crossproduct.ts`.
 
 ## Domain model (`shared/model.ts`, `feltkit/app.ts`)
 

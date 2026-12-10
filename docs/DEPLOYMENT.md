@@ -49,6 +49,30 @@ invitation links are copied by the owner (ADR 011).
   no AppBoundry, makes no outbound call to a package host, and holds no credentials for one.
 - **The UI ships with stack-ui 0.11.0** (bundled by Vite). No CDN or runtime fetch is involved.
 
+## Slice 4: cross-product promotion (optional configuration)
+
+Promotion reads decisions from a Meetings deployment (docs/CROSS-PRODUCT.md, ADR 018). Without this
+configuration everything else works, and `promotion.*` answers `FAILED_PRECONDITION` (`source_unavailable`).
+
+| Variable | Meaning |
+|---|---|
+| `MEETINGS_URL` | Meetings' base URL. In production FeltKit refuses one that is not HTTPS or is a loopback address. |
+| `FELTKIT_CREDENTIAL_MEETINGS` | A Meetings session for the principal Collab Space reads as (an agent session, e.g. id `collab-space`). Held by FeltKit, sent as a bearer token, never shown to callers. |
+
+On the Meetings side, an administrator registers that principal (`orgagents.register`), and each meeting's host
+invites it. Meetings checks both on every read and can revoke either at any time.
+
+For an application that consumes decisions (e.g. the checklist package on AppBoundry):
+- Issue it a Collab Space agent session (`feltkit session create --env production --type agent --id app:<name>
+  --role agent`, before the server starts) and grant that principal `viewer` on the workspaces it may read.
+- Its operator binds `decision.get@1` and `decision.consumer.record@1` to `https://<collab-space>/appport` with
+  that session as the credential (`appboundry run … --capabilities bindings.json`; example in
+  docs/CROSS-PRODUCT.md §5).
+
+Revoking the grant, or the session, cuts it off on the next call.
+
+Exports are now `collab-space.workspace/4`: upgrade a target deployment before importing one.
+
 ## Option A: bare Node
 
 ```bash

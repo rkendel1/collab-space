@@ -79,6 +79,21 @@ byte for byte with `tests/fixtures/checklist-1.0.0.manifest.json`.
 | Built in isolation, introduced, bound, removed | `tests/e2e/package.e2e.mjs`, part of `npm run test:e2e`; evidence in `docs/evidence/packages/composition.json` (reference host) and `composition-appboundry.json` (AppBoundry 1.16.0, with `APPBOUNDRY_BIN`) |
 | Introduced through the canvas | `tests/e2e/browser.e2e.mjs`; screenshots 19 and 20 in `docs/evidence/screenshots` |
 
+## checklist 1.1.0: a package that consumes decisions (Slice 4)
+
+1.1.0 adds two entries to the manifest's `requires`:
+- `decision.get` 1: read the decision an item rests on;
+- `decision.consumer.record` 1: tell its provider which item depends on it.
+
+The package names no Collab Space type: whatever the operator binds provides those capabilities. An item may
+carry a `basis` (provider, decision, revision, status, standing, when read, whether reported):
+- `addItem` refuses a basis that is not an accepted decision;
+- `checkBasis` re-reads and updates only the basis, so the item stays the package's own.
+
+The package uses `ctx.capabilities` through AppBoundry's `capabilities@1`; it still has no network of its own.
+The fixture is `tests/fixtures/checklist-1.1.0.manifest.json`. Slice 3 instances that reference 1.0.0 stay on
+1.0.0: there is no instance upgrade.
+
 ## Gaps (honest)
 
 - **Configuration contract.** `appboundry.app/1` has no field for it. Collab Space reads the arguments of

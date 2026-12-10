@@ -29,12 +29,13 @@ import { createServer as createHttpsServer } from "node:https";
 import { request as httpRequest } from "node:http";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
+import { createRequire } from "node:module";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FELTKIT = join(ROOT, "node_modules/.bin/feltkit");
 const EVIDENCE = process.env.E2E_EVIDENCE_CROSSPRODUCT ?? join(ROOT, "docs/evidence/crossproduct");
-const MEETINGS_DIR = process.env.MEETINGS_DIR ?? [join(ROOT, "../rkendel1/meetings"), "/home/user/rkendel1/meetings"].find((d) => existsSync(join(d, "node_modules/.bin/feltkit")));
-const APPBOUNDRY = process.env.APPBOUNDRY_BIN || null;
+const MEETINGS_DIR = [process.env.MEETINGS_DIR, join(ROOT, "../rkendel1/meetings"), "/home/user/rkendel1/meetings"].filter(Boolean).find((d, i) => (i === 0 || !process.env.MEETINGS_DIR) && existsSync(join(d, "node_modules/.bin/feltkit")));
+const APPBOUNDRY = process.env.APPBOUNDRY_BIN && existsSync(process.env.APPBOUNDRY_BIN) ? process.env.APPBOUNDRY_BIN : null;
 const ARTIFACT = join(ROOT, "packages/checklist/checklist.app");
 const missing = [!MEETINGS_DIR && "a Meetings checkout with node_modules (MEETINGS_DIR)", !APPBOUNDRY && "the AppBoundry CLI (APPBOUNDRY_BIN)", !existsSync(join(ARTIFACT, "manifest.json")) && "the checklist artifact (cd packages/checklist && npm ci && npm run build:artifact)"].filter(Boolean);
 
@@ -373,6 +374,79 @@ test("Application A (Meetings) → Collab Space → Application B (checklist on 
   assert.equal(exD.origin.reference.resource.id, proposedInA.id);
   assert.equal(exported.decisionConsumers.length, 1);
   note("13. history is durable and readable by a viewer; export carries references, not source records", { superseded: { rid: old.rid, status: old.status, supersededBy: old.supersededBy }, trail: ops, export: { format: exported.format, decisionsWithOrigin: exported.decisions.filter((x) => x.origin).length, decisionConsumers: exported.decisionConsumers.length } });
+
+  /* ---------------------------------------------------------------- UI: the same three running applications, in a browser */
+  // The owner promotes a third Meetings decision through the Work panel, re-reads its source, and inspects the
+  // superseded decision B rests on. Screenshots go to the evidence directory; rendered snapshots feed the stack-ui gate.
+  const pricing = await fn(mBase, "mutation", "decisions:add", { code: meeting.code, text: "Publish the beta pricing page" }, mNotetaker);
+  const { chromium } = createRequire(import.meta.url)("playwright");
+  const screens = join(EVIDENCE, "screens");
+  mkdirSync(screens, { recursive: true });
+  const snaps = mkdtempSync(join(tmpdir(), "crossproduct-snapshots-"));
+  const snapshotFiles = [];
+  const browser = await chromium.launch();
+  let viaUi;
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 })).newPage();
+    const shot = async (name) => {
+      await page.screenshot({ path: join(screens, `${name}.png`), fullPage: true });
+      const file = join(snaps, `${name}.html`);
+      writeFileSync(file, `<!doctype html>\n${await page.evaluate(() => document.documentElement.outerHTML)}`);
+      snapshotFiles.push(file);
+    };
+    const why = async (e) => { throw new Error(`${e.message}\nat ${page.url()}:\n${(await page.locator("[data-testid=work-panel]").innerText({ timeout: 2000 }).catch(() => page.locator("body").innerText())).slice(0, 1500)}`); };
+    await page.goto(`${csBase}/`);
+    await page.locator("#auth-email").fill("owner@example.org").catch(why);
+    await page.locator("#auth-password").fill("correct horse battery staple");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("heading", { name: "Workspaces" }).waitFor().catch(why);
+
+    // The superseded decision B rests on: a reference, its source check, its consumer marked stale.
+    await page.goto(`${csBase}/w/${W.rid}/d/${D.rid}`);
+    const originPanel = page.getByTestId("decision-origin");
+    await originPanel.waitFor().catch(why);
+    assert.equal(await originPanel.getAttribute("data-resource"), proposedInA.id);
+    assert.equal(await page.getByTestId("decision-detail").getAttribute("data-status"), "superseded");
+    assert.match(await originPanel.innerText(), /Owned by\s*Meetings \(meetings@0\.1\.0\), not this workspace/i);
+    // B re-read the decision after it was superseded (12a), so its record says revision 3 / superseded: not stale.
+    const consumerNow = (await fn(csBase, "query", "promotions:consumers", { rid: D.rid }, owner.token))[0];
+    assert.equal(await page.getByTestId("consumer").getAttribute("data-stale"), String(consumerNow.stale));
+    assert.match(await page.getByTestId("decision-consumers").innerText(), new RegExp(`checklist@1\\.1\\.0[\\s\\S]*read revision ${consumerNow.observedRevision} \\(${consumerNow.observedStatus}\\)`));
+    await shot("superseded-decision-with-consumer");
+
+    // Promote through the dialog: Collab Space reads the meeting server-side; the person chooses decision and evidence.
+    await page.getByRole("tab", { name: "Decisions" }).click().catch(why);
+    await page.getByTestId("promote-open").click({ timeout: 10_000 }).catch(why);
+    const dialog = page.getByRole("dialog", { name: "Promote a decision from Meetings" });
+    await dialog.getByLabel("Meeting code").fill(meeting.code);
+    await dialog.getByRole("button", { name: "Read meeting" }).click();
+    await dialog.getByLabel("Decision").waitFor().catch(why);
+    const offered = await dialog.getByLabel("Decision").locator("option").allInnerTexts();
+    assert.equal(offered.length, 2, `already-promoted decisions are not offered again: ${offered.join(" | ")}`);
+    await dialog.getByLabel("Decision").selectOption(pricing.id);
+    await dialog.getByRole("checkbox").first().check();
+    await shot("promote-dialog");
+    await dialog.getByRole("button", { name: "Promote as proposal" }).click();
+    const detail = page.getByTestId("decision-detail");
+    await detail.and(page.locator('[data-status="proposed"]')).waitFor().catch(why);
+    await page.getByTestId("decision-origin").and(page.locator(`[data-resource="${pricing.id}"]`)).waitFor();
+    assert.equal(await page.getByTestId("source-check").getAttribute("data-standing"), "unchecked");
+    await page.getByRole("button", { name: "Read Meetings again" }).click();
+    await page.locator('[data-testid="source-check"][data-standing="current"]').waitFor().catch(why);
+    await shot("promoted-via-ui-source-current");
+    viaUi = { rid: await detail.getAttribute("data-rid"), status: await detail.getAttribute("data-status") };
+  } finally {
+    await browser.close();
+  }
+  const viaApi = await fn(csBase, "query", "decisions:get", { rid: viaUi.rid }, owner.token);
+  assert.deepEqual([viaApi.status, viaApi.origin.reference.resource.id, viaApi.origin.evidence.length, viaApi.origin.lastCheck.standing], ["proposed", pricing.id, 1, "current"]);
+  let gate = "not run (STACK_UI_CONFORMANCE not set)";
+  if (process.env.STACK_UI_CONFORMANCE) {
+    const r = spawnSync(process.execPath, [process.env.STACK_UI_CONFORMANCE, "--independent", "collab-space", "--app", "--html", ...snapshotFiles, "--css", "src/styles.css", "--source", "src", "--exceptions", "stack-exceptions.json"], { cwd: ROOT, encoding: "utf8" });
+    assert.equal(r.status, 0, `stack-ui gate over the promotion screens:\n${r.stdout}\n${r.stderr}`);
+    gate = `passed (${snapshotFiles.length} rendered screens)`;
+  }
+  note("UI: promotion, source re-read and consumers in a browser against the same running applications", { promotedViaUi: { rid: viaUi.rid, meetingsDecision: pricing.id, status: viaApi.status, evidence: viaApi.origin.evidence.map((e) => e.kind), sourceCheck: viaApi.origin.lastCheck.standing }, screenshots: ["superseded-decision-with-consumer.png", "promote-dialog.png", "promoted-via-ui-source-current.png"], stackUiGate: gate });
 
   // B's own ledger: every outbound call, who initiated it, under which grant (AppBoundry's record, not ours).
   await b.stop();

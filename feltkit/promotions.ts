@@ -46,9 +46,9 @@ async function readSource(ctx: any, op: "manifest" | "decisions" | "context", ca
     // A 4xx answer from the source arrives as a failed integration call (UPSTREAM_REJECTED) whose message carries the
     // AppPort response it returned: the source's own error code is what counts. Anything else (no answer, a 5xx, an
     // unknown outcome) means the source is unavailable.
-    const text = `${error?.message ?? ""} ${(() => { try { return JSON.stringify(error?.details ?? ""); } catch { return ""; } })()}`;
-    const appport = /"error":\{"code":"([A-Z_]+)","message":"((?:[^"\\]|\\.)*)/.exec(text);
-    if (error?.code === "UPSTREAM_REJECTED" && appport) return { ok: false, code: appport[1]!, message: appport[2]!.slice(0, 300) };
+    // FeltKit keeps the first 200 characters of the body, so the message may be cut: marked with "…", never padded.
+    const appport = /"error":\{"code":"([A-Z_]+)","message":"((?:[^"\\]|\\.)*)(")?/.exec(String(error?.message ?? ""));
+    if (error?.code === "UPSTREAM_REJECTED" && appport) return { ok: false, code: appport[1]!, message: appport[2]!.replace(/\\(.)/g, "$1").slice(0, 300) + (appport[3] ? "" : "…") };
     return { ok: false, code: error?.code === "UPSTREAM_REJECTED" ? "UPSTREAM_REJECTED" : "UNAVAILABLE", message: String(error?.message ?? error).slice(0, 300) };
   }
 }

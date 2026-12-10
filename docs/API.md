@@ -161,30 +161,31 @@ Codes:
 
 ## 5. AppPort and MCP
 
-FeltKit publishes Collab Space's **65 capabilities** from the same functions, counted in the live manifest
+FeltKit publishes Collab Space's **70 capabilities** from the same functions, counted in the live manifest
 (2026-12-10):
 
 | Namespace | Count |
 |---|---|
 | `workspace.*` | 21 |
 | `commitment.*` | 7 |
-| `decision.*` | 7 |
+| `decision.*` | 9 (with `decision.consumer.record` and `decision.consumers`, Slice 4) |
 | `object.*` | 6 |
 | `package.*` | 6 |
 | `session.*` | 6 |
 | `canvas.*` | 4 |
 | `presence.*` | 4 |
+| `promotion.*` | 3 (Slice 4) |
 | `relationship.*` | 3 |
 | `record.history` | 1 |
 
-The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 78 in all. Agents get the same
+The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 83 in all. Agents get the same
 revision checks, grant scoping and revocation through every interface. There is no separate agent endpoint:
 
 - the manifest is at `/appport/manifest`, and discovery at `/.well-known/appport`;
 - MCP is at `/mcp`, with a bearer token. Tools are named by capability, for example `object_list`,
   `object_create`.
 
-## 6. Export format `collab-space.workspace/3`
+## 6. Export format `collab-space.workspace/4`
 
 `GET /v1/workspaces/{ref}/export` (owner only). The document holds:
 
@@ -193,11 +194,12 @@ revision checks, grant scoping and revocation through every interface. There is 
 - the workspace, canvases, objects and relationships;
 - `sessions`, `decisions` and `commitments` (format 2, Slice 3);
 - `packageInstances` (format 3: package reference and configuration only, ADR 016);
+- decision `origin` references and `decisionConsumers` (format 4, Slice 4: references to other products' resources and consumers' statements, never their records);
 - history;
 - `notIncluded`. Not included: grants and access requests, accounts and sessions (principals are local to a
-  deployment), personal checkpoints, presence, and package artifacts and package state.
+  deployment), personal checkpoints, presence, package artifacts and package state, and any other product's records (a promoted decision's source and evidence stay in that product).
 
-`workspaces:importWorkspace` on any deployment restores the document with the same rids. Formats 1, 2 and 3
+`workspaces:importWorkspace` on any deployment restores the document with the same rids. Formats 1, 2, 3 and 4
 are accepted. The importer becomes the owner, grants are not carried, and `importedFrom` records the source.
 The whole document is one function argument, so FeltKit's request size limit bounds an import. That limit
 was not measured.
@@ -251,3 +253,19 @@ curl -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" "$ORIGIN/v1
 | `DELETE /v1/workspaces/{ref}/packages/{rid}` | `packages:remove` | Refused while a canvas object shows it |
 
 A canvas object of type `app` that shows an instance has content `{ "instance": "pi_…" }` and nothing else.
+
+## 9. Cross-product promotion and consumption (Slice 4, ADR 018, docs/CROSS-PRODUCT.md)
+
+| Function | Capability | Access | What it does |
+|---|---|---|---|
+| `promotions:preview {ref, source: "meetings", meeting}` (action) | `promotion.preview` | write | Reads the meeting from Meetings as Collab Space's principal there: decisions and the evidence on offer |
+| `promotions:promote {ref, source, meeting, decision, evidence?[]}` (action) | `promotion.promote` | write | Re-reads the source; writes a **proposed** decision with an `origin` reference. Idempotent per workspace and source resource |
+| `promotions:checkSource {rid}` (action) | `promotion.checksource` | read | Re-reads the source; records `origin.lastCheck` (`current`, `changed`, `retired`, `inaccessible`, `unavailable`). Never changes the decision |
+| `promotions:recordConsumer {rid, application, resource, observedRevision, processing?}` | `decision.consumer.record` | read | The calling principal states which of its resources rests on the decision and which revision it read |
+| `promotions:consumers {rid}` | `decision.consumers` | read | Those records, each with `stale` (revision or status moved since) |
+
+Every decision now carries `standing` (`proposed`, `current`, `historical`, `rejected`) and, when promoted,
+`origin`. `decision.accept`, `decision.reject` and `decision.supersede` refuse any principal that is not a person
+(`FORBIDDEN`, `details.reason: "person_required"`). Promotion needs the deployment to be configured with
+`MEETINGS_URL` and `FELTKIT_CREDENTIAL_MEETINGS` (docs/DEPLOYMENT.md).
+

@@ -69,6 +69,7 @@ These are gaps any Boundry product would hit, so they were fixed in stack-ui, no
 | React camel-cases hyphenated SVG attributes | The Shell sidebar toggle made React warn about `stroke-width` on every render | Browser parity test, fails without the fix |
 | `TextField` types accept `date`, `time`, `datetime-local` | The core already rendered them; the React types did not allow them | Type test and fixture |
 | `collab.session.status`, `collab.decision.status`, `collab.commitment.status` mappings (D44, needs owner confirmation) | Tones are decided in the foundation; `direct-tone` forbids a product choosing them | Unit tests pin every value; contract table |
+| `collab.source.standing`, `collab.consumer.state` mappings (D46, Slice 4, needs owner confirmation) | A refused read and a silent source must not look alike; the product may not pick tones itself | Unit tests pin every value; contract table |
 | `conformance.mjs --independent <id>` and rule `family-claim` (D45) | 0.11.0 cannot check an application outside the portfolio | 4 unit tests |
 | `--source` no longer reports a `role` passed to the shared `Dialog`/`ConfirmAction` | False positive found by this gate | Unit test, fails without the fix |
 

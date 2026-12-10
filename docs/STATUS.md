@@ -1,3 +1,44 @@
+# Slice 4 status: cross-product work promotion and application participation
+
+Verified on 2026-12-10. Exact commands and outputs are in EVIDENCE.md, "Slice 4". The design is in ADR 018 and
+CROSS-PRODUCT.md.
+
+## Implemented and verified (with real applications)
+
+| Requirement | Where | Verified by |
+|---|---|---|
+| A creates work; Collab Space reads it through A's own AppPort, as its own principal there, and records it as a **proposal** with a resource reference, evidence and provenance | `feltkit/promotions.ts`, `shared/crossproduct.ts` | cross-product e2e, steps 1–3 (real Meetings) |
+| Reference ≠ copy; one promotion per workspace and source resource; forged ids and unlisted evidence refused | `promotion.promote` | e2e steps 2–3; unit "reference contract" |
+| Only an authorized person accepts or rejects; stale and concurrent decisions refused; rejection distinct from supersession | `person_required`, Slice 3 lifecycle | e2e steps 4–6; unit "only a person…" |
+| B (an AppBoundry artifact) discovers, reads with provenance, references, tracks revision, detects rejected and superseded, cannot change or decide | checklist 1.1.0, `decision.get`, `decision.consumer.record` | e2e steps 6–8, 12 (AppBoundry 1.16.0) |
+| Ownership: A's record unchanged by acceptance; B's item stays in B; nobody writes into another product | — | e2e step 8 (four refusals) |
+| Authority: discovery ≠ authorization; reference ≠ grant; evidence stays under the source's authorization; revocation; cross-workspace isolation; unauthenticated refused | grants, Meetings registration, AppBoundry bindings | e2e steps 3, 4, 8, 11, 12 |
+| Change propagation: source changed, unavailable and recovered, refused and restored, superseded, revoked; each side keeps and marks its last reading | `promotion.checksource`, B's `checkBasis` | e2e steps 9–12 |
+| Restart of all three; export/import `/4` with origins and consumers | `collab-space.workspace/4` | e2e steps 10, 13; unit "export /4…" |
+| Audit: person, application principal, initiator, originating application, workspace, capability, resource, grant | history, consumer records, B's `_appboundry_outbound` | e2e step 13 and ledger check |
+| UI: promote dialog, origin panel (a dashed reference, not an owned record), re-read the source, consumers with staleness, superseded state | `src/Promotion.tsx` | e2e browser stage (3 screenshots); stack-ui gate passes over them |
+
+## Incomplete
+
+- **`retired`** is implemented and unit-tested, but the real Meetings cannot remove a decision, so it is not
+  shown end to end.
+- **One source.** `SOURCES` holds Meetings only. Another product needs its own reader; the contract is generic.
+- **Source checks are explicit.** Nothing schedules them, and each is a history entry.
+- **checklist instances from Slice 3 stay 1.0.0**: there is no instance upgrade.
+- **The new indicators are label-only** until stack-ui releases `collab.source.standing` and
+  `collab.consumer.state` (D46, on the stack-ui branch).
+- **"Inspect the original"** is a server-side re-read shown in Collab Space, not a link into Meetings. The
+  browser holds no Meetings session, and a link would authorize nothing.
+
+## Blocked (platform, not built around)
+
+- **Delegated application access across deployments:** hosted AuthBoundry refuses on-behalf-of.
+- **Push notification of changes:** AppPort events are at-most-once; AppBoundry does not deliver webhooks.
+- **An application principal type:** AuthBoundry has human, agent and service only. Applications are agent
+  principals.
+- **Meetings and Collab Space as AppBoundry artifacts:** refused by the build (integrations, agents, presence,
+  channels).
+
 # Slice 3 status: collaborative continuity, stack-ui adoption, package composition
 
 Verified on 2026-12-10. Exact commands and outputs are in EVIDENCE.md, "Slice 3".

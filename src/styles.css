@@ -157,3 +157,11 @@
 .collab-space-refs li { font-size: var(--stack-text-sm-size); display: flex; flex-wrap: wrap; gap: var(--stack-space-1); align-items: baseline; }
 .collab-space-refs q { display: block; width: 100%; }
 .collab-space-history summary { cursor: pointer; font-size: var(--stack-text-sm-size); }
+
+/* A reference to a resource another product owns (Slice 4): dashed, never styled like an owned record. */
+.collab-space-reference { border: 1px dashed var(--stack-color-border-strong); border-radius: var(--stack-radius-md); padding: var(--stack-space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--stack-space-2); min-width: 0; overflow-wrap: anywhere; }
+.collab-space-reference > * { min-width: 0; }
+.collab-space-reference .collab-space-row { flex-wrap: wrap; }
+.collab-space-reference h4, .collab-space-reference h5 { margin: 0; }
+.collab-space-hint { color: var(--stack-color-text-muted); margin: 0; }
+.collab-space-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--stack-space-1); }
