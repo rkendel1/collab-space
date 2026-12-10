@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "feltkit dev",
     "build": "feltkit build",
+    "build:artifact": "node scripts/build-artifact.mjs",
     "start": "feltkit start",
     "test": "feltkit test",
     "inspect": "feltkit inspect",

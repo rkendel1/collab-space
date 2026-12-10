@@ -1,0 +1,7 @@
+{
+  "name": "collab-space",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The AppBoundry build of Collab Space (ADR 019). Not a second application: its backend modules are the FeltKit project's own (symlinks into ../feltkit), plus one host adapter (feltkit/promotions.ts) and its host module (feltkit/host.ts). Build it with `npm run build:artifact` from the repository root."
+}
