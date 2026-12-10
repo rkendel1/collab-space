@@ -1,21 +1,21 @@
 {
   "before": {
-    "id": "urn:collab-space:workspace:ws_-eQAtTQfiW3KKWLKIT8nvQ",
-    "rid": "ws_-eQAtTQfiW3KKWLKIT8nvQ",
+    "id": "urn:collab-space:workspace:ws_E9SoXPAcwFs63RsM6p1vag",
+    "rid": "ws_E9SoXPAcwFs63RsM6p1vag",
     "canonicalPath": "/w/moving",
-    "permalinkPath": "/w/ws_-eQAtTQfiW3KKWLKIT8nvQ",
+    "permalinkPath": "/w/ws_E9SoXPAcwFs63RsM6p1vag",
     "resolvedFromAlias": false,
-    "canonicalUrl": "http://localhost:44799/w/moving",
-    "permalink": "http://localhost:44799/w/ws_-eQAtTQfiW3KKWLKIT8nvQ"
+    "canonicalUrl": "http://localhost:43009/w/moving",
+    "permalink": "http://localhost:43009/w/ws_E9SoXPAcwFs63RsM6p1vag"
   },
   "after": {
-    "id": "urn:collab-space:workspace:ws_-eQAtTQfiW3KKWLKIT8nvQ",
-    "rid": "ws_-eQAtTQfiW3KKWLKIT8nvQ",
+    "id": "urn:collab-space:workspace:ws_E9SoXPAcwFs63RsM6p1vag",
+    "rid": "ws_E9SoXPAcwFs63RsM6p1vag",
     "canonicalPath": "/w/moving",
-    "permalinkPath": "/w/ws_-eQAtTQfiW3KKWLKIT8nvQ",
+    "permalinkPath": "/w/ws_E9SoXPAcwFs63RsM6p1vag",
     "resolvedFromAlias": false,
     "canonicalUrl": "https://canvas.example.com/w/moving",
-    "permalink": "https://canvas.example.com/w/ws_-eQAtTQfiW3KKWLKIT8nvQ"
+    "permalink": "https://canvas.example.com/w/ws_E9SoXPAcwFs63RsM6p1vag"
   },
   "redirect": {
     "status": 308,

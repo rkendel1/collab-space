@@ -1,29 +1,29 @@
 {
   "format": "collab-space.workspace/4",
-  "exportedAt": "2026-12-10T06:59:13.826Z",
+  "exportedAt": "2026-12-10T14:11:28.073Z",
   "identity": {
-    "id": "urn:collab-space:workspace:ws_2QvbXHGZQ6TLBfrrxZd4Sg",
-    "rid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+    "id": "urn:collab-space:workspace:ws_LJLzPSoeO1I2YpzcR88JJg",
+    "rid": "ws_LJLzPSoeO1I2YpzcR88JJg",
     "slug": "portable",
     "aliases": []
   },
   "workspace": {
-    "rid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+    "rid": "ws_LJLzPSoeO1I2YpzcR88JJg",
     "slug": "portable",
     "name": "Portable",
     "description": "",
     "ownerId": "acct_e5147e05991962691d9624f4caf93149",
     "visibility": "public",
     "config": {
-      "defaultCanvas": "cv_2P97ibhhMvTVKs1940fg6g"
+      "defaultCanvas": "cv_CinHN4_YF5F8iFLH6YHcVw"
     },
-    "createdAt": 1796885953762,
+    "createdAt": 1796911888012,
     "createdBy": {
       "id": "acct_e5147e05991962691d9624f4caf93149",
       "type": "user",
       "displayName": "Alice"
     },
-    "updatedAt": 1796885953762,
+    "updatedAt": 1796911888012,
     "updatedBy": {
       "id": "acct_e5147e05991962691d9624f4caf93149",
       "type": "user",
@@ -32,8 +32,8 @@
   },
   "canvases": [
     {
-      "rid": "cv_2P97ibhhMvTVKs1940fg6g",
-      "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+      "rid": "cv_CinHN4_YF5F8iFLH6YHcVw",
+      "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
       "name": "Main",
       "position": 0,
       "coordinates": "infinite",
@@ -42,20 +42,20 @@
         "y": 0,
         "zoom": 1
       },
-      "createdAt": 1796885953762,
+      "createdAt": 1796911888012,
       "createdBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
         "displayName": "Alice"
       },
-      "updatedAt": 1796885953762
+      "updatedAt": 1796911888012
     }
   ],
   "objects": [
     {
-      "rid": "ob_XuF04crPLISVfusL5YXQIQ",
-      "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
-      "canvasRid": "cv_2P97ibhhMvTVKs1940fg6g",
+      "rid": "ob_lyANTKqcJ_M0ES2hnzZq1w",
+      "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
+      "canvasRid": "cv_CinHN4_YF5F8iFLH6YHcVw",
       "type": "note",
       "x": 5,
       "y": 5,
@@ -72,13 +72,13 @@
         "canvas": 1,
         "content": 1
       },
-      "createdAt": 1796885953805,
+      "createdAt": 1796911888050,
       "createdBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
         "displayName": "Alice"
       },
-      "updatedAt": 1796885953805,
+      "updatedAt": 1796911888050,
       "updatedBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
@@ -94,38 +94,38 @@
   "decisionConsumers": [],
   "history": [
     {
-      "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+      "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
       "seq": 1,
       "op": "workspace.created",
       "resource": {
         "kind": "workspace",
-        "rid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg"
+        "rid": "ws_LJLzPSoeO1I2YpzcR88JJg"
       },
-      "subjectRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+      "subjectRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
         "displayName": "Alice"
       },
-      "at": 1796885953764,
-      "requestId": "req_a4969c84-57f6-4efc-bc9b-7aa46637a927",
+      "at": 1796911888013,
+      "requestId": "req_f7c769bb-ed62-45ee-bc4f-a6fdc9477c54",
       "after": {
-        "rid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+        "rid": "ws_LJLzPSoeO1I2YpzcR88JJg",
         "slug": "portable",
         "name": "Portable",
         "description": "",
         "ownerId": "acct_e5147e05991962691d9624f4caf93149",
         "visibility": "public",
         "config": {
-          "defaultCanvas": "cv_2P97ibhhMvTVKs1940fg6g"
+          "defaultCanvas": "cv_CinHN4_YF5F8iFLH6YHcVw"
         },
-        "createdAt": 1796885953762,
+        "createdAt": 1796911888012,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user",
           "displayName": "Alice"
         },
-        "updatedAt": 1796885953762,
+        "updatedAt": 1796911888012,
         "updatedBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user",
@@ -134,24 +134,24 @@
       }
     },
     {
-      "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+      "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
       "seq": 2,
       "op": "canvas.created",
       "resource": {
         "kind": "canvas",
-        "rid": "cv_2P97ibhhMvTVKs1940fg6g"
+        "rid": "cv_CinHN4_YF5F8iFLH6YHcVw"
       },
-      "subjectRid": "cv_2P97ibhhMvTVKs1940fg6g",
+      "subjectRid": "cv_CinHN4_YF5F8iFLH6YHcVw",
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
         "displayName": "Alice"
       },
-      "at": 1796885953764,
-      "requestId": "req_a4969c84-57f6-4efc-bc9b-7aa46637a927",
+      "at": 1796911888013,
+      "requestId": "req_f7c769bb-ed62-45ee-bc4f-a6fdc9477c54",
       "after": {
-        "rid": "cv_2P97ibhhMvTVKs1940fg6g",
-        "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+        "rid": "cv_CinHN4_YF5F8iFLH6YHcVw",
+        "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
         "name": "Main",
         "position": 0,
         "coordinates": "infinite",
@@ -160,36 +160,36 @@
           "y": 0,
           "zoom": 1
         },
-        "createdAt": 1796885953762,
+        "createdAt": 1796911888012,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user",
           "displayName": "Alice"
         },
-        "updatedAt": 1796885953762
+        "updatedAt": 1796911888012
       }
     },
     {
-      "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
+      "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
       "seq": 3,
       "op": "object.created",
       "resource": {
         "kind": "object",
-        "rid": "ob_XuF04crPLISVfusL5YXQIQ"
+        "rid": "ob_lyANTKqcJ_M0ES2hnzZq1w"
       },
-      "subjectRid": "ob_XuF04crPLISVfusL5YXQIQ",
+      "subjectRid": "ob_lyANTKqcJ_M0ES2hnzZq1w",
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user",
         "displayName": "Alice"
       },
-      "at": 1796885953805,
+      "at": 1796911888050,
       "toRevision": 1,
-      "requestId": "req_dcef5e30-87a7-47d2-a0e6-e17ff1cea43f",
+      "requestId": "req_82da4df7-9a31-48cb-848f-2d06dc92eb81",
       "after": {
-        "rid": "ob_XuF04crPLISVfusL5YXQIQ",
-        "workspaceRid": "ws_2QvbXHGZQ6TLBfrrxZd4Sg",
-        "canvasRid": "cv_2P97ibhhMvTVKs1940fg6g",
+        "rid": "ob_lyANTKqcJ_M0ES2hnzZq1w",
+        "workspaceRid": "ws_LJLzPSoeO1I2YpzcR88JJg",
+        "canvasRid": "cv_CinHN4_YF5F8iFLH6YHcVw",
         "type": "note",
         "x": 5,
         "y": 5,
@@ -206,13 +206,13 @@
           "canvas": 1,
           "content": 1
         },
-        "createdAt": 1796885953805,
+        "createdAt": 1796911888050,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user",
           "displayName": "Alice"
         },
-        "updatedAt": 1796885953805,
+        "updatedAt": 1796911888050,
         "updatedBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user",
