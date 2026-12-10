@@ -1,0 +1,631 @@
+{
+  "recordedAt": "2026-12-10T04:36:20.645Z",
+  "node": "26.15.0",
+  "applications": {
+    "A": {
+      "id": "meetings",
+      "version": "0.1.0",
+      "runtime": "FeltKit 0.5.3 (feltkit dev)"
+    },
+    "CS": {
+      "id": "collab-space",
+      "runtime": "FeltKit 0.6.3 (feltkit start, production)"
+    },
+    "B": {
+      "id": "checklist",
+      "version": "1.1.0",
+      "runtime": "AppBoundry 1.16.0"
+    }
+  },
+  "performance": {
+    "promoteMs": 67,
+    "bAddItemWithBasisMs": 65,
+    "bCheckBasisAfterRestartMs": 125,
+    "checkSourceMs": {
+      "runs": 10,
+      "median": 55,
+      "max": 70
+    },
+    "bCheckBasisMs": {
+      "runs": 10,
+      "median": 46,
+      "max": 61
+    }
+  },
+  "journal": [
+    {
+      "step": "A: Meetings running on its own state",
+      "application": {
+        "id": "meetings",
+        "name": "meetings",
+        "version": "0.1.0",
+        "description": "Video meetings that people and agents attend together: chat, reactions, live captions, recaps."
+      },
+      "capabilities": 38,
+      "url": "http://127.0.0.1:38709",
+      "state": "(temporary)"
+    },
+    {
+      "step": "1. A created an outcome and evidence",
+      "meeting": "tgk-wcvp-yyw",
+      "decisions": [
+        {
+          "id": "mxh2e2f5389325fdd6c2",
+          "text": "Ship the beta to design partners on Friday",
+          "status": "proposed",
+          "madeBy": "Notetaker",
+          "source": "agent"
+        },
+        {
+          "id": "mxh2e2fga6d0bb5ff3ab",
+          "text": "Freeze the public API on Thursday",
+          "status": "decided",
+          "madeBy": "Ada Lovelace",
+          "source": "person"
+        }
+      ],
+      "evidence": {
+        "actionItem": "mxh2e2fpbfff7ccfde12",
+        "kind": "pull_request",
+        "ref": "rkendel1/beta#12"
+      },
+      "unregisteredRead": {
+        "code": "FORBIDDEN",
+        "message": "This agent is not one of this organization's active agents. An administrator registers it (orgagents.register)."
+      }
+    },
+    {
+      "step": "CS: Collab Space running (production) on its own state",
+      "url": "http://localhost:34809",
+      "workspace": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+      "otherWorkspace": "ws_gRx6slAyHQPCQpA413yzYw",
+      "grants": {
+        "lin": "viewer",
+        "sam": "editor",
+        "agent:scout": "editor (agent)",
+        "app:checklist": "viewer (application principal of B)"
+      }
+    },
+    {
+      "step": "2–3. Collab Space read A's decision through Meetings' AppPort and recorded a proposal",
+      "promoted": {
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "status": "proposed",
+        "origin": {
+          "source": "meetings",
+          "reference": {
+            "format": "collab-space.resource-ref/1",
+            "application": {
+              "id": "meetings",
+              "version": "0.1.0"
+            },
+            "resource": {
+              "type": "meetings.decision",
+              "id": "mxh2e2f5389325fdd6c2",
+              "within": "tgk-wcvp-yyw"
+            },
+            "capability": {
+              "name": "decisions.list",
+              "version": 1
+            },
+            "revision": {
+              "native": null,
+              "observed": "sha256:38a3068b5d5c20e1557c630d1eb87b8f054bf76148b5b24f1eacfbf452126872"
+            },
+            "owner": {
+              "id": "notetaker",
+              "name": "Notetaker",
+              "kind": "agent"
+            },
+            "sourceCreatedAt": 1796877367744,
+            "access": {
+              "decidedBy": "meetings",
+              "readAs": "collab-space",
+              "requirement": "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read"
+            }
+          },
+          "sourceStatus": "proposed",
+          "evidence": [
+            {
+              "kind": "meetings.pull_request",
+              "id": "mxh2e2fpbfff7ccfde12/pull_request/rkendel1/beta#12",
+              "by": "Ada Lovelace",
+              "at": 1796877367777
+            }
+          ],
+          "readAs": {
+            "principalId": "collab-space",
+            "decisionId": "dec_trace_01M9F3SH9D379NT3MF2HWBK2HP"
+          },
+          "promotedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "promotedAt": 1796877370690
+        }
+      },
+      "decidedInMeetingsStillProposedHere": {
+        "rid": "dc_wNhNbHKDsVaUIjnZSU1TkQ",
+        "sourceStatus": "decided",
+        "status": "proposed"
+      },
+      "samePromotionTwice": {
+        "created": false,
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw"
+      },
+      "forgedResource": {
+        "code": "NOT_FOUND",
+        "message": "Meetings lists no decision mx_not_a_real_decision in meeting tgk-wcvp-yyw for this deployment.",
+        "details": {
+          "reason": "source_not_listed"
+        }
+      },
+      "viewerPromote": "FORBIDDEN",
+      "unknownMeeting": {
+        "reason": "source_refused",
+        "standing": "inaccessible",
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "step": "4. without acceptance authority: denied",
+      "viewer": "FORBIDDEN",
+      "agentWithWrite": {
+        "reason": "person_required",
+        "principalType": "agent"
+      },
+      "applicationPrincipal": "FORBIDDEN",
+      "unauthenticatedRead": 401
+    },
+    {
+      "step": "5–6. an authorized person accepted; one of two simultaneous acceptances won",
+      "accepted": {
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "status": "accepted",
+        "revision": 2,
+        "decidedBy": {
+          "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+          "type": "user",
+          "displayName": "Olu Owner"
+        },
+        "decidedAt": 1796877371045
+      },
+      "loser": {
+        "reason": "stale_revision",
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "baseRevision": 1,
+        "revision": 2,
+        "lastChangedBy": {
+          "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+          "type": "user",
+          "displayName": "Olu Owner"
+        },
+        "current": {
+          "id": "urn:collab-space:decision:dc_II17ghAyK3NfJCmfVLVNsw",
+          "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+          "workspaceRid": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+          "title": "Ship the beta to design partners on Friday",
+          "statement": "Ship the beta to design partners on Friday",
+          "status": "accepted",
+          "refs": [],
+          "origin": {
+            "source": "meetings",
+            "reference": {
+              "format": "collab-space.resource-ref/1",
+              "application": {
+                "id": "meetings",
+                "version": "0.1.0"
+              },
+              "resource": {
+                "type": "meetings.decision",
+                "id": "mxh2e2f5389325fdd6c2",
+                "within": "tgk-wcvp-yyw"
+              },
+              "capability": {
+                "name": "decisions.list",
+                "version": 1
+              },
+              "revision": {
+                "native": null,
+                "observed": "sha256:38a3068b5d5c20e1557c630d1eb87b8f054bf76148b5b24f1eacfbf452126872"
+              },
+              "owner": {
+                "id": "notetaker",
+                "name": "Notetaker",
+                "kind": "agent"
+              },
+              "sourceCreatedAt": 1796877367744,
+              "access": {
+                "decidedBy": "meetings",
+                "readAs": "collab-space",
+                "requirement": "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read"
+              }
+            },
+            "sourceStatus": "proposed",
+            "evidence": [
+              {
+                "kind": "meetings.pull_request",
+                "id": "mxh2e2fpbfff7ccfde12/pull_request/rkendel1/beta#12",
+                "by": "Ada Lovelace",
+                "at": 1796877367777
+              }
+            ],
+            "readAs": {
+              "principalId": "collab-space",
+              "decisionId": "dec_trace_01M9F3SH9D379NT3MF2HWBK2HP"
+            },
+            "promotedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Olu Owner"
+            },
+            "promotedAt": 1796877370690
+          },
+          "revision": 2,
+          "createdAt": 1796877370690,
+          "createdBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "updatedAt": 1796877371045,
+          "updatedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "decidedAt": 1796877371045,
+          "decidedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "decisionNote": "Agreed in review",
+          "path": "/w/beta-launch/d/dc_II17ghAyK3NfJCmfVLVNsw",
+          "standing": "current"
+        }
+      },
+      "staleReject": "stale_revision",
+      "history": [
+        {
+          "op": "decision.promoted",
+          "actor": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "toRevision": 1
+        },
+        {
+          "op": "decision.accepted",
+          "actor": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Olu Owner"
+          },
+          "toRevision": 2
+        }
+      ]
+    },
+    {
+      "step": "B: checklist artifact on the real AppBoundry runtime",
+      "runtime": "AppBoundry 1.16.0",
+      "application": {
+        "id": "checklist",
+        "name": "checklist",
+        "version": "1.1.0",
+        "description": "Checklists with items that can be checked off. Each instance is one checklist, configured with a title and an optional item limit."
+      },
+      "requires": [
+        {
+          "name": "decision.get",
+          "versions": "1",
+          "purpose": "read a decision an item rests on, with its status and revision"
+        },
+        {
+          "name": "decision.consumer.record",
+          "versions": "1",
+          "purpose": "tell the decision's provider which item depends on it and which revision it read"
+        }
+      ],
+      "permissions": {
+        "collections": {
+          "read": [
+            "checklists",
+            "items"
+          ],
+          "write": [
+            "checklists",
+            "items"
+          ]
+        },
+        "services": [],
+        "network": "none",
+        "filesystem": "none"
+      },
+      "bindings": "decision.get@1, decision.consumer.record@1 → collab-space /appport, credential: Collab Space agent session app:checklist (held by the host, never the guest), grant id"
+    },
+    {
+      "step": "7a. rejected in Collab Space: B reads it as rejected and refuses to rest on it; Meetings' own record is untouched",
+      "rid": "dc_wNhNbHKDsVaUIjnZSU1TkQ",
+      "status": "rejected",
+      "decidedBy": {
+        "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "type": "user",
+        "displayName": "Olu Owner"
+      },
+      "bRefusal": "The decision is rejected, not accepted: an item rests only on a decision in force.",
+      "meetingsStatus": "decided"
+    },
+    {
+      "step": "7–8. B read the accepted decision through capabilities@1 and created its own item resting on it",
+      "item": {
+        "id": "mxh2e7xvae46091659b4",
+        "text": "Email the design partners",
+        "done": false,
+        "createdBy": "ada",
+        "basis": {
+          "provider": "collab-space",
+          "decision": "dc_II17ghAyK3NfJCmfVLVNsw",
+          "within": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+          "label": "Ship the beta to design partners on Friday",
+          "revision": 2,
+          "status": "accepted",
+          "standing": "current",
+          "readAt": 1796877374878,
+          "reported": true
+        }
+      },
+      "consumerRecordedInCollabSpace": {
+        "principal": {
+          "id": "app:checklist",
+          "type": "agent"
+        },
+        "application": {
+          "id": "checklist",
+          "version": "1.1.0"
+        },
+        "resource": {
+          "type": "checklist.item",
+          "id": "mxh2e7xvae46091659b4",
+          "label": "Email the design partners"
+        },
+        "observedRevision": 2,
+        "observedStatus": "accepted",
+        "processing": "open",
+        "lastAt": 1796877374913,
+        "firstAt": 1796877374913,
+        "reports": 1,
+        "stale": false
+      },
+      "refusedProposal": "The decision is proposed, not accepted: an item rests only on a decision in force."
+    },
+    {
+      "step": "9–11. ownership is unchanged",
+      "A": {
+        "owner": "Meetings",
+        "record": {
+          "meetingId": "mxh2e2czebe346a06321",
+          "text": "Ship the beta to design partners on Friday",
+          "source": "agent",
+          "madeById": "notetaker",
+          "madeByName": "Notetaker",
+          "createdAt": 1796877367744,
+          "status": "proposed",
+          "id": "mxh2e2f5389325fdd6c2"
+        },
+        "unchangedByAcceptance": true
+      },
+      "CS": {
+        "owner": "Collab Space workspace ws_fFaBdVzbXgOeJWd07Ab4ow",
+        "decision": {
+          "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+          "status": "accepted",
+          "revision": 2
+        }
+      },
+      "B": {
+        "owner": "checklist on AppBoundry",
+        "item": {
+          "id": "mxh2e7xvae46091659b4",
+          "createdBy": "ada"
+        }
+      },
+      "refusals": {
+        "bReadsMeetings": "FORBIDDEN",
+        "bConfirmsInMeetings": "FORBIDDEN",
+        "csConfirmsInMeetings": "Only a person can confirm a decision. An agent proposes; people decide.",
+        "bUpdatesDecision": "FORBIDDEN"
+      }
+    },
+    {
+      "step": "source revision changed in A",
+      "lastCheck": {
+        "standing": "changed",
+        "observed": "sha256:63d1ed81c01d308d85fa0c9910f693f74ebfefa29984342cbe35a35a2abb3f82",
+        "sourceStatus": "decided",
+        "at": 1796877375052,
+        "by": {
+          "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+          "type": "user",
+          "displayName": "Olu Owner"
+        }
+      },
+      "decisionUntouched": {
+        "status": "accepted",
+        "revision": 2
+      }
+    },
+    {
+      "step": "restart of A, Collab Space and B: references, decision, item and consumer record survive",
+      "decision": {
+        "status": "accepted",
+        "revision": 2,
+        "origin": {
+          "type": "meetings.decision",
+          "id": "mxh2e2f5389325fdd6c2",
+          "within": "tgk-wcvp-yyw"
+        }
+      },
+      "bItem": {
+        "provider": "collab-space",
+        "decision": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "within": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+        "label": "Ship the beta to design partners on Friday",
+        "revision": 2,
+        "status": "accepted",
+        "standing": "current",
+        "readAt": 1796877374878,
+        "reported": true
+      },
+      "recheck": "current"
+    },
+    {
+      "step": "A unavailable, recovered, access revoked by A, restored",
+      "unavailable": {
+        "standing": "unavailable",
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "No answer (UND_ERR_SOCKET)."
+        },
+        "at": 1796877378020,
+        "by": {
+          "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+          "type": "user",
+          "displayName": "Olu Owner"
+        }
+      },
+      "recovered": "changed",
+      "revokedByA": {
+        "standing": "inaccessible",
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "This agent is not one of this organization's active ag {"
+        },
+        "at": 1796877378985,
+        "by": {
+          "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+          "type": "user",
+          "displayName": "Olu Owner"
+        }
+      },
+      "decisionNeverChanged": {
+        "status": "accepted",
+        "revision": 2
+      }
+    },
+    {
+      "step": "12a. superseded: B reads it as historical; its own item is unchanged",
+      "superseded": {
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "status": "superseded",
+        "supersededBy": "dc_NzbgQuG1OMcfABabRNt1iw"
+      },
+      "consumerWasStale": true,
+      "bItem": {
+        "id": "mxh2e7xvae46091659b4",
+        "text": "Email the design partners",
+        "done": false,
+        "createdBy": "ada",
+        "basis": {
+          "provider": "collab-space",
+          "decision": "dc_II17ghAyK3NfJCmfVLVNsw",
+          "within": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+          "label": "Ship the beta to design partners on Friday",
+          "revision": 3,
+          "status": "superseded",
+          "standing": "historical",
+          "readAt": 1796877379587,
+          "reported": true
+        }
+      }
+    },
+    {
+      "step": "12b. revoked: B's reads are refused; it keeps its last reading, marked inaccessible",
+      "bItem": {
+        "provider": "collab-space",
+        "decision": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "within": "ws_fFaBdVzbXgOeJWd07Ab4ow",
+        "label": "Ship the beta to design partners on Friday",
+        "revision": 3,
+        "status": "superseded",
+        "standing": "inaccessible",
+        "readAt": 1796877380131,
+        "reported": true,
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "You do not have access to this workspace. You can request it."
+        }
+      }
+    },
+    {
+      "step": "13. history is durable and readable by a viewer; export carries references, not source records",
+      "superseded": {
+        "rid": "dc_II17ghAyK3NfJCmfVLVNsw",
+        "status": "superseded",
+        "supersededBy": "dc_NzbgQuG1OMcfABabRNt1iw"
+      },
+      "trail": [
+        "decision.promoted by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.accepted by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.consumer.recorded by agent:app:checklist",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.source.checked by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.superseded by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "decision.consumer.recorded by agent:app:checklist"
+      ],
+      "export": {
+        "format": "collab-space.workspace/4",
+        "decisionsWithOrigin": 2,
+        "decisionConsumers": 1
+      }
+    },
+    {
+      "step": "B's outbound ledger (AppBoundry _appboundry_outbound, via admin export)",
+      "records": 30,
+      "byState": {
+        "succeeded": 28,
+        "failed": 2
+      },
+      "sample": [
+        {
+          "capability": "decision.consumer.record@1",
+          "provider": "collab-space",
+          "grantId": "grant:checklist→collab-space:decisions",
+          "initiator": "ada",
+          "state": "succeeded",
+          "attempts": 1
+        },
+        {
+          "capability": "decision.get@1",
+          "provider": "collab-space",
+          "grantId": "grant:checklist→collab-space:decisions",
+          "initiator": "ada",
+          "state": "succeeded",
+          "attempts": 1
+        },
+        {
+          "capability": "decision.get@1",
+          "provider": "collab-space",
+          "grantId": "grant:checklist→collab-space:decisions",
+          "initiator": "ada",
+          "state": "succeeded",
+          "attempts": 1
+        }
+      ]
+    }
+  ]
+}

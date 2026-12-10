@@ -7,6 +7,7 @@
  * the `rid` field, which survives export and import into any other deployment.
  */
 import { feltkit, s } from "@feltdb/feltkit";
+import { decisionOrigin } from "./_contracts.js";
 import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, effectiveLevel, initialRevisions } from "../shared/model.js";
 
 export const app = feltkit({
@@ -229,6 +230,79 @@ const evidenceRef = s.object({
 /** A principal named on a record (assignee, owner, participant): checked to hold access when it was named. */
 const principalRef = s.object({ id: s.string(), type: s.string(), displayName: s.optional(s.string()) });
 
+/* ------------------------------------------------------------------ cross-product work (Slice 4, ADR 018) */
+
+/**
+ * Who depends on a decision outside this workspace: one row per (decision, consuming principal, resource in that
+ * product). The principal is the verified caller; the application and the resource are that caller's statement about
+ * its own work, kept as said. Recording it grants nothing: the consumer still needs read access to see the decision.
+ */
+export const decisionConsumers = app.collection(
+  "decisionConsumers",
+  {
+    key: s.string(),
+    workspaceRid: s.string(),
+    decisionRid: s.string(),
+    principal: actor,
+    application: s.object({ id: s.string(), version: s.string() }),
+    resource: s.object({ type: s.string(), id: s.string(), label: s.optional(s.string({ maxLength: 200 })) }),
+    /** The decision revision and status the consumer last read. */
+    observedRevision: s.number(),
+    observedStatus: s.string(),
+    /** What the consumer reports about its own work (e.g. "open", "done"). Its own words; never the decision's. */
+    processing: s.optional(s.string({ maxLength: 64 })),
+    firstAt: s.number(),
+    lastAt: s.number(),
+    reports: s.number(),
+  },
+  { unique: [["key"]], indexes: [{ fields: ["decisionRid"] }, { fields: ["workspaceRid"] }] },
+);
+
+/**
+ * Meetings (rkendel1/meetings), read over its own AppPort as this deployment's principal there. The operator declares
+ * the URL and holds the credential (FELTKIT_CREDENTIAL_MEETINGS: a Meetings agent session that a Meetings administrator
+ * registered). Callers never give a URL, so promotion cannot be pointed at an arbitrary host. Nothing is exposed as a
+ * capability of its own: only promotions.ts calls these, after checking the caller's access to the workspace.
+ */
+const appportRequest = {
+  protocol: s.literal("appport/1"),
+  type: s.literal("request"),
+  requestId: s.string(),
+  capability: s.object({ name: s.string(), version: s.integer() }),
+};
+/** An AppPort response envelope (appport/1 §9.2), as the source sends it. */
+const appportResponse = s.object({
+  protocol: s.optional(s.string()),
+  type: s.optional(s.string()),
+  requestId: s.optional(s.string()),
+  traceId: s.optional(s.string()),
+  ok: s.boolean(),
+  output: s.optional(s.unknown()),
+  error: s.optional(s.object({ code: s.string(), message: s.string(), details: s.optional(s.unknown()), retryable: s.optional(s.boolean()) })),
+  authorizationDecision: s.optional(s.unknown()),
+});
+const read = (input: Record<string, any>) => ({
+  method: "POST" as const,
+  path: "/appport",
+  input: { ...appportRequest, input: s.object(input) },
+  output: appportResponse,
+  effect: "observation" as const,
+  readOnly: true as const,
+  access: "workspaces.write",
+  expose: false,
+});
+export const meetingsApp = app.integration("meetings", {
+  description: "Meetings: read a meeting's decisions and records, as this deployment's own principal there.",
+  baseUrl: { env: "MEETINGS_URL", development: "http://127.0.0.1:3310" },
+  credential: "credential-ref:meetings",
+  timeoutMs: 10_000,
+  operations: {
+    manifest: read({}),
+    decisions: read({ code: s.string() }),
+    context: read({ code: s.string() }),
+  },
+});
+
 export const sessions = app.collection(
   "sessions",
   {
@@ -273,6 +347,8 @@ export const decisions = app.collection(
     supersedes: s.optional(s.string()),
     supersededBy: s.optional(s.string()),
     supersededAt: s.optional(s.number()),
+    /** Slice 4: when the proposal was promoted from another product, where it came from (a reference, never a copy). */
+    origin: s.optional(decisionOrigin),
     revision: s.number(),
     createdAt: s.number(),
     createdBy: actor,

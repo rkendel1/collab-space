@@ -241,7 +241,7 @@ test("portability: export from one deployment, import into another — same iden
     await a.as("ada").mutation(api.workspaces.update, { ref: ws.rid, slug: "moved-launch" });
     await assert.rejects(a.as("lin").query(api.workspaces.exportWorkspace, { ref: ws.rid }), { code: "FORBIDDEN" }, "only the owner exports");
     const doc = await a.as("ada").query(api.workspaces.exportWorkspace, { ref: ws.rid });
-    assert.equal(doc.format, "collab-space.workspace/3");
+    assert.equal(doc.format, "collab-space.workspace/4");
     assert.deepEqual(doc.identity.aliases, ["launch-plan"]);
 
     // A different deployment, a different person: the workspace keeps its identity.

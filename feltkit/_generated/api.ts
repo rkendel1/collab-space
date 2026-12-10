@@ -9,10 +9,11 @@ import type * as decisions_module from "../decisions.js";
 import type * as objects_module from "../objects.js";
 import type * as packages_module from "../packages.js";
 import type * as presence_module from "../presence.js";
+import type * as promotions_module from "../promotions.js";
 import type * as relationships_module from "../relationships.js";
 import type * as sessions_module from "../sessions.js";
 import type * as sharing_module from "../sharing.js";
 import type * as workspaces_module from "../workspaces.js";
 
 /** Typed references to every query and mutation. Type-only imports: no backend code reaches the browser. */
-export const api = createApi<{ "app": typeof app_module; "canvases": typeof canvases_module; "commitments": typeof commitments_module; "continuity": typeof continuity_module; "decisions": typeof decisions_module; "objects": typeof objects_module; "packages": typeof packages_module; "presence": typeof presence_module; "relationships": typeof relationships_module; "sessions": typeof sessions_module; "sharing": typeof sharing_module; "workspaces": typeof workspaces_module }>();
+export const api = createApi<{ "app": typeof app_module; "canvases": typeof canvases_module; "commitments": typeof commitments_module; "continuity": typeof continuity_module; "decisions": typeof decisions_module; "objects": typeof objects_module; "packages": typeof packages_module; "presence": typeof presence_module; "promotions": typeof promotions_module; "relationships": typeof relationships_module; "sessions": typeof sessions_module; "sharing": typeof sharing_module; "workspaces": typeof workspaces_module }>();

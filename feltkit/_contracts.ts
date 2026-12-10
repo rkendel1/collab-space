@@ -141,6 +141,7 @@ export const exportOut = s.object({
   decisions: s.array(record),
   commitments: s.array(record),
   packageInstances: s.array(record),
+  decisionConsumers: s.optional(s.array(record)),
   history: s.array(record),
   notIncluded: s.array(s.string()),
 });
@@ -174,6 +175,53 @@ export const refIn = s.object({
   seq: s.optional(s.number()),
   relation: s.optional(s.enum(REF_RELATIONS)),
   note: s.optional(s.string({ maxLength: 500 })),
+});
+
+/* ------------------------------------------------------------------ cross-product (Slice 4, ADR 018) */
+
+/** collab-space.resource-ref/1 (shared/crossproduct.ts): a resource owned by another product, named, not copied. */
+export const resourceRef = s.object({
+  format: s.literal("collab-space.resource-ref/1"),
+  application: s.object({ id: s.string(), version: s.string() }),
+  resource: s.object({ type: s.string(), id: s.string(), within: s.optional(s.string()) }),
+  capability: s.object({ name: s.string(), version: s.number() }),
+  revision: s.object({ native: s.nullable(s.string()), observed: s.string() }),
+  owner: s.object({ id: s.nullable(s.string()), name: s.string(), kind: s.string() }),
+  sourceCreatedAt: s.number(),
+  access: s.object({ decidedBy: s.string(), readAs: s.string(), requirement: s.string() }),
+});
+/** Evidence the source holds for what it produced: where to look in that product. Never its content. */
+const sourceEvidence = s.object({
+  kind: s.string(),
+  id: s.string(),
+  sha256: s.optional(s.string()),
+  by: s.optional(s.string()),
+  at: s.optional(s.number()),
+});
+const sourceCheck = s.object({
+  at: s.number(),
+  by: actorOut,
+  standing: s.enum(["current", "changed", "retired", "inaccessible", "unavailable"]),
+  /** The digest read this time (absent when nothing could be read). */
+  observed: s.optional(s.string()),
+  /** The source's own status for the record, as read this time. */
+  sourceStatus: s.optional(s.string()),
+  error: s.optional(s.object({ code: s.string(), message: s.string() })),
+});
+export const decisionOrigin = s.object({
+  source: s.string(),
+  reference: resourceRef,
+  /** The source's own status for the record when it was promoted (Meetings: proposed or decided). Never Collab Space's. */
+  sourceStatus: s.string(),
+  /** The line in the source the record came from, when the source keeps one (its sequence number there). */
+  sourceLine: s.optional(s.object({ seq: s.number(), kind: s.string(), author: s.string(), at: s.number() })),
+  evidence: s.array(sourceEvidence),
+  /** The person or agent in this workspace who promoted it. */
+  promotedBy: actorOut,
+  promotedAt: s.number(),
+  /** The principal Collab Space read the source as, and that source's own authorization decision for the read. */
+  readAs: s.object({ principalId: s.string(), decisionId: s.optional(s.string()) }),
+  lastCheck: s.optional(sourceCheck),
 });
 
 const continuityBase = {
@@ -217,6 +265,10 @@ export const decisionOut = s.object({
   supersedes: s.optional(s.string()),
   supersededBy: s.optional(s.string()),
   supersededAt: s.optional(s.number()),
+  /** Slice 4: promoted from another product: the reference, the source's own status, cited evidence, the last check. */
+  origin: s.optional(decisionOrigin),
+  /** proposed, current (accepted and in force), historical (accepted, since superseded) or rejected. */
+  standing: s.enum(["proposed", "current", "historical", "rejected"]),
 });
 
 export const commitmentOut = s.object({

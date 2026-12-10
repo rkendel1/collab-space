@@ -92,7 +92,7 @@ check() { # check <label>
   local pkg
   pkg=$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/packages/$PRID") || fail "$1: package read failed"
   [ "$(jq -r '.value.package.artifactSha256, .value.config.title' <<<"$pkg" | tr '\n' ' ')" = "$DIGEST Launch checks " ] || fail "$1: package instance lost: $pkg"
-  [ "$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/export" | jq -r .value.format)" = "collab-space.workspace/3" ] || fail "$1: export format"
+  [ "$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/export" | jq -r .value.format)" = "collab-space.workspace/4" ] || fail "$1: export format"
   note "$1" "$(jq -n --argjson object "$got" --argjson continuity "$(jq '.value | {checkpoint, decisions: .decisions.counts, commitments: .commitments.counts}' <<<"$cont")" --argjson pkg "$(jq '.value | {rid, package: {id: .package.id, version: .package.version, artifactSha256: .package.artifactSha256}, config}' <<<"$pkg")" '{object:$object, continuity:$continuity, packageInstance:$pkg}')"
   echo "ok: $1"
 }

@@ -1,0 +1,2475 @@
+{
+  "format": "appboundry.app/1",
+  "runtime": {
+    "abi": "appboundry-guest/1",
+    "interfaces": {
+      "collections": 1,
+      "services": 1,
+      "identity": 1,
+      "web": 1,
+      "capabilities": 1
+    }
+  },
+  "producer": {
+    "name": "feltkit",
+    "version": "0.6.3"
+  },
+  "application": {
+    "id": "checklist",
+    "name": "checklist",
+    "version": "1.1.0",
+    "description": "Checklists with items that can be checked off. Each instance is one checklist, configured with a title and an optional item limit."
+  },
+  "module": {
+    "path": "module.wasm",
+    "sha256": "d9a92a819fa56de974a4415f3c176d66793e5fc1b17467fc66776f2b516c68f2",
+    "size": 4186431,
+    "imports": [],
+    "program": {
+      "section": "appboundry.program",
+      "sha256": "192d4a375d137da9c732d7c33bb54bf6247a2a6ab2c557e88f41c69e02364aa5",
+      "size": 274889
+    }
+  },
+  "functions": [
+    {
+      "name": "app:addItem",
+      "kind": "mutation",
+      "access": "checklist.write",
+      "args": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "decision"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "text"
+        ]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "maxItems": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string"
+                    },
+                    "within": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "string",
+                      "enum": [
+                        "current",
+                        "historical",
+                        "rejected",
+                        "proposed",
+                        "inaccessible",
+                        "unavailable"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "number"
+                    },
+                    "reported": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "decision",
+                    "label",
+                    "revision",
+                    "status",
+                    "standing",
+                    "readAt",
+                    "reported"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "done"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "title",
+          "maxItems",
+          "items"
+        ]
+      },
+      "capability": {
+        "name": "checklist.item.add",
+        "version": 1
+      }
+    },
+    {
+      "name": "app:checkBasis",
+      "kind": "mutation",
+      "access": "checklist.read",
+      "args": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "item"
+        ]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "within": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              },
+              "standing": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "historical",
+                  "rejected",
+                  "proposed",
+                  "inaccessible",
+                  "unavailable"
+                ]
+              },
+              "readAt": {
+                "type": "number"
+              },
+              "reported": {
+                "type": "boolean"
+              },
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "decision",
+              "label",
+              "revision",
+              "status",
+              "standing",
+              "readAt",
+              "reported"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "done"
+        ]
+      },
+      "capability": {
+        "name": "checklist.item.checkbasis",
+        "version": 1
+      }
+    },
+    {
+      "name": "app:createInstance",
+      "kind": "mutation",
+      "access": "checklist.write",
+      "args": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "title"
+        ]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance"
+        ]
+      },
+      "capability": {
+        "name": "checklist.instance.create",
+        "version": 1
+      }
+    },
+    {
+      "name": "app:get",
+      "kind": "query",
+      "access": "checklist.read",
+      "args": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance"
+        ]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "maxItems": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string"
+                    },
+                    "within": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "string",
+                      "enum": [
+                        "current",
+                        "historical",
+                        "rejected",
+                        "proposed",
+                        "inaccessible",
+                        "unavailable"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "number"
+                    },
+                    "reported": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "decision",
+                    "label",
+                    "revision",
+                    "status",
+                    "standing",
+                    "readAt",
+                    "reported"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "done"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "title",
+          "maxItems",
+          "items"
+        ]
+      },
+      "capability": {
+        "name": "checklist.instance.get",
+        "version": 1
+      }
+    },
+    {
+      "name": "app:setDone",
+      "kind": "mutation",
+      "access": "checklist.write",
+      "args": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "item",
+          "done"
+        ]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "maxItems": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string"
+                    },
+                    "within": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "string",
+                      "enum": [
+                        "current",
+                        "historical",
+                        "rejected",
+                        "proposed",
+                        "inaccessible",
+                        "unavailable"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "number"
+                    },
+                    "reported": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "decision",
+                    "label",
+                    "revision",
+                    "status",
+                    "standing",
+                    "readAt",
+                    "reported"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "done"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "title",
+          "maxItems",
+          "items"
+        ]
+      },
+      "capability": {
+        "name": "checklist.item.set",
+        "version": 1
+      }
+    }
+  ],
+  "collections": [
+    {
+      "name": "checklists",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": {
+            "type": "number"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "maxItems",
+          "createdBy",
+          "createdAt"
+        ]
+      }
+    },
+    {
+      "name": "items",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "checklist": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "within": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              },
+              "standing": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "historical",
+                  "rejected",
+                  "proposed",
+                  "inaccessible",
+                  "unavailable"
+                ]
+              },
+              "readAt": {
+                "type": "number"
+              },
+              "reported": {
+                "type": "boolean"
+              },
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "decision",
+              "label",
+              "revision",
+              "status",
+              "standing",
+              "readAt",
+              "reported"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "checklist",
+          "text",
+          "done",
+          "createdAt"
+        ]
+      }
+    }
+  ],
+  "requires": [
+    {
+      "name": "decision.get",
+      "versions": "1",
+      "purpose": "read a decision an item rests on, with its status and revision"
+    },
+    {
+      "name": "decision.consumer.record",
+      "versions": "1",
+      "purpose": "tell the decision's provider which item depends on it and which revision it read"
+    }
+  ],
+  "state": {
+    "contract": {
+      "format": "feltdb.state-contract",
+      "format_version": 1,
+      "name": "checklist",
+      "version": 1,
+      "collections": [
+        {
+          "name": "checklists",
+          "fields": [
+            {
+              "name": "createdAt",
+              "type": "number",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "createdBy",
+              "type": "string",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "maxItems",
+              "type": "number",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "nullable": false
+            }
+          ]
+        },
+        {
+          "name": "items",
+          "fields": [
+            {
+              "name": "basis",
+              "type": "json",
+              "required": false,
+              "nullable": false
+            },
+            {
+              "name": "checklist",
+              "type": "string",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "createdAt",
+              "type": "number",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "createdBy",
+              "type": "string",
+              "required": false,
+              "nullable": false
+            },
+            {
+              "name": "done",
+              "type": "boolean",
+              "required": true,
+              "nullable": false
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "nullable": false
+            }
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "items_checklist",
+          "collection": "items",
+          "fields": [
+            "checklist"
+          ],
+          "unique": false,
+          "sparse": false
+        }
+      ]
+    }
+  },
+  "identity": {
+    "roles": {
+      "member": [
+        "checklist.*"
+      ]
+    },
+    "devUsers": [
+      {
+        "id": "ada",
+        "name": "Ada Lovelace",
+        "roles": [
+          "member"
+        ],
+        "type": "user"
+      },
+      {
+        "id": "lin",
+        "name": "Lin Chen",
+        "roles": [
+          "member"
+        ],
+        "type": "user"
+      }
+    ],
+    "sessionTtlMs": 604800000
+  },
+  "services": {},
+  "permissions": {
+    "collections": {
+      "read": [
+        "checklists",
+        "items"
+      ],
+      "write": [
+        "checklists",
+        "items"
+      ]
+    },
+    "services": [],
+    "network": "none",
+    "filesystem": "none"
+  },
+  "appport": {
+    "protocol": "appport/1",
+    "application": {
+      "id": "checklist",
+      "name": "checklist",
+      "version": "1.1.0",
+      "description": "Checklists with items that can be checked off. Each instance is one checklist, configured with a title and an optional item limit."
+    },
+    "capabilities": [
+      {
+        "name": "appport.manifest",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Returns the application manifest for this deployment.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string"
+            },
+            "application": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "id",
+                "name",
+                "version"
+              ]
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "transports": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "protocol",
+            "application",
+            "capabilities",
+            "events",
+            "transports"
+          ],
+          "title": "AppPortManifest"
+        },
+        "authorization": [],
+        "authorizationContract": {
+          "required": false,
+          "public": true
+        },
+        "authorizationVersion": 1,
+        "idempotency": "unsupported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Returns the application manifest for this deployment.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "protocol": {
+                  "type": "string"
+                },
+                "application": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "id",
+                    "name",
+                    "version"
+                  ]
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "events": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "transports": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "protocol",
+                "application",
+                "capabilities",
+                "events",
+                "transports"
+              ],
+              "title": "AppPortManifest"
+            },
+            "authorization": [],
+            "authorizationContract": {
+              "required": false,
+              "public": true
+            },
+            "authorizationVersion": 1,
+            "idempotency": "unsupported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "appport.ping",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Liveness probe. Returns the server time.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "description": "ISO-8601 timestamp",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "timestamp"
+          ]
+        },
+        "authorization": [],
+        "authorizationContract": {
+          "required": false,
+          "public": true
+        },
+        "authorizationVersion": 1,
+        "idempotency": "unsupported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Liveness probe. Returns the server time.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "timestamp": {
+                  "type": "string",
+                  "description": "ISO-8601 timestamp",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "timestamp"
+              ]
+            },
+            "authorization": [],
+            "authorizationContract": {
+              "required": false,
+              "public": true
+            },
+            "authorizationVersion": 1,
+            "idempotency": "unsupported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "checklist.instance.create",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Create a checklist instance. Arguments are the instance configuration: title (required), maxItems (1-500, default 50).",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance"
+          ]
+        },
+        "authorization": [
+          "checklist.write"
+        ],
+        "effect": "consequential",
+        "authorizationContract": {
+          "required": true,
+          "scopes": [
+            "checklist.write"
+          ]
+        },
+        "authorizationVersion": 1,
+        "idempotency": "supported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Create a checklist instance. Arguments are the instance configuration: title (required), maxItems (1-500, default 50).",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "maxItems": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 500
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "title"
+              ]
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance"
+              ]
+            },
+            "authorization": [
+              "checklist.write"
+            ],
+            "effect": "consequential",
+            "authorizationContract": {
+              "required": true,
+              "scopes": [
+                "checklist.write"
+              ]
+            },
+            "authorizationVersion": 1,
+            "idempotency": "supported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "checklist.instance.get",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "A checklist instance with its items.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "maxItems": {
+              "type": "number"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  },
+                  "createdBy": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "decision": {
+                        "type": "string"
+                      },
+                      "within": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "number"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "standing": {
+                        "type": "string",
+                        "enum": [
+                          "current",
+                          "historical",
+                          "rejected",
+                          "proposed",
+                          "inaccessible",
+                          "unavailable"
+                        ]
+                      },
+                      "readAt": {
+                        "type": "number"
+                      },
+                      "reported": {
+                        "type": "boolean"
+                      },
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "provider",
+                      "decision",
+                      "label",
+                      "revision",
+                      "status",
+                      "standing",
+                      "readAt",
+                      "reported"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "text",
+                  "done"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "title",
+            "maxItems",
+            "items"
+          ]
+        },
+        "authorization": [
+          "checklist.read"
+        ],
+        "effect": "observation",
+        "authorizationContract": {
+          "required": true,
+          "scopes": [
+            "checklist.read"
+          ]
+        },
+        "authorizationVersion": 1,
+        "idempotency": "unsupported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "A checklist instance with its items.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance"
+              ]
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "maxItems": {
+                  "type": "number"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "done": {
+                        "type": "boolean"
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string"
+                          },
+                          "decision": {
+                            "type": "string"
+                          },
+                          "within": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "standing": {
+                            "type": "string",
+                            "enum": [
+                              "current",
+                              "historical",
+                              "rejected",
+                              "proposed",
+                              "inaccessible",
+                              "unavailable"
+                            ]
+                          },
+                          "readAt": {
+                            "type": "number"
+                          },
+                          "reported": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "code",
+                              "message"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "provider",
+                          "decision",
+                          "label",
+                          "revision",
+                          "status",
+                          "standing",
+                          "readAt",
+                          "reported"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "text",
+                      "done"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "title",
+                "maxItems",
+                "items"
+              ]
+            },
+            "authorization": [
+              "checklist.read"
+            ],
+            "effect": "observation",
+            "authorizationContract": {
+              "required": true,
+              "scopes": [
+                "checklist.read"
+              ]
+            },
+            "authorizationVersion": 1,
+            "idempotency": "unsupported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "checklist.item.add",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Add an item to a checklist instance, optionally resting on a decision (basis.decision): the decision is read from its provider now and must be accepted and in force.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "basis": {
+              "type": "object",
+              "properties": {
+                "decision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "decision"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "text"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "maxItems": {
+              "type": "number"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  },
+                  "createdBy": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "decision": {
+                        "type": "string"
+                      },
+                      "within": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "number"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "standing": {
+                        "type": "string",
+                        "enum": [
+                          "current",
+                          "historical",
+                          "rejected",
+                          "proposed",
+                          "inaccessible",
+                          "unavailable"
+                        ]
+                      },
+                      "readAt": {
+                        "type": "number"
+                      },
+                      "reported": {
+                        "type": "boolean"
+                      },
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "provider",
+                      "decision",
+                      "label",
+                      "revision",
+                      "status",
+                      "standing",
+                      "readAt",
+                      "reported"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "text",
+                  "done"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "title",
+            "maxItems",
+            "items"
+          ]
+        },
+        "authorization": [
+          "checklist.write"
+        ],
+        "effect": "consequential",
+        "authorizationContract": {
+          "required": true,
+          "scopes": [
+            "checklist.write"
+          ]
+        },
+        "authorizationVersion": 1,
+        "idempotency": "supported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Add an item to a checklist instance, optionally resting on a decision (basis.decision): the decision is read from its provider now and must be accepted and in force.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "basis": {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "decision"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "text"
+              ]
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "maxItems": {
+                  "type": "number"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "done": {
+                        "type": "boolean"
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string"
+                          },
+                          "decision": {
+                            "type": "string"
+                          },
+                          "within": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "standing": {
+                            "type": "string",
+                            "enum": [
+                              "current",
+                              "historical",
+                              "rejected",
+                              "proposed",
+                              "inaccessible",
+                              "unavailable"
+                            ]
+                          },
+                          "readAt": {
+                            "type": "number"
+                          },
+                          "reported": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "code",
+                              "message"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "provider",
+                          "decision",
+                          "label",
+                          "revision",
+                          "status",
+                          "standing",
+                          "readAt",
+                          "reported"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "text",
+                      "done"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "title",
+                "maxItems",
+                "items"
+              ]
+            },
+            "authorization": [
+              "checklist.write"
+            ],
+            "effect": "consequential",
+            "authorizationContract": {
+              "required": true,
+              "scopes": [
+                "checklist.write"
+              ]
+            },
+            "authorizationVersion": 1,
+            "idempotency": "supported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "checklist.item.checkbasis",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Read the decision an item rests on from its provider again, and record whether it is still current, historical (superseded), rejected, inaccessible or unavailable.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "item": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "item"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            },
+            "createdBy": {
+              "type": "string"
+            },
+            "basis": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string"
+                },
+                "within": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "standing": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "historical",
+                    "rejected",
+                    "proposed",
+                    "inaccessible",
+                    "unavailable"
+                  ]
+                },
+                "readAt": {
+                  "type": "number"
+                },
+                "reported": {
+                  "type": "boolean"
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "decision",
+                "label",
+                "revision",
+                "status",
+                "standing",
+                "readAt",
+                "reported"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "text",
+            "done"
+          ]
+        },
+        "authorization": [
+          "checklist.read"
+        ],
+        "effect": "consequential",
+        "authorizationContract": {
+          "required": true,
+          "scopes": [
+            "checklist.read"
+          ]
+        },
+        "authorizationVersion": 1,
+        "idempotency": "supported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Read the decision an item rests on from its provider again, and record whether it is still current, historical (superseded), rejected, inaccessible or unavailable.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "item"
+              ]
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string"
+                    },
+                    "within": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "string",
+                      "enum": [
+                        "current",
+                        "historical",
+                        "rejected",
+                        "proposed",
+                        "inaccessible",
+                        "unavailable"
+                      ]
+                    },
+                    "readAt": {
+                      "type": "number"
+                    },
+                    "reported": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "decision",
+                    "label",
+                    "revision",
+                    "status",
+                    "standing",
+                    "readAt",
+                    "reported"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "done"
+              ]
+            },
+            "authorization": [
+              "checklist.read"
+            ],
+            "effect": "consequential",
+            "authorizationContract": {
+              "required": true,
+              "scopes": [
+                "checklist.read"
+              ]
+            },
+            "authorizationVersion": 1,
+            "idempotency": "supported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      },
+      {
+        "name": "checklist.item.set",
+        "versions": [
+          1
+        ],
+        "latestVersion": 1,
+        "description": "Check or uncheck an item.",
+        "kind": "request",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "item": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "item",
+            "done"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "maxItems": {
+              "type": "number"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  },
+                  "createdBy": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "decision": {
+                        "type": "string"
+                      },
+                      "within": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "number"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "standing": {
+                        "type": "string",
+                        "enum": [
+                          "current",
+                          "historical",
+                          "rejected",
+                          "proposed",
+                          "inaccessible",
+                          "unavailable"
+                        ]
+                      },
+                      "readAt": {
+                        "type": "number"
+                      },
+                      "reported": {
+                        "type": "boolean"
+                      },
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "provider",
+                      "decision",
+                      "label",
+                      "revision",
+                      "status",
+                      "standing",
+                      "readAt",
+                      "reported"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "text",
+                  "done"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "title",
+            "maxItems",
+            "items"
+          ]
+        },
+        "authorization": [
+          "checklist.write"
+        ],
+        "effect": "consequential",
+        "authorizationContract": {
+          "required": true,
+          "scopes": [
+            "checklist.write"
+          ]
+        },
+        "authorizationVersion": 1,
+        "idempotency": "supported",
+        "concurrency": {
+          "mode": "parallel"
+        },
+        "definitions": [
+          {
+            "version": 1,
+            "description": "Check or uncheck an item.",
+            "kind": "request",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "item",
+                "done"
+              ]
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "maxItems": {
+                  "type": "number"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "done": {
+                        "type": "boolean"
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string"
+                          },
+                          "decision": {
+                            "type": "string"
+                          },
+                          "within": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "standing": {
+                            "type": "string",
+                            "enum": [
+                              "current",
+                              "historical",
+                              "rejected",
+                              "proposed",
+                              "inaccessible",
+                              "unavailable"
+                            ]
+                          },
+                          "readAt": {
+                            "type": "number"
+                          },
+                          "reported": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "code",
+                              "message"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "provider",
+                          "decision",
+                          "label",
+                          "revision",
+                          "status",
+                          "standing",
+                          "readAt",
+                          "reported"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "text",
+                      "done"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "title",
+                "maxItems",
+                "items"
+              ]
+            },
+            "authorization": [
+              "checklist.write"
+            ],
+            "effect": "consequential",
+            "authorizationContract": {
+              "required": true,
+              "scopes": [
+                "checklist.write"
+              ]
+            },
+            "authorizationVersion": 1,
+            "idempotency": "supported",
+            "concurrency": {
+              "mode": "parallel"
+            }
+          }
+        ]
+      }
+    ],
+    "events": [],
+    "transports": [],
+    "conformance": 1
+  },
+  "frontend": null,
+  "omitted": [
+    "FeltKit Studio (the development dashboard) and the MCP endpoint are served by FeltKit, not by an artifact."
+  ],
+  "execution": {
+    "snapshotCompatibility": {
+      "contract": "appboundry.guest-snapshot/v1",
+      "declared": true
+    }
+  }
+}
