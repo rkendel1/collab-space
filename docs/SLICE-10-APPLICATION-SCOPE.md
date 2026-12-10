@@ -27,7 +27,7 @@ used notes's four tools over MCP (200). A loopback request wrote to notes with `
 |---|---|---|
 | No credential | 401 before any lookup, so an unknown or unbound application looks like a bound one | anonymous: public capabilities only; a permissioned capability gets 403 `missingScopes` |
 | The application's own token | the bound scopes | the bound scopes |
-| Another application's token | 403 `CREDENTIAL_APPLICATION_MISMATCH`, recorded in the target's records | the same |
+| Another application's token | 401: it is not a credential for this application; refused and recorded in the target's records | 401 on the route and invoke, the same. A **nested** call from one application into another is 403 `CREDENTIAL_APPLICATION_MISMATCH` |
 | An application with no binding, with any bearer | 503 `TRUSTED_NETWORK_UNBOUND` | refused |
 | `x-appport-scopes` | intersected with the binding (narrows only) | the same |
 | Loopback, no token | never (MCP takes only the application's token) | only with `--trusted-loopback`, and only within the binding |
