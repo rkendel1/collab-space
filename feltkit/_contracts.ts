@@ -69,7 +69,8 @@ export const objectOut = s.object({
   path: s.string(),
 });
 
-export const operationOut = s.object({ name: s.string(), method: s.string(), path: s.string(), needs: level, allowed: s.boolean(), capability: s.string(), function: s.string() });
+/** method and path name the REST edge (/v1); they are absent where this host does not run it (an AppBoundry artifact). */
+export const operationOut = s.object({ name: s.string(), method: s.optional(s.string()), path: s.optional(s.string()), needs: level, allowed: s.boolean(), capability: s.string(), function: s.string() });
 
 export const capabilitiesOut = s.object({ workspace: s.string(), principal: s.nullable(s.object({ id: s.string(), type: s.string() })), level, operations: s.array(operationOut) });
 
@@ -219,8 +220,13 @@ export const decisionOrigin = s.object({
   /** The person or agent in this workspace who promoted it. */
   promotedBy: actorOut,
   promotedAt: s.number(),
-  /** The principal Collab Space read the source as, and that source's own authorization decision for the read. */
-  readAs: s.object({ principalId: s.string(), decisionId: s.optional(s.string()) }),
+  /**
+   * The principal Collab Space read the source as, and that source's own authorization decision for the read. How it was
+   * reached (`via`): FeltKit's integration (the source's answer names the principal and decision), or an AppBoundry
+   * operator binding (capabilities@1 returns the source's output only: the principal is "unreported" and `outboundId`
+   * names the host's record of the call, which holds the binding's provider and grant). ADR 019.
+   */
+  readAs: s.object({ principalId: s.string(), decisionId: s.optional(s.string()), via: s.optional(s.enum(["integration", "capability"])), outboundId: s.optional(s.string()) }),
   lastCheck: s.optional(sourceCheck),
 });
 

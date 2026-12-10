@@ -8,7 +8,18 @@
  */
 import { feltkit, s } from "@feltdb/feltkit";
 import { decisionOrigin } from "./_contracts.js";
-import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, effectiveLevel, initialRevisions } from "../shared/model.js";
+import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, initialRevisions } from "../shared/model.js";
+
+/**
+ * Whether this definition declares the discovery/REST edge (components/discovery.ts). FeltKit serves it: always, in
+ * `feltkit dev|start|test`. An AppBoundry artifact cannot carry it (ADR 019, docs/SLICE-5-INSPECTION.md P3): FeltKit
+ * requires the exact route /.well-known/collab-space (it reserves the /.well-known/ prefix), the artifact builder accepts
+ * prefixes only, and AppBoundry 1.16 runs no components. scripts/build-artifact.mjs sets COLLAB_SPACE_HOST=appboundry
+ * while FeltKit loads this definition in Node to write the artifact's manifest. Inside the artifact's guest there is no
+ * process and this is true again, which is harmless: the guest never reads components. Built without the variable,
+ * an artifact is refused (the exact route), never built wrongly.
+ */
+const EDGE = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.COLLAB_SPACE_HOST !== "appboundry";
 
 export const app = feltkit({
   name: "collab-space",
@@ -39,17 +50,32 @@ export const app = feltkit({
   // (the mode is fixed: "all" in development, "writes" in production). Until it does, each cursor send still
   // writes one metadata entry (no coordinates) to the bounded activity log. tests/e2e/http.e2e.mjs measures it.
   activity: { record: "errors" },
-  components: {
-    // Public edge: /.well-known/collab-space, /w/<ref> (HTML or JSON by Accept), /v1/* (REST over the functions).
-    // It holds no authority of its own: every content read is the caller's own call (their bearer token, or none).
-    discovery: {
-      entry: "components/discovery.ts",
-      routes: ["/.well-known/collab-space", "/w/", "/v1/"],
-      principal: { id: "component:discovery", roles: [] },
-      network: "egress",
-      description: "Discovery document, workspace URLs with content negotiation, and the versioned REST API.",
+  /**
+   * Other applications' capabilities this application can use, by AppPort name (capabilities@1). Optional: an installation
+   * without them still works, and promotion then says the source is not configured. On AppBoundry the operator binds and
+   * grants each one (appboundry run --capabilities); the application never holds an endpoint or a credential. FeltKit's
+   * runtime does not invoke these (it refuses ctx.capabilities); there, feltkit/promotions.ts reads Meetings through
+   * app.integration instead. Both feed the same promotion code (feltkit/_promotion.ts). See ADR 019.
+   */
+  requires: [
+    { name: "appport.manifest", versions: "1", optional: true, purpose: "Name the source application and its version in a resource reference." },
+    { name: "decisions.list", versions: "1", optional: true, purpose: "Read a Meetings decision to promote it, and read it again to check it." },
+    { name: "meetings.context", versions: "1", optional: true, purpose: "Read a meeting's decisions, source lines and evidence to offer them for promotion." },
+  ],
+  // The discovery/REST edge runs where FeltKit runs it. Not in the artifact: see EDGE above.
+  ...(EDGE ? {
+    components: {
+      // Public edge: /.well-known/collab-space, /w/<ref> (HTML or JSON by Accept), /v1/* (REST over the functions).
+      // It holds no authority of its own: every content read is the caller's own call (their bearer token, or none).
+      discovery: {
+        entry: "components/discovery.ts",
+        routes: ["/.well-known/collab-space", "/w/", "/v1/"],
+        principal: { id: "component:discovery", roles: [] },
+        network: "egress",
+        description: "Discovery document, workspace URLs with content negotiation, and the versioned REST API.",
+      },
     },
-  },
+  } : {}),
 });
 
 /** Who did something: the verified principal's id and type, and its display name when it has one. */
@@ -258,51 +284,6 @@ export const decisionConsumers = app.collection(
   { unique: [["key"]], indexes: [{ fields: ["decisionRid"] }, { fields: ["workspaceRid"] }] },
 );
 
-/**
- * Meetings (rkendel1/meetings), read over its own AppPort as this deployment's principal there. The operator declares
- * the URL and holds the credential (FELTKIT_CREDENTIAL_MEETINGS: a Meetings agent session that a Meetings administrator
- * registered). Callers never give a URL, so promotion cannot be pointed at an arbitrary host. Nothing is exposed as a
- * capability of its own: only promotions.ts calls these, after checking the caller's access to the workspace.
- */
-const appportRequest = {
-  protocol: s.literal("appport/1"),
-  type: s.literal("request"),
-  requestId: s.string(),
-  capability: s.object({ name: s.string(), version: s.integer() }),
-};
-/** An AppPort response envelope (appport/1 §9.2), as the source sends it. */
-const appportResponse = s.object({
-  protocol: s.optional(s.string()),
-  type: s.optional(s.string()),
-  requestId: s.optional(s.string()),
-  traceId: s.optional(s.string()),
-  ok: s.boolean(),
-  output: s.optional(s.unknown()),
-  error: s.optional(s.object({ code: s.string(), message: s.string(), details: s.optional(s.unknown()), retryable: s.optional(s.boolean()) })),
-  authorizationDecision: s.optional(s.unknown()),
-});
-const read = (input: Record<string, any>) => ({
-  method: "POST" as const,
-  path: "/appport",
-  input: { ...appportRequest, input: s.object(input) },
-  output: appportResponse,
-  effect: "observation" as const,
-  readOnly: true as const,
-  access: "workspaces.write",
-  expose: false,
-});
-export const meetingsApp = app.integration("meetings", {
-  description: "Meetings: read a meeting's decisions and records, as this deployment's own principal there.",
-  baseUrl: { env: "MEETINGS_URL", development: "http://127.0.0.1:3310" },
-  credential: "credential-ref:meetings",
-  timeoutMs: 10_000,
-  operations: {
-    manifest: read({}),
-    decisions: read({ code: s.string() }),
-    context: read({ code: s.string() }),
-  },
-});
-
 export const sessions = app.collection(
   "sessions",
   {
@@ -430,59 +411,6 @@ export const invitations = app.collection(
   },
   { unique: [["rid"], ["tokenHash"]], indexes: [{ fields: ["workspaceRid"] }] },
 );
-
-/**
- * Presence (Slice 2, ADR 010): who is in a workspace now, as FeltKit leases. One lease per browser tab or
- * agent connection (key: workspace + connection), held by the verified principal, bound to its session,
- * ending when not renewed within ttlMs, when its session ends, or when the holder's access is revoked.
- * Ended leases are deleted (history: false): presence is never workspace content.
- */
-export const PRESENCE_TTL_MS = 30_000;
-export const presence = app.presence(
-  "presence",
-  {
-    workspaceRid: s.string(),
-    connection: s.string({ minLength: 8, maxLength: 64 }),
-    displayName: s.string({ maxLength: 120 }),
-    client: s.enum(["browser", "agent", "api"]),
-    canvasRid: s.optional(s.string()),
-    activity: s.enum(["viewing", "selecting", "editing", "moving", "idle"]),
-    objectRid: s.optional(s.string()),
-    /** Server time of the last non-idle report. */
-    activeAt: s.number(),
-  },
-  { ttlMs: PRESENCE_TTL_MS, history: false, indexes: [{ fields: ["workspaceRid"] }] },
-);
-
-/**
- * Live cursors (ADR 010): transient messages scoped to one workspace, never written to FeltDB. Receiving one
- * needs read access to that workspace, checked when subscribing and again before every delivery, so a
- * revoked participant receives nothing more. The sender's identity is set by the server, never the client.
- */
-export const cursors = app.channel("workspace.cursor", {
-  message: s.object({
-    connection: s.string(),
-    principalId: s.string(),
-    principalType: s.string(),
-    displayName: s.string(),
-    canvasRid: s.string(),
-    x: s.number(),
-    y: s.number(),
-  }),
-  access: { send: "workspaces.read", receive: "workspaces.read" },
-  authorize: { receive: async ({ principal, scope, db }) => (principal ? canRead(db, principal.id, scope) : false) },
-  maxBytes: 1024,
-  // A browser sends at most ~12 per second; this bounds a misbehaving sender, per principal.
-  quota: { per: "principal", limit: 2400, windowMs: 60_000 },
-  description: "Cursor positions in a workspace, in canvas coordinates.",
-});
-
-async function canRead(db: any, principalId: string, workspaceRid: string): Promise<boolean> {
-  const [w] = await db.find(workspaces, { rid: workspaceRid }, { limit: 1 });
-  if (!w) return false;
-  const mine = await db.find(grants, { workspaceRid, principalId });
-  return effectiveLevel(w, mine, principalId, Date.now()) !== "none";
-}
 
 /**
  * Package instances (ADR 016, docs/PACKAGES.md): this workspace's use of an independently built package. The record

@@ -11,6 +11,7 @@ import { api } from "../feltkit/_generated/api";
 import { COMMITMENT_STATUSES, paths } from "../shared/model";
 import { describeError, errorCode, navigate } from "./util";
 import { Consumers, OriginPanel, PromoteDialog } from "./Promotion";
+import { sourceStatus, useHostFeatures } from "./host";
 
 export type WorkTab = "overview" | "sessions" | "decisions" | "commitments" | "mine";
 export type Detail = { kind: "session" | "decision" | "commitment"; rid: string } | null;
@@ -287,10 +288,18 @@ function Decisions({ workspace, canWrite, open, onError }: Inner) {
   const [status, setStatus] = useState<"" | "proposed" | "accepted" | "rejected" | "superseded">("");
   const list = useQueryState(api.decisions.list, { ref: workspace.rid, limit: 100, ...(status ? { status } : {}) });
   const [promoting, setPromoting] = useState(false);
+  // Whether this installation can read Meetings at all (host:features): unconfigured is said, not discovered by failing.
+  const meetings = sourceStatus(useHostFeatures(), "meetings");
   return (
     <div className="collab-space-stack">
       {canWrite && <DecisionForm workspace={workspace} onDone={(rid) => open("decision", rid)} onError={onError} />}
-      {canWrite && <Button label="Promote from Meetings…" attrs={{ "data-testid": "promote-open" }} onClick={() => setPromoting(true)} />}
+      {canWrite && meetings === "available" && <Button label="Promote from Meetings…" attrs={{ "data-testid": "promote-open" }} onClick={() => setPromoting(true)} />}
+      {canWrite && (meetings === "not_configured" || meetings === "not_granted") && (
+        <StatusIndicator
+          label={meetings === "not_granted" ? "Meetings: not granted here" : "Meetings: not configured here"}
+          attrs={{ "data-testid": "promote-unconfigured", "data-status": meetings, title: meetings === "not_granted" ? "This installation's operator bound Meetings but has not granted Collab Space access to it. Promotion is off; everything else works." : "This installation has no Meetings binding. Promotion is off; everything else works." }}
+        />
+      )}
       {promoting && <PromoteDialog workspaceRid={workspace.rid} onClose={() => setPromoting(false)} onDone={(rid) => (setPromoting(false), open("decision", rid))} />}
       <Select id="decision-filter" label="Filter decisions" value={status} onChange={(v) => setStatus(v as typeof status)} options={[{ value: "", label: "All decisions" }, "proposed", "accepted", "rejected", "superseded"]} />
       <Section title="Decisions" testid="decisions-list" empty="No decisions.">
