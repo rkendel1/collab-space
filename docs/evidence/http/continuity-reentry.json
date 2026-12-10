@@ -9,17 +9,17 @@
         "code": "FORBIDDEN",
         "message": "You do not have access to this workspace. You can request it.",
         "details": {
-          "workspace": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+          "workspace": "ws_NmfBzTHMY80keYJF-RruaA",
           "level": "none",
           "needed": "read",
           "requestAccess": {
             "capability": "workspace.requestaccess",
             "function": "sharing:requestAccess",
-            "rest": "POST /v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/access-requests"
+            "rest": "POST /v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/access-requests"
           }
         }
       },
-      "requestId": "req_a2efca33-92e7-41c9-a690-769f9d679573"
+      "requestId": "req_8835f7ac-fc24-4dd3-ad68-3634fac65975"
     }
   },
   {
@@ -30,8 +30,8 @@
       "ok": true,
       "value": {
         "workspace": {
-          "id": "urn:collab-space:workspace:ws_pGNjWDrGy_iv6OyjPYTnXA",
-          "rid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+          "id": "urn:collab-space:workspace:ws_NmfBzTHMY80keYJF-RruaA",
+          "rid": "ws_NmfBzTHMY80keYJF-RruaA",
           "slug": "export-workshop",
           "name": "Export Workshop",
           "description": "",
@@ -40,30 +40,30 @@
         },
         "checkpoint": {
           "seq": 10,
-          "at": 1796924586371
+          "at": 1796928108882
         },
         "sessions": {
           "active": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=active"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=active"
           },
           "planned": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=planned"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=planned"
           },
           "completed": {
             "items": [
               {
-                "id": "urn:collab-space:session:se_D9nCPoI8Vmtco6UqQShuyA",
-                "rid": "se_D9nCPoI8Vmtco6UqQShuyA",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+                "id": "urn:collab-space:session:se_eMLsKgmAWj9o3TRewcSmXw",
+                "rid": "se_eMLsKgmAWj9o3TRewcSmXw",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
                 "title": "Export workshop",
                 "description": "",
                 "status": "completed",
                 "canvasRids": [
-                  "cv_nlMJ91tXguG6XAxBeXRHTQ"
+                  "cv_WPHdd2gk-azF8LKqOGuX2Q"
                 ],
                 "participants": [
                   {
@@ -74,52 +74,52 @@
                 ],
                 "refs": [],
                 "revision": 3,
-                "createdAt": 1796924585592,
+                "createdAt": 1796928108095,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585666,
+                "updatedAt": 1796928108185,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "startedAt": 1796924585609,
+                "startedAt": 1796928108118,
                 "startedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "endedAt": 1796924585666,
+                "endedAt": 1796928108185,
                 "endedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "path": "/w/export-workshop/s/se_D9nCPoI8Vmtco6UqQShuyA"
+                "path": "/w/export-workshop/s/se_eMLsKgmAWj9o3TRewcSmXw"
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=completed"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=completed"
           }
         },
         "decisions": {
           "accepted": {
             "items": [
               {
-                "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-                "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
-                "sessionRid": "se_D9nCPoI8Vmtco6UqQShuyA",
+                "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+                "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
+                "sessionRid": "se_eMLsKgmAWj9o3TRewcSmXw",
                 "title": "Ship CSV export first",
                 "statement": "CSV in January; XLSX later.",
                 "status": "accepted",
                 "refs": [
                   {
                     "kind": "object",
-                    "rid": "ob_1Y4OhccvTryINvHpwc-lug",
+                    "rid": "ob_fylt57e_nDTiJxGh0St5Wg",
                     "revision": 1,
                     "relation": "supports",
                     "addedBy": {
@@ -127,42 +127,42 @@
                       "type": "user",
                       "displayName": "Owner"
                     },
-                    "addedAt": 1796924585626,
-                    "id": "urn:collab-space:object:ob_1Y4OhccvTryINvHpwc-lug",
-                    "path": "/w/export-workshop/o/ob_1Y4OhccvTryINvHpwc-lug"
+                    "addedAt": 1796928108138,
+                    "id": "urn:collab-space:object:ob_fylt57e_nDTiJxGh0St5Wg",
+                    "path": "/w/export-workshop/o/ob_fylt57e_nDTiJxGh0St5Wg"
                   }
                 ],
                 "revision": 2,
-                "createdAt": 1796924585626,
+                "createdAt": 1796928108137,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585640,
+                "updatedAt": 1796928108155,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "decidedAt": 1796924585640,
+                "decidedAt": 1796928108155,
                 "decidedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
                 "decisionNote": "Agreed by the room",
-                "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg",
+                "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw",
                 "standing": "current"
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/decisions?status=accepted"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/decisions?status=accepted"
           },
           "proposed": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/decisions?status=proposed"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/decisions?status=proposed"
           },
           "counts": {
             "proposed": 0,
@@ -175,10 +175,10 @@
           "outstanding": {
             "items": [
               {
-                "id": "urn:collab-space:commitment:cm_Dm_b5pf6vcAUv57WEeD5og",
-                "rid": "cm_Dm_b5pf6vcAUv57WEeD5og",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
-                "sessionRid": "se_D9nCPoI8Vmtco6UqQShuyA",
+                "id": "urn:collab-space:commitment:cm_vkIEC2tgwE94OV8CfN8y7g",
+                "rid": "cm_vkIEC2tgwE94OV8CfN8y7g",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
+                "sessionRid": "se_eMLsKgmAWj9o3TRewcSmXw",
                 "title": "Write the CSV spec",
                 "description": "",
                 "status": "open",
@@ -191,7 +191,7 @@
                 "refs": [
                   {
                     "kind": "decision",
-                    "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
+                    "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
                     "revision": 2,
                     "relation": "source",
                     "addedBy": {
@@ -199,35 +199,35 @@
                       "type": "user",
                       "displayName": "Owner"
                     },
-                    "addedAt": 1796924585653,
-                    "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-                    "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg"
+                    "addedAt": 1796928108170,
+                    "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+                    "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw"
                   }
                 ],
-                "statusChangedAt": 1796924585652,
+                "statusChangedAt": 1796928108169,
                 "statusChangedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
                 "revision": 1,
-                "createdAt": 1796924585652,
+                "createdAt": 1796928108169,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585652,
+                "updatedAt": 1796928108169,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "path": "/w/export-workshop/m/cm_Dm_b5pf6vcAUv57WEeD5og"
+                "path": "/w/export-workshop/m/cm_vkIEC2tgwE94OV8CfN8y7g"
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/commitments?outstanding=true"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/commitments?outstanding=true"
           },
           "counts": {
             "open": 1,
@@ -238,7 +238,7 @@
           }
         },
         "changes": null,
-        "generatedAt": 1796924586386
+        "generatedAt": 1796928108893
       }
     }
   },
@@ -251,12 +251,12 @@
     "response": {
       "protocol": "appport/1",
       "type": "response",
-      "requestId": "req_n29xbtzdkf",
+      "requestId": "req_vgqw1fgmma",
       "ok": true,
       "output": {
         "workspace": {
-          "id": "urn:collab-space:workspace:ws_pGNjWDrGy_iv6OyjPYTnXA",
-          "rid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+          "id": "urn:collab-space:workspace:ws_NmfBzTHMY80keYJF-RruaA",
+          "rid": "ws_NmfBzTHMY80keYJF-RruaA",
           "slug": "export-workshop",
           "name": "Export Workshop",
           "description": "",
@@ -265,57 +265,57 @@
         },
         "checkpoint": {
           "seq": 10,
-          "at": 1796924586371
+          "at": 1796928108882
         },
         "sessions": {
           "active": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=active"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=active"
           },
           "planned": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=planned"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=planned"
           },
           "completed": {
             "items": [
               {
-                "id": "urn:collab-space:session:se_D9nCPoI8Vmtco6UqQShuyA",
-                "rid": "se_D9nCPoI8Vmtco6UqQShuyA",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+                "id": "urn:collab-space:session:se_eMLsKgmAWj9o3TRewcSmXw",
+                "rid": "se_eMLsKgmAWj9o3TRewcSmXw",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
                 "revision": 3,
-                "createdAt": 1796924585592,
+                "createdAt": 1796928108095,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585666,
+                "updatedAt": 1796928108185,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
                 "refs": [],
-                "path": "/w/export-workshop/s/se_D9nCPoI8Vmtco6UqQShuyA",
+                "path": "/w/export-workshop/s/se_eMLsKgmAWj9o3TRewcSmXw",
                 "title": "Export workshop",
                 "description": "",
                 "status": "completed",
-                "startedAt": 1796924585609,
+                "startedAt": 1796928108118,
                 "startedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "endedAt": 1796924585666,
+                "endedAt": 1796928108185,
                 "endedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
                 "canvasRids": [
-                  "cv_nlMJ91tXguG6XAxBeXRHTQ"
+                  "cv_WPHdd2gk-azF8LKqOGuX2Q"
                 ],
                 "participants": [
                   {
@@ -327,24 +327,24 @@
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/sessions?status=completed"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/sessions?status=completed"
           }
         },
         "decisions": {
           "accepted": {
             "items": [
               {
-                "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-                "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+                "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+                "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
                 "revision": 2,
-                "createdAt": 1796924585626,
+                "createdAt": 1796928108137,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585640,
+                "updatedAt": 1796928108155,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
@@ -353,7 +353,7 @@
                 "refs": [
                   {
                     "kind": "object",
-                    "rid": "ob_1Y4OhccvTryINvHpwc-lug",
+                    "rid": "ob_fylt57e_nDTiJxGh0St5Wg",
                     "revision": 1,
                     "relation": "supports",
                     "addedBy": {
@@ -361,17 +361,17 @@
                       "type": "user",
                       "displayName": "Owner"
                     },
-                    "addedAt": 1796924585626,
-                    "id": "urn:collab-space:object:ob_1Y4OhccvTryINvHpwc-lug",
-                    "path": "/w/export-workshop/o/ob_1Y4OhccvTryINvHpwc-lug"
+                    "addedAt": 1796928108138,
+                    "id": "urn:collab-space:object:ob_fylt57e_nDTiJxGh0St5Wg",
+                    "path": "/w/export-workshop/o/ob_fylt57e_nDTiJxGh0St5Wg"
                   }
                 ],
-                "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg",
-                "sessionRid": "se_D9nCPoI8Vmtco6UqQShuyA",
+                "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw",
+                "sessionRid": "se_eMLsKgmAWj9o3TRewcSmXw",
                 "title": "Ship CSV export first",
                 "statement": "CSV in January; XLSX later.",
                 "status": "accepted",
-                "decidedAt": 1796924585640,
+                "decidedAt": 1796928108155,
                 "decidedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
@@ -382,12 +382,12 @@
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/decisions?status=accepted"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/decisions?status=accepted"
           },
           "proposed": {
             "items": [],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/decisions?status=proposed"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/decisions?status=proposed"
           },
           "counts": {
             "proposed": 0,
@@ -400,17 +400,17 @@
           "outstanding": {
             "items": [
               {
-                "id": "urn:collab-space:commitment:cm_Dm_b5pf6vcAUv57WEeD5og",
-                "rid": "cm_Dm_b5pf6vcAUv57WEeD5og",
-                "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+                "id": "urn:collab-space:commitment:cm_vkIEC2tgwE94OV8CfN8y7g",
+                "rid": "cm_vkIEC2tgwE94OV8CfN8y7g",
+                "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
                 "revision": 1,
-                "createdAt": 1796924585652,
+                "createdAt": 1796928108169,
                 "createdBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "updatedAt": 1796924585652,
+                "updatedAt": 1796928108169,
                 "updatedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
@@ -419,7 +419,7 @@
                 "refs": [
                   {
                     "kind": "decision",
-                    "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
+                    "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
                     "revision": 2,
                     "relation": "source",
                     "addedBy": {
@@ -427,13 +427,13 @@
                       "type": "user",
                       "displayName": "Owner"
                     },
-                    "addedAt": 1796924585653,
-                    "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-                    "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg"
+                    "addedAt": 1796928108170,
+                    "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+                    "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw"
                   }
                 ],
-                "path": "/w/export-workshop/m/cm_Dm_b5pf6vcAUv57WEeD5og",
-                "sessionRid": "se_D9nCPoI8Vmtco6UqQShuyA",
+                "path": "/w/export-workshop/m/cm_vkIEC2tgwE94OV8CfN8y7g",
+                "sessionRid": "se_eMLsKgmAWj9o3TRewcSmXw",
                 "title": "Write the CSV spec",
                 "description": "",
                 "status": "open",
@@ -443,7 +443,7 @@
                   "displayName": "Owner"
                 },
                 "dueDate": "2027-01-15",
-                "statusChangedAt": 1796924585652,
+                "statusChangedAt": 1796928108169,
                 "statusChangedBy": {
                   "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                   "type": "user",
@@ -452,7 +452,7 @@
               }
             ],
             "more": false,
-            "list": "/v1/workspaces/ws_pGNjWDrGy_iv6OyjPYTnXA/commitments?outstanding=true"
+            "list": "/v1/workspaces/ws_NmfBzTHMY80keYJF-RruaA/commitments?outstanding=true"
           },
           "counts": {
             "open": 1,
@@ -463,11 +463,11 @@
           }
         },
         "changes": null,
-        "generatedAt": 1796924586424
+        "generatedAt": 1796928108928
       },
-      "traceId": "trace_01M9GGTEDHCN9TPQ1CCY5DFWHC",
+      "traceId": "trace_01M9GM5YBV86TWK43GV345AAC8",
       "authorizationDecision": {
-        "decisionId": "dec_trace_01M9GGTEDMHTV3HDNCACD4BMG1",
+        "decisionId": "dec_trace_01M9GM5YBX5TVMM0H9N6Z7JA73",
         "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
         "capability": {
           "name": "workspace.continuity",
@@ -491,11 +491,11 @@
         },
         "checkpoint": {
           "seq": 10,
-          "at": 1796924586400
+          "at": 1796928108907
         },
         "head": {
           "seq": 11,
-          "at": 1796924586459
+          "at": 1796928108965
         },
         "assignedToMe": [],
         "outstanding": 0,
@@ -507,26 +507,26 @@
           "since": 10,
           "items": [
             {
-              "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+              "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
               "seq": 11,
               "op": "commitment.status_changed",
               "resource": {
                 "kind": "commitment",
-                "rid": "cm_Dm_b5pf6vcAUv57WEeD5og"
+                "rid": "cm_vkIEC2tgwE94OV8CfN8y7g"
               },
               "actor": {
                 "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
                 "type": "user",
                 "displayName": "Owner"
               },
-              "at": 1796924586459,
+              "at": 1796928108965,
               "fromRevision": 1,
               "toRevision": 2,
               "fields": [
                 "status",
                 "statusNote"
               ],
-              "requestId": "req_2a8f9b84-f1a9-4ede-a3f0-bf4368deede8",
+              "requestId": "req_9f9cb89a-bdb3-4db3-93ee-c73ba9ac5b0f",
               "before": {
                 "status": "open"
               },
@@ -558,7 +558,7 @@
         "message": "This commitment changed after revision 1: it is at revision 2. Nothing was written.",
         "details": {
           "reason": "stale_revision",
-          "rid": "cm_Dm_b5pf6vcAUv57WEeD5og",
+          "rid": "cm_vkIEC2tgwE94OV8CfN8y7g",
           "baseRevision": 1,
           "revision": 2,
           "lastChangedBy": {
@@ -567,10 +567,10 @@
             "displayName": "Owner"
           },
           "current": {
-            "id": "urn:collab-space:commitment:cm_Dm_b5pf6vcAUv57WEeD5og",
-            "rid": "cm_Dm_b5pf6vcAUv57WEeD5og",
-            "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
-            "sessionRid": "se_D9nCPoI8Vmtco6UqQShuyA",
+            "id": "urn:collab-space:commitment:cm_vkIEC2tgwE94OV8CfN8y7g",
+            "rid": "cm_vkIEC2tgwE94OV8CfN8y7g",
+            "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
+            "sessionRid": "se_eMLsKgmAWj9o3TRewcSmXw",
             "title": "Write the CSV spec",
             "description": "",
             "status": "in_progress",
@@ -583,7 +583,7 @@
             "refs": [
               {
                 "kind": "decision",
-                "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
+                "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
                 "revision": 2,
                 "relation": "source",
                 "addedBy": {
@@ -591,35 +591,35 @@
                   "type": "user",
                   "displayName": "Owner"
                 },
-                "addedAt": 1796924585653,
-                "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-                "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg"
+                "addedAt": 1796928108170,
+                "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+                "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw"
               }
             ],
-            "statusChangedAt": 1796924586458,
+            "statusChangedAt": 1796928108964,
             "statusChangedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
             "revision": 2,
-            "createdAt": 1796924585652,
+            "createdAt": 1796928108169,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796924586458,
+            "updatedAt": 1796928108964,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "path": "/w/export-workshop/m/cm_Dm_b5pf6vcAUv57WEeD5og"
+            "path": "/w/export-workshop/m/cm_vkIEC2tgwE94OV8CfN8y7g"
           }
         }
       },
-      "requestId": "req_4b3fade0-9d72-4b50-b4c8-be7bcb010987"
+      "requestId": "req_f4b6369b-e31b-43be-b2d8-fa9a5a05bff6"
     }
   },
   {
@@ -629,39 +629,39 @@
     "response": {
       "ok": true,
       "value": {
-        "id": "urn:collab-space:decision:dc_osIlq3QxqmCSLj9DLq1t6A",
-        "rid": "dc_osIlq3QxqmCSLj9DLq1t6A",
-        "workspaceRid": "ws_pGNjWDrGy_iv6OyjPYTnXA",
+        "id": "urn:collab-space:decision:dc_Ydbb0KEjNJHDEUlZXwb8kg",
+        "rid": "dc_Ydbb0KEjNJHDEUlZXwb8kg",
+        "workspaceRid": "ws_NmfBzTHMY80keYJF-RruaA",
         "title": "Offer JSON export next",
         "statement": "",
         "status": "proposed",
         "refs": [
           {
             "kind": "decision",
-            "rid": "dc_GX8BERsjC53xbGAfMz6YCg",
+            "rid": "dc_SPc9E0ONOE27BD2mw9QwUw",
             "revision": 2,
             "relation": "related",
             "addedBy": {
               "id": "agent:archivist",
               "type": "agent"
             },
-            "addedAt": 1796924586490,
-            "id": "urn:collab-space:decision:dc_GX8BERsjC53xbGAfMz6YCg",
-            "path": "/w/export-workshop/d/dc_GX8BERsjC53xbGAfMz6YCg"
+            "addedAt": 1796928108991,
+            "id": "urn:collab-space:decision:dc_SPc9E0ONOE27BD2mw9QwUw",
+            "path": "/w/export-workshop/d/dc_SPc9E0ONOE27BD2mw9QwUw"
           }
         ],
         "revision": 1,
-        "createdAt": 1796924586489,
+        "createdAt": 1796928108990,
         "createdBy": {
           "id": "agent:archivist",
           "type": "agent"
         },
-        "updatedAt": 1796924586489,
+        "updatedAt": 1796928108990,
         "updatedBy": {
           "id": "agent:archivist",
           "type": "agent"
         },
-        "path": "/w/export-workshop/d/dc_osIlq3QxqmCSLj9DLq1t6A",
+        "path": "/w/export-workshop/d/dc_Ydbb0KEjNJHDEUlZXwb8kg",
         "standing": "proposed"
       }
     }

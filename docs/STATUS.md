@@ -1,3 +1,87 @@
+# Slice 9 status: credential audience and endpoint authorization
+
+Verified on 2026-12-10, Node 26.15.0, against:
+- FeltKit `claude/slice-9-credential-audience` (`2246f58`), packed as `@feltdb/feltkit` / `create-feltkit` 0.6.3;
+- AppBoundry `claude/slice-9-credential-audience` (`8817d41`), CLI 1.16.0, built from source and packed;
+- AuthBoundry `c009db7`;
+- AppPort as published: `client` 1.3.0, `transport-http` 1.2.0, `protocol` 1.9.0.
+
+Design: ADR 023. Inspection: SLICE-9-INSPECTION.md. Matrix, results and risks: SLICE-9-CREDENTIAL-AUDIENCE.md.
+Migration: MIGRATION-SLICE-9.md. Nothing was merged, released, published or deployed, no version was bumped, and no PR
+was opened.
+
+| Repository | Branch | Commits |
+|---|---|---|
+| FeltKit | `claude/slice-9-credential-audience` | `570222e` audience in the runtime and surfaces, `56ed65a` tests, `758e0a3` parity, `6682cc4` SECURITY.md, `ca31bde` + `0a0f83d` migration, `2246f58` parity classification |
+| AppBoundry | `claude/slice-9-credential-audience` | `7fd1518` sign-out audience, `258b9bd` sessions contract, `e088dbb` portal signing keys, `8817d41` docs + migration |
+| Collab Space | `claude/slice-9-credential-audience` | `3cb6880` inspection, `9d8de36` ADR 023 + matrix + migration, `b2267c9` results, `fd8b241` evidence, and this status commit |
+| AppPort, AuthBoundry, FeltDB | none | no change |
+
+## Acceptance criteria
+
+| # | Criterion | State | Evidence |
+|---|---|---|---|
+| 1 | Every credential kind has an explicit audience | met | `SESSION_AUDIENCES` (FeltKit); per-surface kind allow-lists plus `APPLICATION_SESSION_KINDS` (AppBoundry); purpose keys (cloud portal). An unknown kind is refused, and FeltKit refuses to issue it |
+| 2 | Every relevant endpoint has an explicit policy | met | SLICE-9-CREDENTIAL-AUDIENCE.md §2 |
+| 3 | Operator bearers cannot silently become application principals | met | FeltKit `credential-audience.test.ts` (failed on the old code); parity: 401 on both runtimes on `/api`, `/appport`, `/mcp`, `/api/session` and the cookie exchange |
+| 4 | Legitimate operator workflows continue through explicit authorization | met | `functions/call` and operator-issued sessions, with evidence naming the operator. Traced earlier: 236 of 236 operator and console resolutions in 42 test files were on their own surface. The full suites show no new failure |
+| 5 | AppBoundry enforces its matrix | met | sign-out, purpose keys and the sessions contract fixed; the other cells were already enforced (inspection §3) and are asserted by `credential-audience.test.ts` and parity |
+| 6 | Browser credentials cannot authenticate as machine or operator credentials | met | parity: as a bearer, 401; as a cookie on `/appport`/`/mcp`, the answer equals the anonymous one. An operator or console browser session is refused as the application cookie |
+| 7 | Machine credentials cannot authenticate as browser sessions | met | Slice 7/8 web@1 parity (a bearer planted in the cookie gets 401), still green |
+| 8 | Delegation is explicit, scoped, attributable and revocable | met (composition) | `credential-delegation.test.ts`, real local AuthBoundry. The missing contract for operator impersonation is documented (ADR 023), not built |
+| 9 | Cross-tenant and cross-installation attempts fail closed | met (existing tests) | `tenancy.test.ts`, `tenancy-parity.test.ts` (both runtimes); per-installation state (Slice 5). Audience is checked before tenant membership |
+| 10 | Evidence identifies kind, principal and decision without secrets | met for FeltKit; gap in AppBoundry | `credential.refused` asserted, token absent. AppBoundry records no per-refusal entry on application paths (S9-3) |
+| 11 | Real-host conformance and parity pass | met | parity 4/4 against the real FeltKit server and AppBoundry host. Collab Space e2e on the Slice 9 builds: 23/23, twice |
+| 12 | A clean clone installs, typechecks, tests and builds | met | fresh clones of the pushed branches (Collab Space `fd8b241`, FeltKit `2246f58`, AppBoundry `8817d41`): every install, typecheck, build and test step exits 0 (details in EVIDENCE.md, "Slice 9") |
+
+## Implemented and tested
+
+- **FeltKit audiences.**
+  - Each kind maps to one audience; resolution takes the expected audience and the application id.
+  - Refusal: 401 plus `credential.refused`.
+  - Sign-out refuses another audience's live session.
+  - The development admin API issues only application kinds.
+- **FeltKit explicit operator paths.** `functions/call` and operator-issued sessions, with their evidence.
+- **Delegation composition.** Shown end to end with the real local AuthBoundry: missing, wrong-capability,
+  wrong-person and revoked delegations are refused, and an operator naming a person is refused.
+- **AppBoundry.**
+  - Application sign-out ends only application sessions.
+  - Cloud-portal signing uses a separate key per purpose.
+  - The managed sessions contract declares `parent` and `tenantId`.
+- **Cross-runtime credential-audience parity.** A new test; differences are classified in FeltKit
+  `docs/CAPABILITIES-PARITY.md`.
+
+## Implemented but not fully verified
+
+- The effect of the portal key change on live portal users (one forced sign-in) is reasoned from the code and the
+  unit tests, not observed against a deployed portal.
+- The FeltKit Studio dashboard UI was not driven in a browser this slice. Its API paths are covered by the unit and
+  production-ops suites.
+
+## Blocked by a missing upstream contract
+
+- **Operator acting as a person without that person's delegation.** No AuthBoundry, FeltKit or AppPort contract
+  exists (ADR 023), so it is not offered.
+- **E3** (Slice 8). Unchanged.
+
+## Remaining credential and authorization risks
+
+Slice 8's R2–R5 and E1–E3 are **unchanged** by this slice. S9-1 to S9-6 are new and are listed with their owners in
+SLICE-9-CREDENTIAL-AUDIENCE.md §5:
+- the `APPPORT_MCP_TOKEN` trusted-network mode;
+- global `apt_` validation;
+- no AppBoundry refusal evidence;
+- the impersonation contract;
+- refused legacy unknown kinds;
+- AppBoundry installation isolation by state database only.
+
+An unexplained Collab Space e2e failure on the **Slice 8** builds ("simultaneous moves", a test neither build
+reaches) is recorded in SLICE-9-CREDENTIAL-AUDIENCE.md §3. It does not occur on the Slice 9 builds.
+
+The operator-bearer overreach (R1) is closed, and no endpoint in the matrix accepts a credential outside its
+audience. The wider credential boundary is **still not complete**: R2–R5, E1–E3 and S9-1 stand.
+
+
 # Slice 8 status: the credential boundary
 
 Verified on 2026-12-10, Node 26.15.0, against:

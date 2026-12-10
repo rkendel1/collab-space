@@ -1,3 +1,48 @@
+# Evidence (Slice 9: credential audience and endpoint authorization)
+
+Recorded on 2026-12-10, Node 26.15.0. Branches `claude/slice-9-credential-audience`: FeltKit `2246f58`, packed as
+0.6.3; AppBoundry `8817d41`, CLI 1.16.0; Collab Space. AuthBoundry `c009db7`. Full results, with their
+classifications, are in SLICE-9-CREDENTIAL-AUDIENCE.md §3.
+
+## 1. Commands
+
+```
+# FeltKit (packages/sdk), FELTDB_* unset
+node --import tsx --import ./test/isolate-env.ts --test --test-concurrency=1 test/*.test.ts  # 1196/1199; 1 fail = external provider 402 (baseline)
+npx vitest run                                                                               # 75/75
+npm run typecheck && npm run build -w @feltdb/feltkit                                         # exit 0
+APPBOUNDRY_SOURCE_BIN=<appboundry>/packages/appboundry/dist/bin.js node --test tests/e2e/capabilities-parity.test.mjs   # 4/4
+# AppBoundry, with AUTHBOUNDRY_DIR / AUTHBOUNDRY_NODE_MODULES for the real AuthBoundry
+npx vitest run       # 10 failed files of 255 = the Slice 8 baseline set; 1992 tests pass
+# Collab Space
+MEETINGS_DIR=… APPBOUNDRY_BIN=<Slice 9 AppBoundry pack> FELTKIT_TARBALLS=<Slice 9 FeltKit packs> APPPORT_TARBALLS=… npm run test:e2e   # 23/23, run twice
+```
+
+## 2. Reproductions on the Slice 8 code
+
+FeltKit `credential-audience.test.ts`: 6 of the first 8 cases fail. AppBoundry sign-out: 1 of 2 fails. Cloud-portal
+purpose: 3 of 4 fail. Sessions contract: fails. Each passes on the Slice 9 code.
+
+## 3. Clean clone
+
+| Check | Result |
+|---|---|
+| Collab Space `fd8b241`: `npm ci`, `tsc --noEmit`, `npm test`, `npm run build`, `npm run build:artifact` | all exit 0; 52/52 |
+| FeltKit `2246f58`: `npm ci`, build, `npm run typecheck`, the Slice 9 tests and the four files they changed | all exit 0; 53/53 |
+| AppBoundry `8817d41`: `pnpm install --frozen-lockfile`, package build, `@feltdb/appport` build, cloud-portal build, the Slice 9 tests and the portal suites | all exit 0; 29/29. The first portal build exited 1 because the script had not built its workspace dependency `@feltdb/appport` (`integrations/feltdb`); after that was built, exit 0 |
+
+## 4. Credential scan
+
+Token-shaped patterns (`fks_`, `fkb_`, `fka_`, `abs_`, `abb_`, `abo_`, `abc_`, `aga_`, `apt_` followed by 20 or more
+characters, `Bearer …`, private keys) were searched for in the Slice 9 logs, in `docs/evidence`, and in every file
+changed since Slice 8 in the three repositories. Results:
+
+- 0 in the logs and the evidence.
+- 0 in the FeltKit and Collab Space changes.
+- In AppBoundry, only the made-up fixture strings in `authority-transport.test.ts` that Slice 8 already recorded.
+
+The new tests build their tokens at runtime and assert that refusal evidence never contains them.
+
 # Evidence (Slice 8: the credential boundary)
 
 Recorded on 2026-12-10, Node 26.15.0. Branches `claude/slice-8-credential-boundary`:
