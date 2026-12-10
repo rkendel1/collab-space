@@ -358,6 +358,17 @@ where installation = FeltDB environment and a single lease holder. Two readings:
 
 ---
 
+## Decisions (recorded before implementation)
+
+| Question | Decision | Consequence in the implementation |
+|---|---|---|
+| S9-1: transition mode for the host-wide token | **None.** `APPPORT_MCP_TOKEN`, `APPPORT_MCP_SCOPES` and `APPPORT_TRUST_SCOPE_HEADER` refuse startup | an operator must bind each application before upgrading (AppBoundry `docs/migration-slice-10.md`) |
+| S9-2: where the session's tenant is enforced | **Option B: AuthBoundry.** The session travels on `authorize/check`; AuthBoundry refuses a foreign tenant before any decision | AuthBoundry is deployed before AppBoundry; AppBoundry does not simulate the check |
+| S9-6: the installation boundary | **Option A: the FeltDB environment**, one runtime per environment | a local byte-for-byte copy of a state directory is the open gap (blocked, see SLICE-10-APPLICATION-SCOPE.md §5) |
+
+The remote heads were re-checked with `git ls-remote` before any code was written. They were unchanged from the table
+above.
+
 ## Proposed ownership
 
 | Finding | Repository that changes | What | Repositories that do not change |

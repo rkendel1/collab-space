@@ -1,0 +1,2 @@
+SLICE9_REPRODUCTION {"todosMcp":200,"notesMcp":200,"notesTools":4,"loopbackNotesWrite":201}  (AppBoundry 8817d41, vitest 1/1 passed: defect present)
+SLICE10_RERUN  (AppBoundry 6b27211, the same test file): vitest 1/1 failed at its first step, the host start with APPPORT_MCP_TOKEN set exits 1 (expected 0): the host-wide configuration the defect needs is now refused at startup. Per-application behaviour is asserted by packages/cli/test/trusted-network-application-scope.test.ts (9/9).
