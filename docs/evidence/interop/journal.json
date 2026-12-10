@@ -1,0 +1,824 @@
+{
+  "recordedAt": "2026-12-10T14:08:46.468Z",
+  "node": "26.15.0",
+  "meetings": {
+    "id": "meetings",
+    "name": "meetings",
+    "version": "0.1.0",
+    "description": "Video meetings that people and agents attend together: chat, reactions, live captions, recaps.",
+    "runtime": "FeltKit (feltkit dev), its own checkout"
+  },
+  "journal": [
+    {
+      "step": "prepared: one tree, FeltKit and AppPort under test installed, built for FeltKit and as an artifact",
+      "feltkit": [
+        "feltdb-feltkit-0.6.3.tgz",
+        "create-feltkit-0.6.3.tgz"
+      ],
+      "appport": [
+        "appport-client-1.2.0.tgz",
+        "appport-core-1.14.0.tgz",
+        "appport-protocol-1.8.0.tgz",
+        "appport-transport-http-1.1.11.tgz"
+      ],
+      "appboundry": "1.16.0"
+    },
+    {
+      "step": "Meetings running on its own state; Collab Space registered there as an agent by a Meetings administrator",
+      "application": {
+        "id": "meetings",
+        "name": "meetings",
+        "version": "0.1.0",
+        "description": "Video meetings that people and agents attend together: chat, reactions, live captions, recaps."
+      },
+      "meeting": "ngx-qhga-upu"
+    },
+    {
+      "step": "FeltKit: promoted by an agent with editor access; the receipt as Meetings reported it",
+      "decision": "dc_cOMDxjS-y2sToB0nJ3YrRw",
+      "origin": {
+        "reference": {
+          "format": "collab-space.resource-ref/1",
+          "application": {
+            "id": "meetings",
+            "version": "0.1.0"
+          },
+          "resource": {
+            "type": "meetings.decision",
+            "id": "mxhmty5jda00bc16bc20",
+            "within": "ngx-qhga-upu"
+          },
+          "capability": {
+            "name": "decisions.list",
+            "version": 1
+          },
+          "revision": {
+            "native": null,
+            "observed": "sha256:fa363bb7f631c1ac818e53ecc460b4c49e944f9bfb8f465127371ba1464d97fe"
+          },
+          "owner": {
+            "id": "notetaker",
+            "name": "Notetaker",
+            "kind": "agent"
+          },
+          "sourceCreatedAt": 1796911701031,
+          "access": {
+            "decidedBy": "meetings",
+            "readAs": "collab-space",
+            "requirement": "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read"
+          }
+        },
+        "readAs": {
+          "provenance": "provider-reported",
+          "decisionId": "dec_trace_01M9G4H74TRQ4V7NYHXXTR4JAM",
+          "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
+          "principalId": "collab-space",
+          "via": "capability",
+          "provider": {
+            "applicationId": "meetings",
+            "requestId": "req_01M9G4H74QKGPGMN67QDEER419"
+          },
+          "outboundId": "out.af588ae82811a54f88e95f3041cecf1ac805153462f1fd5dfb2db438dbc202ca"
+        }
+      }
+    },
+    {
+      "step": "FeltKit: the outbound record of that read",
+      "record": {
+        "id": "out.af588ae82811a54f88e95f3041cecf1ac805153462f1fd5dfb2db438dbc202ca",
+        "consumer": {
+          "applicationId": "collab-space",
+          "incarnation": 1
+        },
+        "capability": {
+          "name": "decisions.list",
+          "version": 1
+        },
+        "provider": {
+          "applicationId": "meetings"
+        },
+        "grantId": "grant:collab-space→meetings:decisions",
+        "initiator": "scout",
+        "idempotencyKey": "cs.decisions.list.O3EQZ0f3ZgDKxrgdjuvP8Q",
+        "inputSha256": "3d888dbdbf7153d0952e8e96bce560a4a77cd776ba45636d87ba932b66513a70",
+        "input": {
+          "inline": {
+            "code": "ngx-qhga-upu"
+          },
+          "sha256": "3d888dbdbf7153d0952e8e96bce560a4a77cd776ba45636d87ba932b66513a70",
+          "bytes": 23
+        },
+        "state": "succeeded",
+        "attempts": [
+          {
+            "attempt": 1,
+            "requestId": "req_d9de27b0-7c82-4da8-8789-08593c834a83.1",
+            "instanceId": "fk_def85379-9e3f-4c53-97d4-ba5126be661d",
+            "startedAt": "2026-12-10T14:08:21.141Z",
+            "outcome": "succeeded",
+            "endedAt": "2026-12-10T14:08:21.150Z",
+            "ms": 7,
+            "providerRequestId": "req_01M9G4H74QKGPGMN67QDEER419",
+            "receipt": {
+              "decisionId": "dec_trace_01M9G4H74TRQ4V7NYHXXTR4JAM",
+              "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
+              "capability": {
+                "name": "decisions.list",
+                "version": 1
+              },
+              "principalId": "collab-space"
+            }
+          }
+        ],
+        "createdAt": "2026-12-10T14:08:21.141Z",
+        "updatedAt": "2026-12-10T14:08:21.150Z",
+        "result": {
+          "inline": [
+            {
+              "id": "mxhmty5jda00bc16bc20",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Ship the beta to design partners (FeltKit)",
+              "source": "agent",
+              "madeById": "notetaker",
+              "madeByName": "Notetaker",
+              "createdAt": 1796911701031,
+              "status": "proposed"
+            },
+            {
+              "id": "mxhmty5sb42932e70a45",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Freeze the public API (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911701040,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911701040
+            }
+          ],
+          "sha256": "beceb6f2df8ed5383469993058c05abcfb84931ba954c54a939aad115628eec9",
+          "bytes": 520
+        },
+        "resultValue": [
+          {
+            "id": "mxhmty5jda00bc16bc20",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Ship the beta to design partners (FeltKit)",
+            "source": "agent",
+            "madeById": "notetaker",
+            "madeByName": "Notetaker",
+            "createdAt": 1796911701031,
+            "status": "proposed"
+          },
+          {
+            "id": "mxhmty5sb42932e70a45",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Freeze the public API (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911701040,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911701040
+          }
+        ]
+      }
+    },
+    {
+      "step": "AppBoundry: promoted by an agent with editor access; the receipt as Meetings reported it",
+      "decision": "dc_rXoap3lCMbk8VVF9gl8H4g",
+      "origin": {
+        "reference": {
+          "format": "collab-space.resource-ref/1",
+          "application": {
+            "id": "meetings",
+            "version": "0.1.0"
+          },
+          "resource": {
+            "type": "meetings.decision",
+            "id": "mxhmu82w27777214fe5b",
+            "within": "ngx-qhga-upu"
+          },
+          "capability": {
+            "name": "decisions.list",
+            "version": 1
+          },
+          "revision": {
+            "native": null,
+            "observed": "sha256:d92675ecfe7191b6587308ed13454b97f300594fc39ad3afd5667fb17f364027"
+          },
+          "owner": {
+            "id": "notetaker",
+            "name": "Notetaker",
+            "kind": "agent"
+          },
+          "sourceCreatedAt": 1796911713896,
+          "access": {
+            "decidedBy": "meetings",
+            "readAs": "collab-space",
+            "requirement": "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read"
+          }
+        },
+        "readAs": {
+          "provenance": "provider-reported",
+          "decisionId": "dec_trace_01M9G4HM09FZMJYC7GXEJG1H9Q",
+          "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
+          "principalId": "collab-space",
+          "via": "capability",
+          "provider": {
+            "applicationId": "meetings",
+            "requestId": "req_01M9G4HM07W7YPNXKCZX5SKV76"
+          },
+          "outboundId": "out.ff927126c30cf65e33a54147e6007f8135dce29d86efac7079c5642e128f0b1c"
+        }
+      }
+    },
+    {
+      "step": "AppBoundry: the outbound record of that read",
+      "record": {
+        "id": "out.ff927126c30cf65e33a54147e6007f8135dce29d86efac7079c5642e128f0b1c",
+        "consumer": {
+          "applicationId": "collab-space",
+          "incarnation": 1
+        },
+        "capability": {
+          "name": "decisions.list",
+          "version": 1
+        },
+        "provider": {
+          "applicationId": "meetings"
+        },
+        "grantId": "grant:collab-space→meetings:decisions",
+        "initiator": "scout",
+        "idempotencyKey": "cs.decisions.list.7V5DapC3gTmAsnqN6wct4A",
+        "inputSha256": "3d888dbdbf7153d0952e8e96bce560a4a77cd776ba45636d87ba932b66513a70",
+        "input": {
+          "inline": {
+            "code": "ngx-qhga-upu"
+          },
+          "sha256": "3d888dbdbf7153d0952e8e96bce560a4a77cd776ba45636d87ba932b66513a70",
+          "bytes": 23
+        },
+        "state": "succeeded",
+        "attempts": [
+          {
+            "attempt": 1,
+            "requestId": "req_d02a60c4-bf0b-47b6-9afb-248e8b10acc2.1.1",
+            "instanceId": "rt_fd451347-a080-4ba3-9d39-6418c8d7d209",
+            "startedAt": "2026-12-10T14:08:34.309Z",
+            "outcome": "succeeded",
+            "endedAt": "2026-12-10T14:08:34.318Z",
+            "ms": 7,
+            "providerRequestId": "req_01M9G4HM07W7YPNXKCZX5SKV76",
+            "receipt": {
+              "decisionId": "dec_trace_01M9G4HM09FZMJYC7GXEJG1H9Q",
+              "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
+              "capability": {
+                "name": "decisions.list",
+                "version": 1
+              },
+              "principalId": "collab-space"
+            }
+          }
+        ],
+        "createdAt": "2026-12-10T14:08:34.309Z",
+        "updatedAt": "2026-12-10T14:08:34.318Z",
+        "result": {
+          "inline": [
+            {
+              "id": "mxhmty5jda00bc16bc20",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Ship the beta to design partners (FeltKit)",
+              "source": "agent",
+              "madeById": "notetaker",
+              "madeByName": "Notetaker",
+              "createdAt": 1796911701031,
+              "status": "proposed"
+            },
+            {
+              "id": "mxhmty5sb42932e70a45",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Freeze the public API (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911701040,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911701040
+            },
+            {
+              "id": "mxhmtznw7d04b9c34d55",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "noBinding (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911702988,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911702988
+            },
+            {
+              "id": "mxhmu03l490c7d2edbc3",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "wrongBinding (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911703553,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911703553
+            },
+            {
+              "id": "mxhmu0j0915f605c8afd",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "unpublishedVersion (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911704108,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911704108
+            },
+            {
+              "id": "mxhmu0y75d5bc5a1c280",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "malformed (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911704655,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911704655
+            },
+            {
+              "id": "mxhmu1f5e49d5eeef2c5",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "unsupportedProtocol (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911705265,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911705265
+            },
+            {
+              "id": "mxhmu2l3811f6f2218e3",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "disabled (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911706774,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911706774
+            },
+            {
+              "id": "mxhmu2o9a76cf3a4d390",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "before revocation (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911706889,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911706889
+            },
+            {
+              "id": "mxhmu3j3f619e5833fe2",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "after revocation (FeltKit)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911707999,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911707999
+            },
+            {
+              "id": "mxhmu82w27777214fe5b",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Ship the beta to design partners (AppBoundry)",
+              "source": "agent",
+              "madeById": "notetaker",
+              "madeByName": "Notetaker",
+              "createdAt": 1796911713896,
+              "status": "proposed"
+            },
+            {
+              "id": "mxhmu8389b44d015a5bf",
+              "meetingId": "mxhmtwow743b53e893df",
+              "text": "Freeze the public API (AppBoundry)",
+              "source": "person",
+              "madeById": "ada",
+              "madeByName": "Ada Lovelace",
+              "createdAt": 1796911713908,
+              "status": "decided",
+              "decidedById": "ada",
+              "decidedByName": "Ada Lovelace",
+              "decidedAt": 1796911713908
+            }
+          ],
+          "sha256": "f8145c312d7de9e7138d7ef568ae5505d57e11211cf7d11ec2c5ba1e74caa78e",
+          "bytes": 3313
+        },
+        "resultValue": [
+          {
+            "id": "mxhmty5jda00bc16bc20",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Ship the beta to design partners (FeltKit)",
+            "source": "agent",
+            "madeById": "notetaker",
+            "madeByName": "Notetaker",
+            "createdAt": 1796911701031,
+            "status": "proposed"
+          },
+          {
+            "id": "mxhmty5sb42932e70a45",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Freeze the public API (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911701040,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911701040
+          },
+          {
+            "id": "mxhmtznw7d04b9c34d55",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "noBinding (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911702988,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911702988
+          },
+          {
+            "id": "mxhmu03l490c7d2edbc3",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "wrongBinding (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911703553,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911703553
+          },
+          {
+            "id": "mxhmu0j0915f605c8afd",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "unpublishedVersion (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911704108,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911704108
+          },
+          {
+            "id": "mxhmu0y75d5bc5a1c280",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "malformed (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911704655,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911704655
+          },
+          {
+            "id": "mxhmu1f5e49d5eeef2c5",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "unsupportedProtocol (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911705265,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911705265
+          },
+          {
+            "id": "mxhmu2l3811f6f2218e3",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "disabled (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911706774,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911706774
+          },
+          {
+            "id": "mxhmu2o9a76cf3a4d390",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "before revocation (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911706889,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911706889
+          },
+          {
+            "id": "mxhmu3j3f619e5833fe2",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "after revocation (FeltKit)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911707999,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911707999
+          },
+          {
+            "id": "mxhmu82w27777214fe5b",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Ship the beta to design partners (AppBoundry)",
+            "source": "agent",
+            "madeById": "notetaker",
+            "madeByName": "Notetaker",
+            "createdAt": 1796911713896,
+            "status": "proposed"
+          },
+          {
+            "id": "mxhmu8389b44d015a5bf",
+            "meetingId": "mxhmtwow743b53e893df",
+            "text": "Freeze the public API (AppBoundry)",
+            "source": "person",
+            "madeById": "ada",
+            "madeByName": "Ada Lovelace",
+            "createdAt": 1796911713908,
+            "status": "decided",
+            "decidedById": "ada",
+            "decidedByName": "Ada Lovelace",
+            "decidedAt": 1796911713908
+          }
+        ]
+      }
+    },
+    {
+      "step": "results, per runtime",
+      "feltkit": {
+        "features": "available",
+        "preview": {
+          "application": "meetings",
+          "lists": true
+        },
+        "promoted": {
+          "status": "proposed",
+          "sourceStatus": "proposed",
+          "via": "capability",
+          "provenance": "provider-reported",
+          "principalId": "collab-space",
+          "providerApp": "meetings",
+          "hasDecisionId": true,
+          "hasOutbound": true,
+          "referenceReadAs": "collab-space"
+        },
+        "agentAccept": {
+          "code": "FORBIDDEN",
+          "reason": "person_required",
+          "sourceCode": null,
+          "standing": null
+        },
+        "viewerPromote": {
+          "code": "FORBIDDEN",
+          "reason": null,
+          "sourceCode": null,
+          "standing": null
+        },
+        "accepted": {
+          "status": "accepted",
+          "byThePerson": true
+        },
+        "meetingsUnchanged": true,
+        "inaccessibleResource": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "NOT_FOUND",
+          "standing": "inaccessible"
+        },
+        "check": "current",
+        "ledger": {
+          "consumer": "collab-space",
+          "initiator": "scout",
+          "provider": "meetings",
+          "capability": "decisions.list",
+          "grant": "grant:collab-space→meetings:decisions",
+          "state": "succeeded",
+          "providerPrincipal": "collab-space",
+          "decision": true,
+          "requestMatches": true,
+          "timed": true
+        },
+        "ledgerHasNoCredential": true,
+        "noBinding": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_not_configured",
+          "sourceCode": "NOT_CONFIGURED",
+          "standing": "unavailable",
+          "features": "not_configured"
+        },
+        "wrongBinding": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "PROVIDER_MISMATCH",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "unpublishedVersion": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_not_configured",
+          "sourceCode": "NOT_CONFIGURED",
+          "standing": "unavailable",
+          "features": "not_granted"
+        },
+        "malformed": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "MALFORMED_RESPONSE",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "unsupportedProtocol": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNSUPPORTED_VERSION",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "providerUnavailable": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNAVAILABLE",
+          "standing": "unavailable",
+          "check": "unavailable"
+        },
+        "providerRejectsPrincipal": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "FORBIDDEN",
+          "standing": "inaccessible"
+        },
+        "beforeRevocation": true,
+        "principalRevoked": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNAUTHORIZED",
+          "standing": "inaccessible"
+        }
+      },
+      "appboundry": {
+        "features": "available",
+        "preview": {
+          "application": "meetings",
+          "lists": true
+        },
+        "promoted": {
+          "status": "proposed",
+          "sourceStatus": "proposed",
+          "via": "capability",
+          "provenance": "provider-reported",
+          "principalId": "collab-space",
+          "providerApp": "meetings",
+          "hasDecisionId": true,
+          "hasOutbound": true,
+          "referenceReadAs": "collab-space"
+        },
+        "agentAccept": {
+          "code": "FORBIDDEN",
+          "reason": "person_required",
+          "sourceCode": null,
+          "standing": null
+        },
+        "viewerPromote": {
+          "code": "FORBIDDEN",
+          "reason": null,
+          "sourceCode": null,
+          "standing": null
+        },
+        "accepted": {
+          "status": "accepted",
+          "byThePerson": true
+        },
+        "meetingsUnchanged": true,
+        "inaccessibleResource": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "NOT_FOUND",
+          "standing": "inaccessible"
+        },
+        "check": "current",
+        "ledger": {
+          "consumer": "collab-space",
+          "initiator": "scout",
+          "provider": "meetings",
+          "capability": "decisions.list",
+          "grant": "grant:collab-space→meetings:decisions",
+          "state": "succeeded",
+          "providerPrincipal": "collab-space",
+          "decision": true,
+          "requestMatches": true,
+          "timed": true
+        },
+        "ledgerHasNoCredential": true,
+        "noBinding": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_not_configured",
+          "sourceCode": "NOT_CONFIGURED",
+          "standing": "unavailable",
+          "features": "not_configured"
+        },
+        "wrongBinding": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "PROVIDER_MISMATCH",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "unpublishedVersion": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_not_configured",
+          "sourceCode": "NOT_CONFIGURED",
+          "standing": "unavailable",
+          "features": "not_granted"
+        },
+        "malformed": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "MALFORMED_RESPONSE",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "unsupportedProtocol": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNSUPPORTED_VERSION",
+          "standing": "unavailable",
+          "features": "available"
+        },
+        "providerUnavailable": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNAVAILABLE",
+          "standing": "unavailable",
+          "check": "unavailable"
+        },
+        "providerRejectsPrincipal": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "FORBIDDEN",
+          "standing": "inaccessible"
+        },
+        "beforeRevocation": true,
+        "principalRevoked": {
+          "code": "FAILED_PRECONDITION",
+          "reason": "source_refused",
+          "sourceCode": "UNAUTHORIZED",
+          "standing": "inaccessible"
+        }
+      }
+    }
+  ]
+}

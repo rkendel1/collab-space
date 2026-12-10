@@ -189,7 +189,7 @@ export const resourceRef = s.object({
   revision: s.object({ native: s.nullable(s.string()), observed: s.string() }),
   owner: s.object({ id: s.nullable(s.string()), name: s.string(), kind: s.string() }),
   sourceCreatedAt: s.number(),
-  access: s.object({ decidedBy: s.string(), readAs: s.string(), requirement: s.string() }),
+  access: s.object({ decidedBy: s.string(), readAs: s.optional(s.string()), requirement: s.string() }),
 });
 /** Evidence the source holds for what it produced: where to look in that product. Never its content. */
 const sourceEvidence = s.object({
@@ -221,12 +221,29 @@ export const decisionOrigin = s.object({
   promotedBy: actorOut,
   promotedAt: s.number(),
   /**
-   * The principal Collab Space read the source as, and that source's own authorization decision for the read. How it was
-   * reached (`via`): FeltKit's integration (the source's answer names the principal and decision), or an AppBoundry
-   * operator binding (capabilities@1 returns the source's output only: the principal is "unreported" and `outboundId`
-   * names the host's record of the call, which holds the binding's provider and grant). ADR 019.
+   * How Collab Space read the source, and what the source said about it. `provenance`:
+   *   provider-reported   the source's authorization receipt for the read (AppPort §9.2.1): its decision, authorizer
+   *                       and, when it reported one, the principal it authorized (`principalId`, `principalType`)
+   *   not-reported        the source answered without a receipt, or without a principal in it
+   *   receipt-unreadable  the runtime's AppPort client reads no receipts (before @appport/client 1.3)
+   *   absent              a record from before Slice 6: `principalId` is what was recorded then ("unreported" when
+   *                       nothing was), with no receipt behind it
+   * `provider` is the application the runtime verified and the request id it sent; `outboundId` the runtime's record of
+   * the call (provider, grant, attempts). Nothing here is supplied by the caller or inferred. ADR 020.
    */
-  readAs: s.object({ principalId: s.string(), decisionId: s.optional(s.string()), via: s.optional(s.enum(["integration", "capability"])), outboundId: s.optional(s.string()) }),
+  readAs: s.object({
+    provenance: s.optional(s.enum(["provider-reported", "not-reported", "receipt-unreadable"])),
+    principalId: s.optional(s.string()),
+    principalType: s.optional(s.string()),
+    decisionId: s.optional(s.string()),
+    authorizer: s.optional(s.string()),
+    grantRef: s.optional(s.string()),
+    decidedAt: s.optional(s.string()),
+    synthesized: s.optional(s.boolean()),
+    provider: s.optional(s.object({ applicationId: s.string(), requestId: s.string() })),
+    via: s.optional(s.enum(["integration", "capability"])),
+    outboundId: s.optional(s.string()),
+  }),
   lastCheck: s.optional(sourceCheck),
 });
 

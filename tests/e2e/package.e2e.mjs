@@ -22,6 +22,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
+import { evidenceJson } from "./_evidence.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FELTKIT = join(ROOT, "node_modules/.bin/feltkit");
@@ -193,5 +194,5 @@ test("a package is built as an independent artifact, runs on its own host, and i
   } finally {
     await host.close?.();
   }
-  writeFileSync(join(EVIDENCE, APPBOUNDRY ? "composition-appboundry.json" : "composition.json"), JSON.stringify(journal, null, 2) + "\n");
+  writeFileSync(join(EVIDENCE, APPBOUNDRY ? "composition-appboundry.json" : "composition.json"), evidenceJson(journal));
 });

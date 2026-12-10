@@ -265,3 +265,65 @@ Meetings still authorizes Collab Space's own principal on every read (registered
 invited to the meetings it may read): a meeting it is not in answers `NOT_FOUND`, and disabling the agent in
 Meetings makes the next check `inaccessible`, distinct from Meetings being down (`unavailable`). Verified in
 `tests/e2e/artifact.e2e.mjs` against a real Meetings.
+
+## 10. One contract on both runtimes, with the provider's provenance (Slice 6, ADR 020)
+
+Since Slice 6 the FeltKit build and the AppBoundry artifact read Meetings the same way: through `ctx.capabilities`
+(capabilities@1) and the operator's bindings document. The `MEETINGS_URL` integration is gone; see
+docs/MIGRATION-SLICE-6.md.
+
+**What a proposal records about the read.** `origin.readAs` comes from Meetings' answer, written by the runtime:
+`via: "capability"`, `outboundId` (the runtime's ledger entry), `provider: { applicationId, requestId }`, and
+`provenance`:
+
+| `provenance` | Meaning | Shown as |
+|---|---|---|
+| `provider-reported` | Meetings' receipt, as received: `principalId`, `principalType`, `decisionId`, `authorizer`, `grantRef`, `decidedAt` | "collab-space", authorized by … (decision …) |
+| `not-reported` | Meetings answered without a receipt | Unknown: the source reported no principal for the read |
+| `receipt-unreadable` | The runtime's AppPort client cannot read receipts (`@appport/client` 1.2) | Unknown: this runtime could not read the source's receipt |
+| (absent) | Recorded before Slice 6 | Legacy record, without provenance |
+
+Nothing is inferred. `reference.access.readAs` is written only when Meetings named a principal, and legacy records are
+never upgraded. A receipt covers that one read: the next read asks Meetings again.
+
+**Receipt example** (from `docs/evidence/interop/journal.json`, FeltKit runtime):
+
+```json
+"readAs": { "provenance": "provider-reported", "decisionId": "dec_trace_01M9G4H74TRQ4V7NYHXXTR4JAM",
+  "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)", "principalId": "collab-space",
+  "via": "capability", "provider": { "applicationId": "meetings", "requestId": "req_01M9G4H74QKGPGMN67QDEER419" },
+  "outboundId": "out.af588ae82811a54f88e95f3041cecf1ac805153462f1fd5dfb2db438dbc202ca" }
+```
+
+Meetings (FeltKit 0.5.3) reports no `principalType`, `grantRef` or `decidedAt`, so none is recorded.
+
+**Every outcome stays distinguishable** (`tests/e2e/interop.e2e.mjs`, identical on both runtimes):
+
+| Situation | `details.reason` | `details.code` | standing |
+|---|---|---|---|
+| no binding | `source_not_configured` | `NOT_CONFIGURED` | unavailable |
+| a binding to another application | `source_refused` | `PROVIDER_MISMATCH` | unavailable |
+| a version Meetings does not publish | `source_not_configured` | `NOT_CONFIGURED` | unavailable |
+| a provider answer that is not AppPort | `source_refused` | `MALFORMED_RESPONSE` | unavailable |
+| a foreign AppPort protocol version | `source_refused` | `UNSUPPORTED_VERSION` | unavailable |
+| Meetings down | `source_refused` | `UNAVAILABLE` | unavailable |
+| Meetings disabled Collab Space's agent | `source_refused` | `FORBIDDEN` | inaccessible |
+| the credential revoked in Meetings | `source_refused` | `UNAUTHORIZED` | inaccessible |
+| a meeting Collab Space is not invited to | `source_refused` | `NOT_FOUND` | inaccessible |
+
+**Audit.** The runtime's outbound ledger (`_feltkit_outbound` / `_appboundry_outbound`) holds one entry per read:
+
+| Question | Field |
+|---|---|
+| calling app | `consumer` |
+| initiating principal | `initiator` |
+| provider | `provider` |
+| capability | `capability` |
+| grant | `grantId` |
+| provider principal and decision | `attempts[].receipt` |
+| result | `state` |
+| time | `attempts[].startedAt` / `endedAt` |
+| correlation | `attempts[].providerRequestId` |
+
+It never holds the credential. Collab Space keeps no second audit record: the proposal's `readAs.outboundId` names
+the ledger entry.

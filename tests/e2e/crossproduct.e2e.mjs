@@ -4,11 +4,13 @@
  *   A  Meetings (rkendel1/meetings), its own `feltkit dev` process and state. Unchanged: it is read through its own
  *      published AppPort capabilities (decisions.list@1, meetings.context@1) as the principal "collab-space", which a
  *      Meetings administrator registered and the meeting's host invited.
- *   CS Collab Space, production server (`feltkit start`) on throwaway state, holding the Meetings credential in
- *      FeltKit custody (FELTKIT_CREDENTIAL_MEETINGS). FeltKit production refuses an integration that is not HTTPS or
- *      that is a loopback address, so the test fronts Meetings with TLS on this machine's non-loopback IPv4, using a
- *      certificate authority made for this run and trusted by the Collab Space process only (NODE_EXTRA_CA_CERTS).
- *      The front is transport only: it forwards bytes unchanged, and it drops the connection when Meetings is down.
+ *   CS Collab Space, production server (`feltkit start`) on throwaway state. Since Slice 6 it reads Meetings through
+ *      capabilities@1 on FeltKit's own runtime: an operator bindings document (FELTKIT_CAPABILITY_BINDINGS) names
+ *      Meetings' AppPort endpoint and the credential (by environment variable). That needs the FeltKit under test
+ *      (FELTKIT_TARBALLS; see _feltkit-under-test.mjs). The test still fronts Meetings with TLS on this machine's
+ *      non-loopback IPv4, using a certificate authority made for this run and trusted by the Collab Space process
+ *      only (NODE_EXTRA_CA_CERTS), so the read crosses HTTPS as in a deployment. The front is transport only: it
+ *      forwards bytes unchanged, and it drops the connection when Meetings is down.
  *   B  The checklist package 1.1.0 as an appboundry.app/1 artifact on the real AppBoundry runtime. It reaches
  *      Collab Space only through capabilities@1: the operator binds decision.get@1 and decision.consumer.record@1 to
  *      Collab Space's /appport with a Collab Space agent session for "app:checklist" and a grant id.
@@ -17,7 +19,8 @@
  *
  * ENVIRONMENT-DEPENDENT. Needs a Meetings checkout with its dependencies installed (MEETINGS_DIR, default
  * ../rkendel1/meetings next to this repository, or /home/user/rkendel1/meetings) and the AppBoundry CLI
- * (APPBOUNDRY_BIN). Without either, the test is skipped and says which is missing. The journal is written to
+ * (APPBOUNDRY_BIN), and the FeltKit under test (FELTKIT_TARBALLS). Without any of them, the test is skipped and says
+ * which is missing. The journal is written to
  * docs/evidence/crossproduct/journal.json.
  */
 import { test, after } from "node:test";
@@ -27,23 +30,19 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir, networkInterfaces } from "node:os";
 import { createServer as createHttpsServer } from "node:https";
 import { request as httpRequest } from "node:http";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { APPPORT_TARBALLS, cleanEnv, feltkitUnderTest, prepare } from "./_feltkit-under-test.mjs";
+import { evidenceJson } from "./_evidence.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
-const FELTKIT = join(ROOT, "node_modules/.bin/feltkit");
 const EVIDENCE = process.env.E2E_EVIDENCE_CROSSPRODUCT ?? join(ROOT, "docs/evidence/crossproduct");
 const MEETINGS_DIR = [process.env.MEETINGS_DIR, join(ROOT, "../rkendel1/meetings"), "/home/user/rkendel1/meetings"].filter(Boolean).find((d, i) => (i === 0 || !process.env.MEETINGS_DIR) && existsSync(join(d, "node_modules/.bin/feltkit")));
 const APPBOUNDRY = process.env.APPBOUNDRY_BIN && existsSync(process.env.APPBOUNDRY_BIN) ? process.env.APPBOUNDRY_BIN : null;
 const ARTIFACT = join(ROOT, "packages/checklist/checklist.app");
-const missing = [!MEETINGS_DIR && "a Meetings checkout with node_modules (MEETINGS_DIR)", !APPBOUNDRY && "the AppBoundry CLI (APPBOUNDRY_BIN)", !existsSync(join(ARTIFACT, "manifest.json")) && "the checklist artifact (cd packages/checklist && npm ci && npm run build:artifact)"].filter(Boolean);
+const missing = [!MEETINGS_DIR && "a Meetings checkout with node_modules (MEETINGS_DIR)", !APPBOUNDRY && "the AppBoundry CLI (APPBOUNDRY_BIN)", !existsSync(join(ARTIFACT, "manifest.json")) && "the checklist artifact (cd packages/checklist && npm ci && npm run build:artifact)", feltkitUnderTest].filter(Boolean);
 
-function cleanEnv(extra = {}) {
-  const env = { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
-  for (const k of Object.keys(env)) if (k.startsWith("FELTDB_") || k.startsWith("VITE_FELTDB_") || k.startsWith("FELTKIT_CREDENTIAL_") || k === "MEETINGS_URL") delete env[k];
-  return { ...env, ...extra };
-}
 const freePort = () => new Promise((resolve) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
 const children = new Set();
 const closers = [];
@@ -151,10 +150,14 @@ test("Application A (Meetings) → Collab Space → Application B (checklist on 
   const csBase = `http://localhost:${csPort}`;
   const front = await tlsFront(mPort);
   closers.push(front.close);
-  const csEnv = cleanEnv({ FELTKIT_STATE_DIR: csState, PORT: String(csPort), MEETINGS_URL: front.url, FELTKIT_CREDENTIAL_MEETINGS: csInMeetings, NODE_EXTRA_CA_CERTS: front.trust, NO_PROXY: `${process.env.NO_PROXY ?? ""},${new URL(front.url).hostname}`, no_proxy: `${process.env.no_proxy ?? ""},${new URL(front.url).hostname}` });
-  const startCs = async () => { const p = start(FELTKIT, ["start"], { cwd: ROOT, env: csEnv }); await waitFor(`${csBase}/_feltkit/health`, p); return p; };
+  const csTree = prepare(mkdtempSync(join(tmpdir(), "collab-crossproduct-tree-")), { artifact: false });
+  const FELTKIT = csTree.feltkit;
+  const csBindings = join(csState, "..", `${basename(csState)}-bindings.json`);
+  writeFileSync(csBindings, JSON.stringify({ bindings: ["appport.manifest", "decisions.list", "meetings.context"].map((capability) => ({ capability, version: 1, provider: { applicationId: "meetings", url: `${front.url}/appport` }, credentialEnv: "CS_MEETINGS_CREDENTIAL", grant: { id: "grant:collab-space→meetings:decisions" } })) }, null, 2));
+  const csEnv = cleanEnv({ FELTKIT_STATE_DIR: csState, PORT: String(csPort), FELTKIT_CAPABILITY_BINDINGS: csBindings, CS_MEETINGS_CREDENTIAL: csInMeetings, NODE_EXTRA_CA_CERTS: front.trust, NO_PROXY: `${process.env.NO_PROXY ?? ""},${new URL(front.url).hostname}`, no_proxy: `${process.env.no_proxy ?? ""},${new URL(front.url).hostname}` });
+  const startCs = async () => { const p = start(FELTKIT, ["start"], { cwd: csTree.dir, env: csEnv }); await waitFor(`${csBase}/_feltkit/health`, p); return p; };
   // Agent sessions are issued from the state before the production server starts (it then answers only operators).
-  const agentToken = (id) => /fks_[A-Za-z0-9_-]+/.exec(execFileSync(FELTKIT, ["session", "create", "--env", "production", "--type", "agent", "--id", id, "--role", "agent", "--ttl", "2"], { cwd: ROOT, env: csEnv, encoding: "utf8" }))[0];
+  const agentToken = (id) => /fks_[A-Za-z0-9_-]+/.exec(execFileSync(FELTKIT, ["session", "create", "--env", "production", "--type", "agent", "--id", id, "--role", "agent", "--ttl", "2"], { cwd: csTree.dir, env: csEnv, encoding: "utf8" }))[0];
   const scout = agentToken("agent:scout");
   const checklistInCs = agentToken("app:checklist");
   let cs = await startCs();
@@ -186,7 +189,10 @@ test("Application A (Meetings) → Collab Space → Application B (checklist on 
   const D = promoted.decision;
   assert.equal(D.status, "proposed", "a promotion is a proposal, never an accepted decision");
   assert.deepEqual([D.origin.reference.application.id, D.origin.reference.resource.type, D.origin.reference.resource.id, D.origin.reference.capability.name], ["meetings", "meetings.decision", proposedInA.id, "decisions.list"]);
-  assert.equal(D.origin.readAs.principalId, "collab-space", "read as Collab Space's own principal in Meetings, as Meetings' authorization decision says");
+  // Who Meetings authorized is recorded only as its receipt says: with an AppPort client that reads receipts,
+  // Collab Space's own principal there; with the published client, recorded as unreadable, never guessed.
+  if (APPPORT_TARBALLS.length) assert.deepEqual([D.origin.readAs.provenance, D.origin.readAs.principalId], ["provider-reported", "collab-space"], "read as Collab Space's own principal in Meetings, as Meetings' receipt says");
+  else assert.deepEqual([D.origin.readAs.provenance, D.origin.readAs.principalId], ["receipt-unreadable", undefined]);
   assert.equal(D.origin.reference.owner.id, "notetaker");
   assert.deepEqual(D.origin.evidence.map((e) => e.kind), ["meetings.pull_request"]);
   // A source that says "decided" still enters as a proposal: Meetings' status is never Collab Space's.
@@ -460,6 +466,6 @@ test("Application A (Meetings) → Collab Space → Application B (checklist on 
   note("B's outbound ledger (AppBoundry _appboundry_outbound, via admin export)", { records: calls.length, byState: calls.reduce((m, c) => ({ ...m, [c.state]: (m[c.state] ?? 0) + 1 }), {}), sample: calls.slice(0, 3) });
 
   mkdirSync(EVIDENCE, { recursive: true });
-  writeFileSync(join(EVIDENCE, "journal.json"), JSON.stringify({ recordedAt: new Date().toISOString(), node: process.versions.node, applications: { A: { id: mManifest.application.id, version: mManifest.application.version, runtime: "FeltKit 0.5.3 (feltkit dev)" }, CS: { id: "collab-space", runtime: "FeltKit 0.6.3 (feltkit start, production)" }, B: { id: bManifest.application.id, version: bManifest.application.version, runtime: `AppBoundry ${abVersion}` } }, performance: perf, journal }, null, 2));
+  writeFileSync(join(EVIDENCE, "journal.json"), evidenceJson({ recordedAt: new Date().toISOString(), node: process.versions.node, applications: { A: { id: mManifest.application.id, version: mManifest.application.version, runtime: "FeltKit 0.5.3 (feltkit dev)" }, CS: { id: "collab-space", runtime: "FeltKit 0.6.3 (feltkit start, production)" }, B: { id: bManifest.application.id, version: bManifest.application.version, runtime: `AppBoundry ${abVersion}` } }, performance: perf, journal }));
   console.log(JSON.stringify(perf));
 });

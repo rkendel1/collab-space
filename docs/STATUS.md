@@ -1,3 +1,65 @@
+# Slice 6 status: unified application interoperability and trust
+
+Verified on 2026-12-10 against:
+- AppBoundry from the Slice 6 branch (CLI 1.16.0);
+- FeltKit from the Slice 6 branch (packed 0.6.3 plus `ctx.capabilities` on its own runtime);
+- AppPort from the Slice 6 branch (packed), with the published `@appport/client` 1.2.0 checked separately;
+- real Meetings (`meetings@0.1.0`, FeltKit 0.5.3, `feltkit dev`, its own state).
+
+Design: ADR 020. Inspection: SLICE-6-INSPECTION.md. Operators: MIGRATION-SLICE-6.md. Commands and results:
+EVIDENCE.md, "Slice 6". Nothing was merged, published or deployed. No upstream version was bumped.
+
+| Repository | Branch | Commits |
+|---|---|---|
+| AppPort | `claude/slice-6-receipt` | `0b10151`, `3843071`, `2fcfb64`, `90bc22f` |
+| AppBoundry | `claude/slice-6-interop-trust` | `54e79c6`, `181445c`, `edb1a82`, `2727c9d` |
+| FeltKit | `claude/slice-6-interop-trust` | `e696df1`, `8a261ce`, `060f435` |
+| Collab Space | `claude/slice-6-interop-trust` | `d49bafb` (inspection) and the Slice 6 commit(s) on top (see `git log`) |
+| AuthBoundry | none | no code change (gaps below) |
+
+## Implemented and verified
+
+| Requirement | Evidence |
+|---|---|
+| One invocation contract: the same `feltkit/promotions.ts` reads Meetings through `ctx.capabilities` on FeltKit's runtime and on AppBoundry, from the same bindings document | `tests/e2e/interop.e2e.mjs`: results identical field by field on both runtimes |
+| The runtime verifies the provider: a binding to a URL whose manifest is another application is `PROVIDER_MISMATCH`, nothing sent | interop "wrongBinding"; FeltKit and AppBoundry unit tests; parity suite |
+| The provider's receipt is recorded as reported: Meetings named `collab-space`, with its decision id and authorizer. Nothing is filled in (no `principalType` because Meetings sent none) | interop A/B; `docs/evidence/interop/journal.json` |
+| Three provenance states in data and UI (known, unknown with the reason, legacy), and legacy records are never upgraded | `tests/crossproduct.test.ts` "Slice 6: readAs…"; `src/Promotion.tsx` (`data-testid="read-provenance"`); crossproduct screenshot |
+| Distinguishable failures: no binding, wrong binding, unpublished version, malformed answer, foreign protocol version, provider down, provider rejects the principal, principal revoked, resource inaccessible. Each has its own `reason`/`code` | interop C (9 cases, both runtimes) |
+| Invariants: a promotion is a proposal; an agent cannot accept (`person_required`); a viewer cannot promote; accepting changes nothing in Meetings; a binding grants no access to a meeting Collab Space is not invited to; revocation in Meetings applies on the next call | interop D |
+| The existing ledger answers the operational questions (app, principal, provider, capability, provider principal and decision, result, time, correlation) without the credential | interop "ledger" (both runtimes); FeltKit and AppBoundry unit tests |
+| Mixed versions: with the published `@appport/client` 1.2 both runtimes give identical outcomes and no `receipt` field (recorded `receipt-unreadable`) | FeltKit parity suite, published clients, exit 0 |
+| Runtime parity: 12 cases plus replay, key reuse, undeclared and query refusal are identical on both runtimes, with every difference classified | FeltKit `tests/e2e/capabilities-parity.test.mjs`, `docs/CAPABILITIES-PARITY.md` |
+| Browser sessions without a token in JavaScript: the pasted session is exchanged once for an HttpOnly, SameSite=Lax cookie (`__Host-`, Secure, in production). The page keeps nothing | `tests/e2e/artifact.e2e.mjs` "Browser sessions" (localStorage, sessionStorage, `document.cookie` and DOM checked) |
+| CSRF: a mutation without `X-FeltKit-CSRF` is 403; another `Origin` is 403 even with the value | same |
+| Sign-out ends the session in the host: the cookie is cleared; the replayed cookie is anonymous (`/api/session`: no principal) and the exchanged bearer session is `UNAUTHORIZED` | same |
+| Revocation (`admin users disable`) applies at the next request: no principal, cookie cleared by the host | same |
+| Isolation: a second installation on the same host name does not accept the first one's cookie | same |
+| Machine paths ignore the cookie: `/appport` and an `/mcp` `tools/call` answer `UNAUTHORIZED` (MCP discovery answers anonymously) | same |
+| Three cross-product applications still compose: Meetings → Collab Space (FeltKit runtime, over HTTPS) → checklist (AppBoundry) | `tests/e2e/crossproduct.e2e.mjs`, now on bindings |
+| Credential leak fixed upstream: FeltKit echoed the bearer token as AppPort `sessionId`. Fixed in FeltKit (`e696df1`), and AppPort no longer returns a session id. The token found in this repository's evidence was redacted | EVIDENCE.md "Slice 6" |
+
+## Incomplete, untested or recorded as gaps
+
+- **The cookie carries the operator-issued session itself.** The pasted token stays a valid bearer credential
+  until it is revoked or expires. An exchange that mints a cookie-only session and retires the pasted one would be
+  stronger. Recorded in the e2e evidence (`carriesThePastedSession`); not changed upstream.
+- **No sliding renewal.** The cookie lives as long as the session (`Max-Age`), and an expired session means a new
+  sign-in. Expiry at the boundary was not exercised in a browser (unit tests in AppBoundry cover `Max-Age`).
+- **`Secure` under real HTTPS** was not exercised in a browser. Production mode on `http://127.0.0.1` set the
+  `__Host-…; Secure` cookie, which Chromium accepts on a loopback origin.
+- **Plain-HTTP provider URLs** are accepted by both runtimes in production (FeltKit's older integrations refused
+  them). This belongs in both runtimes together.
+- **Receipts are unsigned** (AppPort §9.2.1). Signed receipts and an application principal kind are AuthBoundry
+  gaps. No AuthBoundry code was changed.
+- **FeltKit's client** has no public way to announce a session changed outside a sign-in call. `src/auth.tsx` uses
+  `setToken(null)` after the cookie exchange, which only notifies.
+- **FeltKit's runtime** fixes `consumer.incarnation` at 1 (documented in CAPABILITIES-PARITY.md).
+- **Nothing is released.** Collab Space's FeltKit build needs the unreleased FeltKit. On 0.6.3, `host:features`
+  says Meetings is not configured and names the upgrade.
+
+---
+
 # Slice 5 status: Collab Space as an independently deployable AppBoundry application
 
 Verified on 2026-12-10 against AppBoundry 1.16.0 (CLI), FeltKit 0.6.3, and a real Meetings (`meetings@0.1.0`,

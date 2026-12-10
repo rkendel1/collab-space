@@ -41,6 +41,17 @@ app HTML with `Link: <…json>; rel="describedby"` and `rel="alternate"`.
 
 A URL is never a credential. Public workspaces are readable without a token.
 
+**Browsers (Slice 6, ADR 020).** The UI never keeps a session in script-readable storage.
+- On FeltKit, people sign in with the host's cookie session.
+- On AppBoundry, the sign-in page exchanges an operator-issued session once (`POST /api/auth/cookie` with
+  `Authorization: Bearer`) for an HttpOnly, SameSite=Lax cookie, and keeps nothing.
+- Unsafe requests that carry the cookie must send `X-FeltKit-CSRF` (the `csrf` value from `GET /api/session`) and
+  a same-host `Origin`. Otherwise the host answers `403`.
+- `POST /api/auth/signout` ends the session. A revoked session or a disabled user ends at the next request: a
+  call that needs a principal is `401`, `/api/session` answers with no principal, and the host clears the cookie.
+- `/appport`, `/mcp` and the `/v1` adapter are for agents and applications. They take bearer credentials only;
+  a browser's cookie is not an AppPort credential.
+
 ## 3. REST
 
 `{ref}` = rid, slug or former slug. Lists are paginated: objects take `?limit=` (default 100, max 500) and `?cursor=` and return `{items, cursor}`

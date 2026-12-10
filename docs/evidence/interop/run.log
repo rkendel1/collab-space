@@ -1,0 +1,234 @@
+feltkit: {"features":"available","preview":{"application":"meetings","lists":true},"promoted":{"status":"proposed","sourceStatus":"proposed","via":"capability","provenance":"provider-reported","principalId":"collab-space","providerApp":"meetings","hasDecisionId":true,"hasOutbound":true,"referenceReadAs":"collab-space"},"agentAccept":{"code":"FORBIDDEN","reason":"person_required","sourceCode":null,"standing":null},"viewerPromote":{"code":"FORBIDDEN","reason":null,"sourceCode":null,"standing":null},"accepted":{"status":"accepted","byThePerson":true},"meetingsUnchanged":true,"inaccessibleResource":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"NOT_FOUND","standing":"inaccessible"},"check":"current","ledger":{"consumer":"collab-space","initiator":"scout","provider":"meetings","capability":"decisions.list","grant":"grant:collab-space→meetings:decisions","state":"succeeded","providerPrincipal":"collab-space","decision":true,"requestMatches":true,"timed":true},"ledgerHasNoCredential":true,"noBinding":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_configured"},"wrongBinding":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"PROVIDER_MISMATCH","standing":"unavailable","features":"available"},"unpublishedVersion":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_granted"},"malformed":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"MALFORMED_RESPONSE","standing":"unavailable","features":"available"},"unsupportedProtocol":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNSUPPORTED_VERSION","standing":"unavailable","features":"available"},"providerUnavailable":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAVAILABLE","standing":"unavailable","check":"unavailable"},"providerRejectsPrincipal":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"FORBIDDEN","standing":"inaccessible"},"beforeRevocation":true,"principalRevoked":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAUTHORIZED","standing":"inaccessible"}}
+appboundry: {"features":"available","preview":{"application":"meetings","lists":true},"promoted":{"status":"proposed","sourceStatus":"proposed","via":"capability","provenance":"provider-reported","principalId":"collab-space","providerApp":"meetings","hasDecisionId":true,"hasOutbound":true,"referenceReadAs":"collab-space"},"agentAccept":{"code":"FORBIDDEN","reason":"person_required","sourceCode":null,"standing":null},"viewerPromote":{"code":"FORBIDDEN","reason":null,"sourceCode":null,"standing":null},"accepted":{"status":"accepted","byThePerson":true},"meetingsUnchanged":true,"inaccessibleResource":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"NOT_FOUND","standing":"inaccessible"},"check":"current","ledger":{"consumer":"collab-space","initiator":"scout","provider":"meetings","capability":"decisions.list","grant":"grant:collab-space→meetings:decisions","state":"succeeded","providerPrincipal":"collab-space","decision":true,"requestMatches":true,"timed":true},"ledgerHasNoCredential":true,"noBinding":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_configured"},"wrongBinding":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"PROVIDER_MISMATCH","standing":"unavailable","features":"available"},"unpublishedVersion":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_granted"},"malformed":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"MALFORMED_RESPONSE","standing":"unavailable","features":"available"},"unsupportedProtocol":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNSUPPORTED_VERSION","standing":"unavailable","features":"available"},"providerUnavailable":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAVAILABLE","standing":"unavailable","check":"unavailable"},"providerRejectsPrincipal":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"FORBIDDEN","standing":"inaccessible"},"beforeRevocation":true,"principalRevoked":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAUTHORIZED","standing":"inaccessible"}}
+{
+  "feltkit": {
+    "features": "available",
+    "preview": {
+      "application": "meetings",
+      "lists": true
+    },
+    "promoted": {
+      "status": "proposed",
+      "sourceStatus": "proposed",
+      "via": "capability",
+      "provenance": "provider-reported",
+      "principalId": "collab-space",
+      "providerApp": "meetings",
+      "hasDecisionId": true,
+      "hasOutbound": true,
+      "referenceReadAs": "collab-space"
+    },
+    "agentAccept": {
+      "code": "FORBIDDEN",
+      "reason": "person_required",
+      "sourceCode": null,
+      "standing": null
+    },
+    "viewerPromote": {
+      "code": "FORBIDDEN",
+      "reason": null,
+      "sourceCode": null,
+      "standing": null
+    },
+    "accepted": {
+      "status": "accepted",
+      "byThePerson": true
+    },
+    "meetingsUnchanged": true,
+    "inaccessibleResource": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "NOT_FOUND",
+      "standing": "inaccessible"
+    },
+    "check": "current",
+    "ledger": {
+      "consumer": "collab-space",
+      "initiator": "scout",
+      "provider": "meetings",
+      "capability": "decisions.list",
+      "grant": "grant:collab-space→meetings:decisions",
+      "state": "succeeded",
+      "providerPrincipal": "collab-space",
+      "decision": true,
+      "requestMatches": true,
+      "timed": true
+    },
+    "ledgerHasNoCredential": true,
+    "noBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_configured"
+    },
+    "wrongBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "PROVIDER_MISMATCH",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unpublishedVersion": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_granted"
+    },
+    "malformed": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "MALFORMED_RESPONSE",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unsupportedProtocol": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNSUPPORTED_VERSION",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "providerUnavailable": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAVAILABLE",
+      "standing": "unavailable",
+      "check": "unavailable"
+    },
+    "providerRejectsPrincipal": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "FORBIDDEN",
+      "standing": "inaccessible"
+    },
+    "beforeRevocation": true,
+    "principalRevoked": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAUTHORIZED",
+      "standing": "inaccessible"
+    }
+  },
+  "appboundry": {
+    "features": "available",
+    "preview": {
+      "application": "meetings",
+      "lists": true
+    },
+    "promoted": {
+      "status": "proposed",
+      "sourceStatus": "proposed",
+      "via": "capability",
+      "provenance": "provider-reported",
+      "principalId": "collab-space",
+      "providerApp": "meetings",
+      "hasDecisionId": true,
+      "hasOutbound": true,
+      "referenceReadAs": "collab-space"
+    },
+    "agentAccept": {
+      "code": "FORBIDDEN",
+      "reason": "person_required",
+      "sourceCode": null,
+      "standing": null
+    },
+    "viewerPromote": {
+      "code": "FORBIDDEN",
+      "reason": null,
+      "sourceCode": null,
+      "standing": null
+    },
+    "accepted": {
+      "status": "accepted",
+      "byThePerson": true
+    },
+    "meetingsUnchanged": true,
+    "inaccessibleResource": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "NOT_FOUND",
+      "standing": "inaccessible"
+    },
+    "check": "current",
+    "ledger": {
+      "consumer": "collab-space",
+      "initiator": "scout",
+      "provider": "meetings",
+      "capability": "decisions.list",
+      "grant": "grant:collab-space→meetings:decisions",
+      "state": "succeeded",
+      "providerPrincipal": "collab-space",
+      "decision": true,
+      "requestMatches": true,
+      "timed": true
+    },
+    "ledgerHasNoCredential": true,
+    "noBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_configured"
+    },
+    "wrongBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "PROVIDER_MISMATCH",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unpublishedVersion": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_granted"
+    },
+    "malformed": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "MALFORMED_RESPONSE",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unsupportedProtocol": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNSUPPORTED_VERSION",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "providerUnavailable": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAVAILABLE",
+      "standing": "unavailable",
+      "check": "unavailable"
+    },
+    "providerRejectsPrincipal": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "FORBIDDEN",
+      "standing": "inaccessible"
+    },
+    "beforeRevocation": true,
+    "principalRevoked": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAUTHORIZED",
+      "standing": "inaccessible"
+    }
+  }
+}
+negative outcomes: source_not_configured/NOT_CONFIGURED, source_refused/PROVIDER_MISMATCH, source_refused/MALFORMED_RESPONSE, source_refused/UNSUPPORTED_VERSION, source_refused/UNAVAILABLE, source_refused/FORBIDDEN, source_refused/UNAUTHORIZED, source_refused/NOT_FOUND
+✔ Slice 6: Collab Space reaches real Meetings through capabilities@1 on FeltKit and on AppBoundry, with provenance and distinguishable failures (39737.603706ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39817.454115

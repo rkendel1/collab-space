@@ -10,6 +10,7 @@ import { useActionCall } from "./useCall";
 import { Alert, Button, Checkbox, Dialog, FieldGroup, Form, FreshnessLabel, MetadataList, ResourceIdentity, Select, StatusIndicator, TextField, type MetadataItem } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
 import { describeError } from "./util";
+import { readProvenance } from "../shared/crossproduct";
 
 type Actor = { id: string; type?: string; displayName?: string } | undefined | null;
 const who = (a: Actor) => (a ? (a.displayName ?? a.id) + (a.type === "agent" ? " (agent)" : "") : "—");
@@ -31,12 +32,12 @@ const STANDING: Record<string, { label: string; detail: string }> = {
 
 type Origin = {
   source: string;
-  reference: { application: { id: string; version: string }; resource: { type: string; id: string; within?: string }; capability: { name: string; version: number }; revision: { native: unknown; observed: string }; owner: { id: string | null; name: string; kind: string }; sourceCreatedAt?: number; access: { decidedBy: string; readAs: string; requirement: string } };
+  reference: { application: { id: string; version: string }; resource: { type: string; id: string; within?: string }; capability: { name: string; version: number }; revision: { native: unknown; observed: string }; owner: { id: string | null; name: string; kind: string }; sourceCreatedAt?: number; access: { decidedBy: string; readAs?: string; requirement: string } };
   sourceStatus: string;
   evidence: { kind: string; id: string; sha256?: string; by?: string; at?: number }[];
   promotedBy: Actor;
   promotedAt: number;
-  readAs: { principalId: string; decisionId?: string; via?: "integration" | "capability"; outboundId?: string };
+  readAs: { provenance?: "provider-reported" | "not-reported" | "receipt-unreadable"; principalId?: string; principalType?: string; decisionId?: string; authorizer?: string; grantRef?: string; via?: "integration" | "capability"; provider?: { applicationId: string; requestId: string }; outboundId?: string };
   lastCheck?: { at: number; by: Actor; standing: string; sourceStatus?: string; error?: { code: string; message: string } };
 };
 
@@ -47,21 +48,22 @@ export function OriginPanel({ rid, origin, onError }: { rid: string; origin: Ori
   const name = SOURCE_NAME[origin.source] ?? ref.application.id;
   const last = origin.lastCheck;
   const s = last ? STANDING[last.standing] : undefined;
+  // Three states, never merged: what the source reported, that it reported nothing, and a record from before receipts.
+  const provenance = readProvenance(origin.readAs);
+  const provenanceText =
+    provenance.state === "known"
+      ? `“${provenance.principalId}”${provenance.principalType ? ` (${provenance.principalType})` : ""}, authorized by ${provenance.authorizer} (decision ${provenance.decisionId}${provenance.grantRef ? `, grant ${provenance.grantRef}` : ""})${provenance.synthesized ? "; authenticated, no policy decided" : ""}`
+      : provenance.state === "unknown"
+        ? `Unknown: ${provenance.why}. Nothing is assumed.`
+        : `Not recorded: promoted before ${name}'s receipts were kept (recorded then: ${provenance.recorded}).`;
   const items: MetadataItem[] = [
     { label: "Owned by", value: `${name} (${ref.application.id}@${ref.application.version}), not this workspace` },
     { label: "Source resource", value: <ResourceIdentity kind={ref.resource.type} id={ref.resource.id} length={ref.resource.id.length} /> },
     ...(ref.resource.within ? [{ label: "Meeting", value: <code>{ref.resource.within}</code> }] : []),
     { label: "Made in the source by", value: `${ref.owner.name} (${ref.owner.kind})` },
     { label: "Status in the source when promoted", value: origin.sourceStatus },
-    {
-      label: "Read through",
-      value:
-        origin.readAs.via === "capability"
-          ? // AppBoundry capabilities@1: the operator's binding names the credential; the outcome does not report
-            // which principal Meetings resolved it to, so none is claimed here (docs/SLICE-5-INSPECTION.md, P2).
-            `${ref.capability.name}@${ref.capability.version}, through the operator's capability binding (${name} does not report the principal to this host; outbound ${origin.readAs.outboundId ?? "unrecorded"})`
-          : `${ref.capability.name}@${ref.capability.version}, as “${origin.readAs.principalId}” in ${name}${origin.readAs.decisionId ? ` (authorization ${origin.readAs.decisionId})` : ""}`,
-    },
+    { label: "Read through", value: `${ref.capability.name}@${ref.capability.version}, through the operator's capability binding${origin.readAs.outboundId ? ` (outbound ${origin.readAs.outboundId})` : ""}` },
+    { label: `Read as (says ${name})`, value: <span data-testid="read-provenance" data-state={provenance.state}>{provenanceText}</span> },
     { label: "Observed revision", value: <code title={ref.revision.observed}>{ref.revision.observed.slice(0, 19)}…</code> },
     { label: "Promoted", value: `${when(origin.promotedAt)} by ${who(origin.promotedBy)}` },
     { label: "Access to the source", value: ref.access.requirement },

@@ -8,10 +8,9 @@ import "@stack-ui/tokens/tokens.css";
 import "@stack-ui/core/core.css";
 import "./styles.css";
 
-// Same origin as the page: the host serves the app, its functions, and AppPort together.
-// AppBoundry 1.16 has no cookie sessions: there the operator-issued session is sent as a bearer token
-// (kept in this origin's localStorage). FeltKit hosts keep the HttpOnly cookie session.
-const client = createClient(__COLLAB_SPACE_HOST__ === "appboundry" ? { session: "bearer" } : {});
+// Same origin as the page: the host serves the app, its functions, and AppPort together. The session is an
+// HttpOnly cookie on both hosts (FeltKit, and AppBoundry's web@1 since Slice 6): no credential in page storage.
+const client = createClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

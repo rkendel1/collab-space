@@ -20,7 +20,12 @@
  *   +  tests/e2e/artifact.e2e.mjs     — Slice 5: the built AppBoundry artifact (scripts/build-artifact.mjs) on the
  *                                       real AppBoundry runtime: installation A bound to a real Meetings,
  *                                       standalone B, restart, export/restore, upgrade/incompatible/rollback,
- *                                       the same UI in a browser. ENVIRONMENT-DEPENDENT like the cross-product e2e
+ *                                       the same UI in a browser, browser cookie sessions (Slice 6).
+ *                                       ENVIRONMENT-DEPENDENT like the cross-product e2e
+ *   +  tests/e2e/interop.e2e.mjs      — Slice 6: the same tree on FeltKit's runtime and as an AppBoundry artifact,
+ *                                       against a real Meetings through capabilities@1: provenance, invariants and
+ *                                       nine distinguishable failures, compared field by field. ENVIRONMENT-
+ *                                       DEPENDENT: also needs FELTKIT_TARBALLS (the cross-product e2e does too)
  *
  * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
  * other application is never followed. FeltKit allows one development server per project: if one is
@@ -63,6 +68,7 @@ step("package composition e2e", process.execPath, ["--test", "--test-concurrency
 step("cross-product e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/crossproduct.e2e.mjs"]);
 step("AppBoundry artifact build", process.execPath, ["scripts/build-artifact.mjs"]);
 step("AppBoundry artifact e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/artifact.e2e.mjs"]);
+step("cross-runtime interop e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/interop.e2e.mjs"]);
 
 let dev;
 if (await up(BASE)) {

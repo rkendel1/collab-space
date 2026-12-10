@@ -31,6 +31,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { evidenceJson } from "./_evidence.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const EVIDENCE = process.env.E2E_EVIDENCE_ARTIFACT ?? join(ROOT, "docs/evidence/artifact");
@@ -219,7 +220,11 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
   assert.equal(p1.created, true, JSON.stringify(p1));
   const D1 = p1.decision;
   assert.deepEqual([D1.status, D1.standing, D1.createdBy.id, D1.createdBy.type, D1.origin.promotedBy.type], ["proposed", "proposed", "scout", "agent", "agent"]);
-  assert.deepEqual([D1.origin.reference.application.id, D1.origin.reference.application.version, D1.origin.reference.resource.id, D1.origin.readAs.via, D1.origin.readAs.principalId], ["meetings", mManifest.application.version, proposedInM.id, "capability", "unreported"]);
+  assert.deepEqual([D1.origin.reference.application.id, D1.origin.reference.application.version, D1.origin.reference.resource.id, D1.origin.readAs.via], ["meetings", mManifest.application.version, proposedInM.id, "capability"]);
+  // Slice 6: who Meetings authorized is recorded only as Meetings reported it. An AppBoundry whose AppPort client reads
+  // receipts gives Collab Space's own principal there; an older one cannot read them, and that is recorded as such.
+  if (D1.origin.readAs.provenance === "provider-reported") assert.deepEqual([D1.origin.readAs.principalId, typeof D1.origin.readAs.decisionId], ["collab-space", "string"]);
+  else assert.deepEqual([D1.origin.readAs.provenance, D1.origin.readAs.principalId], ["receipt-unreadable", undefined]);
   assert.match(D1.origin.readAs.outboundId, /^out\.[0-9a-f]{64}$/);
   const again = await call("action", "promotions:promote", { ref: W.rid, source: "meetings", meeting: meeting.code, decision: proposedInM.id }, ada);
   assert.deepEqual([again.created, again.decision.rid], [false, D1.rid]);
@@ -511,8 +516,104 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
       await b.stop();
     }
   }
+  // Slice 6, P9: browser sessions are the host's HttpOnly cookie, never a token the page holds. Installation B and a
+  // fresh installation C run side by side on one host name (browsers do not separate cookies by port).
+  let sessions = { ran: false, reason: "playwright not available" };
+  if (chromium) {
+    b = await B.run();
+    const C = await install("C");
+    C.ab(["admin", "bootstrap", "--operator", "op", "--artifact", ARTIFACT]);
+    C.user("ada", "member", "Ada (installation C)");
+    const c = await C.run();
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await context.newPage();
+      const why = async (e) => { throw new Error(`${e.message}\nat ${page.url()}:\n${(await page.locator("body").innerText().catch(() => "")).slice(0, 1500)}`); };
+      const signIn = async (base, token) => {
+        await page.goto(`${base}/`);
+        await page.locator("#auth-session").fill(token).catch(why);
+        await page.getByRole("button", { name: "Sign in", exact: true }).click();
+        await page.getByRole("heading", { name: "Workspaces", exact: true }).waitFor().catch(why);
+      };
+      const adaB = B.issue("ada");
+      await signIn(B.base, adaB);
+      // Nothing script-readable holds the session.
+      const visible = await page.evaluate(() => ({ cookie: document.cookie, local: JSON.stringify({ ...localStorage }), session: JSON.stringify({ ...sessionStorage }), html: document.documentElement.outerHTML }));
+      for (const [where, text] of Object.entries(visible)) assert.ok(!text.includes(adaB) && !/abs_[A-Za-z0-9_-]{8}/.test(text), `no session token in ${where}`);
+      // The whole jar: a Secure cookie is not listed for an http:// URL, even though Chromium keeps and sends it on
+      // 127.0.0.1 (a potentially trustworthy origin).
+      const all = await context.cookies();
+      const [cookie, ...others] = all.filter((k) => /^(__Host-)?ab_/.test(k.name));
+      assert.ok(cookie && !others.length, `one host session cookie: ${JSON.stringify(all.map(({ value: _v, ...k }) => k))}`);
+      assert.deepEqual([cookie.httpOnly, cookie.sameSite, cookie.path], [true, "Lax", "/"]);
+      // Recorded, not asserted: the cookie carries the operator-issued session itself, so the pasted token stays a
+      // valid bearer credential until it is revoked or expires (the page forgets it; nothing script-readable holds it).
+      const cookieIsPastedSession = cookie.value === adaB;
+      if (cookie.name.startsWith("__Host-")) assert.equal(cookie.secure, true);
+      const jar = `${cookie.name}=${cookie.value}`;
+      // A mutation from the page carries the CSRF value (the FeltKit client); without it, or from another origin, refused.
+      const viaPage = await page.evaluate(async () => {
+        const s = await (await fetch("/api/session", { credentials: "same-origin" })).json();
+        const send = (headers) => fetch("/api/mutation/workspaces:create", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ args: { name: "From the page" } }) }).then((r) => r.status);
+        return { transport: s.transport, withCsrf: await send({ "x-feltkit-csrf": s.csrf }), withoutCsrf: await send({}), csrf: s.csrf };
+      });
+      assert.deepEqual([viaPage.transport, viaPage.withCsrf, viaPage.withoutCsrf], ["cookie", 200, 403]);
+      const crossOrigin = await fetch(`${B.base}/api/mutation/workspaces:create`, { method: "POST", headers: { cookie: jar, origin: "http://attacker.example", "x-feltkit-csrf": viaPage.csrf, "content-type": "application/json" }, body: JSON.stringify({ args: { name: "Forged" } }) });
+      assert.equal(crossOrigin.status, 403, "another origin is refused even with the CSRF value");
+      // Machine paths never accept the browser's cookie.
+      const appportByCookie = await fetch(`${B.base}/appport`, { method: "POST", headers: { cookie: jar, "content-type": "application/json" }, body: JSON.stringify({ protocol: "appport/1", type: "request", requestId: "cookie-probe", capability: { name: "decision.get", version: 1 }, input: { rid: nb.rid } }) });
+      const appportBody = await appportByCookie.json().catch(() => null);
+      assert.notEqual(appportBody?.ok, true, "the cookie is not an AppPort credential");
+      assert.equal(appportBody?.error?.code, "UNAUTHORIZED", JSON.stringify(appportBody));
+      // /mcp reads only the Authorization header: with a cookie alone the caller is anonymous. Discovery may answer;
+      // a call to a capability that needs a principal must not return this user's data.
+      const mcp = (body) => fetch(`${B.base}/mcp`, { method: "POST", headers: { cookie: jar, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }) }).then(async (r) => ({ status: r.status, text: await r.text() }));
+      const tools = await mcp({ method: "tools/list" });
+      const getTool = JSON.parse(tools.text).result?.tools?.map((t) => t.name).find((n) => /decision/.test(n) && /get/.test(n));
+      assert.ok(getTool, `an MCP tool for decision.get: ${tools.text.slice(0, 300)}`);
+      const mcpByCookie = await mcp({ method: "tools/call", params: { name: getTool, arguments: { rid: nb.rid } } });
+      assert.ok(!mcpByCookie.text.includes("Use the standalone board"), `MCP does not act as the cookie's user: ${mcpByCookie.text.slice(0, 300)}`);
+      assert.match(mcpByCookie.text, /UNAUTHORIZED|isError|"error"/, mcpByCookie.text.slice(0, 300));
+      // Isolation: the same browser on installation C (same host, other port) is not signed in.
+      await page.goto(`${C.base}/`);
+      await page.locator("#auth-session").waitFor().catch(why);
+      const atC = await page.evaluate(async () => (await fetch("/api/session", { credentials: "same-origin" })).json());
+      assert.equal(atC.principal ?? null, null, "installation C does not accept B's cookie");
+      // Sign-out ends the session in the host: the cookie is cleared, and replaying its value is refused.
+      await page.goto(`${B.base}/`);
+      await page.getByRole("heading", { name: "Workspaces" }).waitFor().catch(why);
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.locator("#auth-session").waitFor().catch(why);
+      assert.equal((await context.cookies()).filter((k) => k.name === cookie.name).length, 0, "cookie cleared");
+      // Replayed on a safe request (no CSRF value needed), so only the session's own state decides.
+      const replay = await fetch(`${B.base}/api/session`, { headers: { cookie: jar } });
+      const replayed = await replay.json().catch(() => ({}));
+      assert.ok(replay.status === 401 || !replayed.principal, `a signed-out session is refused when replayed (${replay.status})`);
+      assert.equal((await fn(B.base, "query", "workspaces:mine", {}, adaB)).error.code, "UNAUTHORIZED", "the exchanged bearer session ended too");
+      // Revocation at the next request: the operator disables the user while the page is open.
+      B.user("kim", "member", "Kim (revoked)");
+      await signIn(B.base, B.issue("kim"));
+      B.ab(["admin", "users", "disable", "kim"]);
+      const afterRevoke = await page.evaluate(async () => { const r = await fetch("/api/session", { credentials: "same-origin" }); return { status: r.status, body: await r.json().catch(() => null) }; });
+      assert.ok(afterRevoke.status === 401 || !afterRevoke.body?.principal, `revoked at the next request (${afterRevoke.status})`);
+      assert.equal((await context.cookies()).filter((k) => k.name === cookie.name).length, 0, "the host cleared the ended session's cookie");
+      // A pasted token that is not a session is refused without being kept anywhere.
+      await page.goto(`${B.base}/`);
+      await page.locator("#auth-session").fill("abs_not_a_session");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await page.getByText(/isn.t valid/).first().waitFor().catch(why);
+      assert.ok(!(await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))).includes("abs_"));
+      sessions = { ran: true, cookie: { name: cookie.name.replace(/_[0-9a-f]+$/, "_<h>"), httpOnly: cookie.httpOnly, sameSite: cookie.sameSite, secure: cookie.secure, path: cookie.path, carriesThePastedSession: cookieIsPastedSession }, tokenInScriptReadableState: false, mutation: { withCsrf: viaPage.withCsrf, withoutCsrf: viaPage.withoutCsrf, otherOrigin: crossOrigin.status }, machinePathsByCookie: { appport: appportBody?.error?.code, mcp: /UNAUTHORIZED/.test(mcpByCookie.text) ? "UNAUTHORIZED" : "refused" }, otherInstallation: "not signed in", signOut: { cookieCleared: true, replay: { status: replay.status, principal: replayed.principal ?? null } }, revocation: { nextRequest: afterRevoke.status, principal: afterRevoke.body?.principal ?? null, hint: afterRevoke.body?.error?.details?.hint ?? afterRevoke.body?.error?.code ?? null }, renewal: "none: the cookie's Max-Age is the session's remaining lifetime (AppBoundry web@1)" };
+    } finally {
+      await browser.close();
+      await c.stop();
+      await b.stop();
+    }
+  }
+  note("Browser sessions on the AppBoundry host (Slice 6, P9)", sessions);
   note("UI on the AppBoundry host", ui);
 
   mkdirSync(EVIDENCE, { recursive: true });
-  writeFileSync(join(EVIDENCE, "journal.json"), JSON.stringify({ recordedAt: new Date().toISOString(), node: process.versions.node, runtime: `AppBoundry ${abVersion}`, meetings: { id: mManifest.application.id, version: mManifest.application.version, runtime: "FeltKit (feltkit dev)" }, performance: perf, journal }, null, 2));
+  writeFileSync(join(EVIDENCE, "journal.json"), evidenceJson({ recordedAt: new Date().toISOString(), node: process.versions.node, runtime: `AppBoundry ${abVersion}`, meetings: { id: mManifest.application.id, version: mManifest.application.version, runtime: "FeltKit (feltkit dev)" }, performance: perf, journal }));
 });
