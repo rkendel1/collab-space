@@ -48,7 +48,76 @@ The refusal code is the existing 401 `UNAUTHORIZED` unless stated otherwise. Fel
 
 ## 3. Results
 
-Pending. The full FeltKit and AppBoundry suites, the cross-runtime parity test and the Collab Space e2e runs are in progress. This section will record their exact results and classifications; nothing here is yet claimed as verified.
+Versions: FeltKit 0.6.3 (branch `claude/slice-9-credential-audience`, `2246f58`); AppBoundry 1.16.0 (same branch,
+`8817d41`); AuthBoundry 1.21.0 (`c009db7`); AppPort as in Slice 8; Node v26.15.0.
+
+### Reproductions (tests that assert the boundary; they fail on the Slice 8 code)
+
+| Id | Test | On Slice 8 code | On Slice 9 code |
+|---|---|---|---|
+| F1–F3, F5, F6 | FeltKit `test/credential-audience.test.ts` (first 8 cases) | 6 failed, 2 passed (the 2 cover behavior that was already correct) | 10/10 pass (2 cases added: expiry, unknown kinds) |
+| F4 (FeltKit) | the same file, "application sign-out does not end a credential of another audience" | failed (200, then Studio 401) | pass |
+| F4 (AppBoundry) | `packages/appboundry-host/test/credential-audience.test.ts` | 1 of 2 failed (sign-out with `abo_` gave 200) | 2/2 pass |
+| A1 | `apps/cloud-portal/test/signed-credential-purpose.test.ts` | 3 of 4 failed | 4/4 pass |
+| A2 | `packages/appboundry-host/test/session-contract.test.ts` | failed (`parent`, `tenantId` undeclared) | pass |
+| Delegation | FeltKit `test/credential-delegation.test.ts` (real local AuthBoundry) | n/a (new) | 7/7 pass |
+
+### Evidence recorded per refusal
+
+Each refusal is recorded as a FeltKit `credential.refused` entry. For an operator session presented on `/appport`,
+the entry is:
+
+- `surface: "appport"`, `reason: "audience"`;
+- `kind: "operator"`, `audience: "operator"`, `expected: "application"`;
+- `ref`: a digest prefix, never the token. The test asserts that the token appears nowhere in the entry.
+
+The test also asserts that nothing ran and nothing was written.
+
+AppBoundry records nothing for a sign-out refused this way. It answers 401, as it does for every refusal of `abo_` on
+application paths, and nothing changes. (AppBoundry audits operator actions on the admin channel; it has no
+per-refusal entry for application paths. This is recorded in the risks below.)
+
+### Cross-runtime conformance (FeltKit `tests/e2e/capabilities-parity.test.mjs`, real FeltKit server and real AppBoundry host)
+
+4/4 pass: `capabilities@1`, `web@1`, credential audience (new) and authority transport. The credential-audience test
+gave the same outcome on both runtimes:
+
+- **Application bearer:** `/api` 200, `/appport` 200, `/mcp` 200; principal `ada`.
+- **Operator credential** (FeltKit `operator` session, AppBoundry `abo_`): query 401, mutation 401, `/appport` 401,
+  `/mcp` 401, principal `null`, cookie exchange 401, no cookie set.
+- **Application sign-out with the operator credential:** 401, and 401 again. The credential was not ended.
+- **Browser session:** as a bearer on `/mcp`, 401. As a cookie on `/appport` and `/mcp`, the answer is identical to an
+  anonymous request: the same body and authorization decision, apart from per-request ids.
+- **Revoked application session:** 401 on `/api`, `/appport` and `/mcp`; principal `null`.
+- **Anonymous `/mcp`** differs. FeltKit answers 401; AppBoundry answers 200 with the app's public tools (0 here). This
+  is classified Intentional, and each runtime's own value is asserted.
+
+One expectation changed during the run. The first draft expected 401 for a cookie on `/appport` and `/mcp`. Both
+runtimes answered 200, because the endpoints are public. The cookie had not authenticated anything: the bodies were
+compared byte for byte, and they differ only in trace and decision ids. The assertion now states the boundary
+directly: the cookie is not a credential there, and the answer equals the anonymous one. The full classification is
+in FeltKit `docs/CAPABILITIES-PARITY.md`.
+
+Cases covered elsewhere and not repeated here:
+
+- **Cross-tenant:** FeltKit `tenancy.test.ts` and `tenancy-parity.test.ts`, the latter on both runtimes. Resolution
+  checks audience first, then tenant membership.
+- **Cross-installation:** AppBoundry keeps a separate state database per installation, and a token of one is unknown to
+  another (Slice 5 e2e).
+- **Disabled principal:** AppBoundry `userPrincipal` (disabled gives null); FeltKit account re-resolution.
+
+### Regression
+
+| Suite | Result | Classification |
+|---|---|---|
+| FeltKit unit (`node --test`, 1199 tests) | 1196 pass, 1 fail, 1 skipped, 1 todo | the failure is `generation.test.ts` "real provider" (external provider HTTP 402), the Slice 8 baseline |
+| FeltKit conformance (vitest) | 75/75 | — |
+| FeltKit typecheck (`npm run typecheck`, sdk, dashboard, composition, examples) | exit 0 | — |
+| FeltKit build | exit 0 | — |
+| AppBoundry full vitest with the real AuthBoundry | 10 failed files of 255; 17 tests failed, 1992 passed | the same 10 files as the Slice 8 baseline, and the same two real-AuthBoundry restart tests (`authority-agent-hardening` 1b, `authority-runtime-conformance` restart). No new failure |
+| AppBoundry build (packages, cloud portal) | exit 0 | — |
+| Collab Space e2e on the Slice 8 builds, then on the Slice 9 builds | running (result to be recorded here) | — |
+| Clean clone | not yet run | — |
 
 ## 4. Intentional differences and why they do not weaken a boundary
 
@@ -62,3 +131,22 @@ Pending. The full FeltKit and AppBoundry suites, the cross-runtime parity test a
   application endpoints.
 - **The FeltKit operator principal is `type: "user"` with the application's declared roles.** That shape is kept;
   what changed is that it exists only on Studio.
+
+## 5. Remaining credential and authorization risks
+
+| Id | Risk | Owner | Status |
+|---|---|---|---|
+| R1 (Slice 8) | FeltKit operator bearer accepted as an application principal | FeltKit | **Fixed in Slice 9** (above) |
+| R2 (Slice 8) | `FELTDB_TOKEN` over `http:` in production (both runtimes) | FeltDB client + runtimes | **Unchanged.** Not in Slice 9's scope |
+| R3 (Slice 8) | Guest link tokens travel in the URL query | FeltKit | **Unchanged.** Guest-link redesign is a Slice 9 non-goal |
+| R4 (Slice 8) | Cloud-portal session is stateless: no revocation before expiry except key rotation | AppBoundry cloud portal | **Unchanged.** Purpose separation (A1) does not add revocation |
+| R5 (Slice 8) | AppBoundry model endpoint accepts `http:` to loopback by name, without an opt-in | AppBoundry | **Unchanged** |
+| E1 (Slice 8) | Development Studio keeps `fka_` in `sessionStorage` | FeltKit | **Unchanged** |
+| E2 (Slice 8) | Platform review page keeps a platform `fks_` in `sessionStorage` | FeltKit platform | **Unchanged** |
+| E3 (Slice 8) | AppBoundry platform host puts the identity credential in its cookie | AppBoundry | **Unchanged.** The identity credential now has its own key, so it can no longer be presented as a portal session, but it still travels in the cookie |
+| S9-1 | `APPPORT_MCP_TOKEN` (AppBoundry CLI/MCP host) is a host-wide shared token with caller-asserted `x-appport-scopes` | AppBoundry | Intentional trusted-network mode, off unless configured. Not audience-scoped. Its owner should decide whether production may use it |
+| S9-2 | AuthBoundry validates `apt_` globally, not per application | AuthBoundry | Its own audience: application endpoints refuse it. Per-application binding would be an AuthBoundry contract change |
+| S9-3 | AppBoundry records no evidence when an application endpoint refuses a credential (it answers 401 and changes nothing) | AppBoundry | FeltKit records `credential.refused`; AppBoundry has no per-refusal audit on application paths. Gap in evidence, not in enforcement |
+| S9-4 | No contract for an operator acting as a person without that person's delegation | FeltKit / AuthBoundry | **Missing upstream contract** (ADR 023). Not offered |
+| S9-5 | FeltKit sessions recorded before this slice with an invented kind are refused | FeltKit | Intended. Migration says to reissue |
+| S9-6 | AppBoundry's identity record has no installation field: isolation relies on a separate state database per installation | AppBoundry | Holds today: a token from one installation is unknown to another. It would not hold if installations ever shared a state database |
