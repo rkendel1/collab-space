@@ -1,3 +1,47 @@
+# Slice 10 status: application-scoped authority, refusal evidence, installation identity
+
+Verified on 2026-12-10, Node 26.15.0, against:
+- AuthBoundry `claude/slice-10-session-tenant` (`a8cd91c`, from `c009db7`);
+- AppBoundry `claude/slice-10-application-scope` (`6b27211`, from `8817d41`), CLI 1.16.0, built from source and packed;
+- FeltKit `claude/slice-10-application-scope` (`b54d7d4`, from `2246f58`). Only the parity tests changed; the 0.6.3 packs
+  from Slice 9 were used;
+- AppPort as published: `client` 1.3.0, `transport-http` 1.2.0, `protocol` 1.9.0.
+
+The decisions are recorded in SLICE-10-INSPECTION.md. The report, classification and risk register are in
+SLICE-10-APPLICATION-SCOPE.md. Deployment order is in MIGRATION-SLICE-10.md and AppBoundry `docs/migration-slice-10.md`.
+
+**Nothing was merged, released, published or deployed. No version was bumped, and no PR was opened.**
+
+| Repository | Branch | Commits |
+|---|---|---|
+| AuthBoundry | `claude/slice-10-session-tenant` | `a8cd91c` session-proven decisions and tenant alignment, with tests and `docs/ENFORCEMENT.md` |
+| AppBoundry | `claude/slice-10-application-scope` | `45515b6` single-application host refusal evidence and installation-copy tests; `b9c576d` per-application bindings and principal-session proof, tests migrated; `e760f61` + `6b27211` migration and architecture docs |
+| FeltKit | `claude/slice-10-application-scope` | `b54d7d4` refusal-evidence parity test and classification (no runtime change) |
+| Collab Space | `claude/slice-10-application-scope` | `40c8e9b` inspection, `940ca3a` decisions, report and migration, then evidence and this status |
+| AppPort, FeltDB | none | no change |
+
+| Item | State |
+|---|---|
+| S9-1: per-application trusted-network bindings, legacy variables refuse startup, scopes only narrow | implemented, verified |
+| S9-2: AuthBoundry refuses a foreign-tenant session before any decision; AppBoundry requires the proof | implemented, verified (real AuthBoundry). `apt_` stays tenant-scoped, not application-bound |
+| S9-3: refusal evidence in both AppBoundry hosts; `unrecorded` on persistence failure | implemented, verified; flood risk registered (R10-1) |
+| S9-6: installation identity outside the copyable store | **blocked** for a raw local copy (needs an out-of-store secret); restart and backup restore verified |
+
+## Verification
+
+| Check | Result |
+|---|---|
+| AuthBoundry `cargo test --workspace` | 593 passed, 0 failed (`agent_credentials` 40/40, 7 new) |
+| AppBoundry focused Slice 10 files (real AuthBoundry) | 5 files, 49/49 |
+| AppBoundry full vitest (real AuthBoundry) | the Slice 9 baseline: the same 10 failed files and 17 failed tests (environment and restart tests), 2009 passed. The one new failure (PR58) was a test that still relied on the host-wide scope header. It was migrated and passes |
+| AppBoundry typecheck, build, API snapshot | exit 0, exit 0, "API snapshot matches". No linter is configured in the repository |
+| FeltKit parity: the new refusal-evidence test, real FeltKit server and AppBoundry host | 1/1 |
+| FeltKit parity, all five tests (real FeltKit server, AppBoundry host from source) | 5/5 |
+| Collab Space e2e on the Slice 10 AppBoundry pack | 23/23 on two consecutive runs. An earlier run under load (a concurrent cargo build, load average about 5 on 4 cores) failed 1: the multiplayer "simultaneous moves" timing test on the FeltKit dev server, which Slice 10 did not change. Recorded in `docs/evidence/slice-10/collab-space-e2e-results.txt` |
+| Clean clones of the pushed branches | AuthBoundry `a8cd91c`: `npm ci`, `cargo test --workspace` 593/0. AppBoundry `6b27211`: install, build, typecheck, API check, 7 Slice 10 files 59/59 (real AuthBoundry). FeltKit `53e3709`: `npm ci`, build, typecheck, refusal-evidence parity 1/1 against the cloned AppBoundry. Collab Space `899b289`: `npm ci`, `tsc`, `npm test` 52/52, build, artifact build. Every step exits 0 |
+| Slice 9 S9-1 reproduction on the Slice 10 code | fails at its first step: the host-wide token now refuses startup (`docs/evidence/slice-10/s9-1-reproduction.txt`) |
+| Credential scan (diffs, logs, evidence) | 0 token-shaped values, 0 local paths in the committed logs |
+
 # Slice 9 status: credential audience and endpoint authorization
 
 Verified on 2026-12-10, Node 26.15.0, against:
