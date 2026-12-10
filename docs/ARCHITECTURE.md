@@ -1,4 +1,4 @@
-# Architecture (Slices 1–4)
+# Architecture (Slices 1–5)
 
 collab-space is a FeltKit application (`npm create feltkit@latest`, FeltKit 0.6.3). Every workspace lives in the
 deployment that serves it. Whoever runs that deployment owns the data, the domain and the accounts. Nothing in
@@ -28,6 +28,21 @@ checklist on AppBoundry ──► capabilities@1 → Collab Space /appport (deci
 Collab Space never writes to another product and never runs a package. It reads a source as its own principal
 there. Applications reach it as ordinary principals with ordinary grants. Changes are pulled and recorded
 (source checks, consumer records); there is no event bus. Pure contract code is in `shared/crossproduct.ts`.
+
+## Two hosts, one product (Slice 5, ADR 019)
+
+```
+feltkit/<domain modules> ── the only implementation ──┬─ FeltKit host:    feltkit/app.ts + presence.ts + promotions.ts (integration)
+                                                      │                  + discovery component (/.well-known, /w/, /v1)
+artifact/feltkit/<same files, symlinked> ─────────────┴─ AppBoundry host: artifact/feltkit/host.ts + promotions.ts
+                                                                          (capabilities@1, operator-bound) → module.wasm
+src/ (same UI) ── built into both; host differences come from host:features and __COLLAB_SPACE_HOST__ (sessions only)
+```
+
+Shared promotion logic is in `feltkit/_promotion.ts`; each host contributes only a source reader. The host-feature
+registry (`feltkit/_host.ts`) lets shared modules use host-only features (presence) only where they exist, and
+`host:features` tells the UI and agents what this installation offers. `scripts/build-artifact.mjs` refuses a
+private copy of any domain module.
 
 ## Domain model (`shared/model.ts`, `feltkit/app.ts`)
 

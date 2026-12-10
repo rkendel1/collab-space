@@ -119,10 +119,68 @@ server running, issue an API key from Studio (`FELTKIT_DASHBOARD=1`, `npx feltki
 - New domain: set `COLLAB_PUBLIC_ORIGIN` to the new origin and put the old one in `COLLAB_ORIGIN_ALIASES`,
   with DNS for both pointing at the deployment. Nothing in the data changes.
 
+## Option C: AppBoundry artifact (Slice 5, ADR 019)
+
+The same product, built as an `appboundry.app/1` artifact (`module.wasm` + manifest + the same UI) and run by the
+AppBoundry 1.16 host. Verified end to end by `tests/e2e/artifact.e2e.mjs` (docs/EVIDENCE.md, "Slice 5").
+
+```bash
+npm ci
+npm run build:artifact                    # → artifact/dist-app/collab-space.app (checks: no components, no network)
+appboundry artifact verify artifact/dist-app/collab-space.app
+```
+
+One **installation** = one state directory + one (optional) bindings file + one port. Two installations of the
+same package share nothing.
+
+```bash
+appboundry admin bootstrap --operator op --artifact artifact/dist-app/collab-space.app --state /srv/cs-a
+appboundry admin users add ada --role member --name "Ada Lovelace" --type user --state /srv/cs-a
+appboundry admin users add scout --role agent --name "Scout" --type agent --state /srv/cs-a   # type is the operator's statement
+appboundry admin sessions issue --user ada --state /srv/cs-a           # hand the abs_… session to Ada, who pastes it at sign-in
+appboundry run artifact/dist-app/collab-space.app --state /srv/cs-a --port 8080 \
+  --environment production --accounts operator-sessions [--capabilities bindings.json]
+```
+
+- `--accounts operator-sessions` is required: the host serves no sign-up (it refuses to start without it).
+- The browser holds the session as a bearer token (the host has no cookie sessions; P9).
+- Revocation: `appboundry admin users disable <id>` ends that user's sessions; the next call is refused.
+
+**Meetings (optional).** Without `--capabilities` the installation is standalone: everything native works, and the
+UI and `host:features` say "Meetings: not configured here". To compose it with a Meetings deployment, a Meetings
+administrator registers Collab Space's principal there (`orgagents:register`) and invites it to the meetings it may
+read; the operator then binds the three optional requirements:
+
+```json
+{ "bindings": [
+  { "capability": "appport.manifest", "version": 1, "provider": { "applicationId": "meetings", "url": "https://meetings.example.org/appport" },
+    "credentialEnv": "CS_MEETINGS_CREDENTIAL", "grant": { "id": "grant:collab-space→meetings:decisions" } },
+  { "capability": "decisions.list",  "version": 1, "provider": { … same … }, "credentialEnv": "CS_MEETINGS_CREDENTIAL", "grant": { … } },
+  { "capability": "meetings.context", "version": 1, "provider": { … same … }, "credentialEnv": "CS_MEETINGS_CREDENTIAL", "grant": { … } }
+] }
+```
+
+The credential lives in the host's environment, never in the artifact or its state. A binding without `grant` is
+*offered* but never invoked ("not granted here"). Bindings are read when `run` starts; changing one needs a
+restart (P7). Every call is recorded in the instance's `_appboundry_outbound` ledger before it is sent.
+
+**Backups, replacement, upgrade, removal.**
+- `appboundry admin export --out backup.ndjson --state /srv/cs-a` (stopped), then
+  `appboundry admin restore --from backup.ndjson --state <empty dir> --artifact <app>`. Sessions are never in a
+  backup: issue new ones (`admin sessions issue`) on the replacement.
+- Upgrade = run a newer artifact on the same state; an incompatible contract is refused with
+  `SCHEMA_INCOMPATIBLE` before serving and nothing is changed. Rollback = run the previous artifact on the same
+  state (accepted only while its contract admits the data). There is no install/upgrade/rollback/remove command
+  (`appboundry app install` refuses the directory, EISDIR; P6).
+- Removal = stop the process and delete its state directory. Nothing in Meetings is touched.
+
+**Not available under AppBoundry 1.16** (shown as such, never simulated): presence and cursors; the
+`/.well-known/collab-space`, `/w/` and `/v1` edge (the host runs no components); account sign-up; live rebinding.
+
 ## Not supported yet
 
-- **AppBoundry** (`feltkit deploy --target appboundry`): `feltkit build` reports the app is not portable because
-  AppBoundry routes components by prefix and this app needs the exact route `/.well-known/collab-space`.
+- Managed AppBoundry hosting and `feltkit deploy --target appboundry*` were not exercised; Slice 5 ran the artifact
+  locally under the AppBoundry 1.16 CLI only. Nothing was deployed.
 - Hosted targets FeltKit offers (Vercel, Cloudflare, Fly.io, app + separate FeltDB) were not exercised.
 - Multi-instance or multi-region: one process owns the state (and, since Slice 2, the presence leases and the
   cursor channel).

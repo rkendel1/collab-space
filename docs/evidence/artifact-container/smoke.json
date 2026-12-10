@@ -1,0 +1,48 @@
+{
+  "recordedAt": "2026-12-10T07:02:59Z",
+  "image": "collab-space-appboundry",
+  "steps": [
+    {
+      "step": "container 1 (accf9ea7484e4cb355d72d6364826346b7135eac898a1814bf9f4c7a016f19e7)",
+      "response": {
+        "object": {
+          "rid": "ob_588_OzOK4KScugQoFcqE7w",
+          "revision": 2,
+          "text": "v2"
+        },
+        "decision": {
+          "rid": "dc_En0MU_d_RcnCucCLdg3k3g",
+          "status": "accepted",
+          "revision": 2,
+          "decidedBy": "ada"
+        },
+        "history": 6,
+        "lastSeq": 6
+      }
+    },
+    {
+      "step": "container 2 (782b2ed2bacc140b8ab18213805397ec976b8d5baae9dccc42deb10f2330afc4)",
+      "response": {
+        "object": {
+          "rid": "ob_588_OzOK4KScugQoFcqE7w",
+          "revision": 2,
+          "text": "v2"
+        },
+        "decision": {
+          "rid": "dc_En0MU_d_RcnCucCLdg3k3g",
+          "status": "accepted",
+          "revision": 2,
+          "decidedBy": "ada"
+        },
+        "history": 6,
+        "lastSeq": 6
+      }
+    },
+    {
+      "step": "stale write after replacement",
+      "response": {
+        "status": 409
+      }
+    }
+  ]
+}

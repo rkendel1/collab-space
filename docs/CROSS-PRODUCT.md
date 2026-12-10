@@ -245,3 +245,23 @@ Values are from the recorded run (`evidence/crossproduct/journal.json`).
 - **Retired vs inaccessible.** Meetings answers NOT_FOUND both for "gone" and for "not yours", so `inaccessible`
   covers both.
 - **Check volume.** Every source check is a history entry.
+
+## 9. The same promotion when Collab Space runs as an AppBoundry artifact (Slice 5, ADR 019)
+
+The reference format, the proposal lifecycle, person-only decisions, source checks and consumer records are the
+same code (`feltkit/_promotion.ts`). Only how Meetings is read differs:
+
+| | FeltKit host | AppBoundry host |
+|---|---|---|
+| Declared as | `app.integration("meetings")` (endpoint and credential in FeltKit custody) | three **optional** requirements: `appport.manifest@1`, `decisions.list@1`, `meetings.context@1` |
+| Who decides where Meetings is | the deployment's integration configuration | the operator's bindings file (`--capabilities`); the artifact has no network and no URL |
+| Credential | FeltKit integration credential | `credentialEnv` in the binding, held by the host |
+| Recorded per call | `_feltkit_integration_calls` | `_appboundry_outbound` (before sending; grant id, initiator, state) |
+| `origin.readAs` | principal and authorization decision reported by Meetings | `{principalId: "unreported", via: "capability", outboundId}` (P2) |
+| Not configured | — | preview/promote refused `source_not_configured` (`NOT_CONFIGURED`); UI "Meetings: not configured here" |
+| Bound but not granted | — | `host:features` → `not_granted`; never invoked |
+
+Meetings still authorizes Collab Space's own principal on every read (registered by a Meetings administrator,
+invited to the meetings it may read): a meeting it is not in answers `NOT_FOUND`, and disabling the agent in
+Meetings makes the next check `inaccessible`, distinct from Meetings being down (`unavailable`). Verified in
+`tests/e2e/artifact.e2e.mjs` against a real Meetings.

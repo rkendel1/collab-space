@@ -1,3 +1,51 @@
+# Slice 5 status: Collab Space as an independently deployable AppBoundry application
+
+Verified on 2026-12-10 against AppBoundry 1.16.0 (CLI), FeltKit 0.6.3, and a real Meetings (`meetings@0.1.0`,
+`feltkit dev`, its own state). Design: ADR 019. Platform facts and gaps: SLICE-5-INSPECTION.md. Commands and
+results: EVIDENCE.md, "Slice 5". Nothing was deployed, published or merged.
+
+## Implemented and verified (`tests/e2e/artifact.e2e.mjs`, real host, real Meetings, real bindings)
+
+| Requirement | Evidence |
+|---|---|
+| Real artifact: `appboundry.app/1`, `module.wasm` 4.18 MB, 76 functions, 15 collections, network and filesystem `none`, three **optional** requirements, no components | `npm run build:artifact`; `appboundry artifact verify` (OK, "76 functions match the manifest") |
+| No second domain: every domain module in `artifact/feltkit/` is a symlink to `feltkit/`; the build refuses a copy | `scripts/build-artifact.mjs` |
+| The host refuses what it cannot run: malformed binding (`INVALID_ARGUMENT`), no operator sessions (`ARTIFACT_IDENTITY_UNSUPPORTED`) | e2e phase 0 |
+| Identity from the operator, not from the caller: types `user`/`agent` set by `admin users add --type`; an agent cannot create a workspace; anonymous refused | e2e A |
+| Domain on the artifact: workspaces, objects with revisions (stale write → `CONFLICT`), grants, viewer read-only | e2e A |
+| Integrated: promotion through operator-bound capabilities@1 creates a **proposal**; duplicate = same record; meeting Collab Space is not in → Meetings' `NOT_FOUND`; agents and viewers cannot accept; stale accept → `CONFLICT`; reject; supersede by a person only; consumer becomes stale | e2e A |
+| Source changed / revoked by Meetings (`inaccessible`) / Meetings down (`unavailable`) / recovered are distinct; the decision never moves | e2e A (8 timed checks) |
+| Revocation on the next call: a revoked grant → `FORBIDDEN`; `admin users disable` → `UNAUTHORIZED` | e2e A |
+| Standalone (B): native work; Meetings "not configured"; a binding without a grant → "not granted", never invoked | e2e B |
+| Isolation: A's session is 401 at B; A's rids are `NOT_FOUND` at B; own state directories, own users, own ledgers | e2e B, Isolation |
+| Restart: state identical to the moment the process stopped | e2e R |
+| Container replacement (host level): `admin export` → `admin restore` into an empty directory → a new process: identical records, revisions, history and actors; outbound ledger carried; sessions deliberately not (re-issued) | e2e R |
+| Workspace portability: A's workspace imported into B with the same ids and provenance; its source there is "not configured" | e2e B |
+| Upgrade 0.1.1 on the same state; incompatible 0.2.0 refused (`SCHEMA_INCOMPATIBLE`, nothing changed); rollback to 0.1.0 | e2e L |
+| Removal of an installation leaves Meetings' records untouched | e2e L |
+| Same UI under the AppBoundry host: operator-session sign-in, promote dialog, accept, re-read the source, origin panel; "Presence not available here"; "Meetings: not configured here" in B | e2e UI (5 screenshots) |
+| FeltKit host unchanged: 51/51 unit tests; existing e2e suite | `npm test`, `npm run test:e2e` |
+
+## Incomplete or not verified
+
+- **Docker container replacement** of an AppBoundry instance was not run; replacement is shown at host level
+  (export → restore into new state → new process), which is what a container with a volume would do.
+- **Principal Meetings acted as** is not recorded on AppBoundry (`readAs.principalId: "unreported"`); the outbound
+  ledger id is (P2).
+- **Presence, cursors, the discovery/REST edge, account sign-up** do not exist under AppBoundry 1.16 (P3–P5).
+- **Rebinding** needs a restart (P7); there is no lifecycle command (P6).
+- **Managed AppBoundry** and any real deployment were not exercised.
+
+## Upstream platform changes required (SLICE-5-INSPECTION.md P1–P11)
+
+One cross-product call API on both runtimes (P1); provider authorization decision in capability outcomes (P2);
+exact component routes and a component host (P3); presence/channels in artifacts (P4); accounts (P5); a lifecycle
+manager (P6); live rebinding (P7); internal visibility (P8); HttpOnly cookie sessions in the host (P9); a
+non-streaming `useAction` or streamed actions in the host (P10); FeltKit test-time parity with host rules such as
+`crypto.token` bounds (P11).
+
+---
+
 # Slice 4 status: cross-product work promotion and application participation
 
 Verified on 2026-12-10. Exact commands and outputs are in EVIDENCE.md, "Slice 4". The design is in ADR 018 and

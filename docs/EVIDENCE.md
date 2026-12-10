@@ -1,3 +1,108 @@
+# Evidence (Slice 5: Collab Space as an independently deployable AppBoundry application)
+
+Recorded 2026-12-10 on branch `claude/slice-5-appboundry`. Runtime: AppBoundry 1.16.0 (`@appport/appboundry`
+from npm), FeltKit 0.6.3, FeltDB 0.26.0 (local), Node 26. The second product is a real Meetings checkout
+(`meetings@0.1.0`, `b24ec4a`) on its own state. Nothing was deployed, published or merged.
+
+## 1. The artifact
+
+```bash
+npm run build:artifact
+appboundry artifact verify artifact/dist-app/collab-space.app
+```
+
+| Item | Value |
+|---|---|
+| Format | `appboundry.app/1`, producer `feltkit/0.6.3` |
+| Package | `collab-space@0.1.0` |
+| `module.wasm` | 4,380,559 bytes (4.18 MB); program section 469,017 bytes; sha256 `ce96149c0cef96cc…` |
+| Contents | 76 functions (67 capabilities), 15 collections, 6 frontend files (the same `src/` UI), no components |
+| Interfaces | collections, services, identity, web, migrations, transactions, crypto, capabilities, actions |
+| Permissions | network `none`, filesystem `none` |
+| Requires | `appport.manifest@1`, `decisions.list@1`, `meetings.context@1` (all optional, with purposes) |
+| Verify | OK, "76 functions match the manifest" (warning: identity.accounts needs `--accounts operator-sessions`) |
+
+The build script checks that every domain module under `artifact/feltkit/` is a symlink to `feltkit/`. The FeltKit
+build of the same tree (`npm run build`) still has 83 functions, 16 collections and the discovery component.
+
+## 2. Real host, real bindings, real Meetings (`tests/e2e/artifact.e2e.mjs`)
+
+```bash
+APPBOUNDRY_BIN=<appboundry CLI> node --test tests/e2e/artifact.e2e.mjs   # also step 6 of npm run test:e2e
+```
+
+Result: 1/1 passed in 49.7 s. The journal is `docs/evidence/artifact/journal.json`. Steps and what each one
+asserted:
+
+| Phase | Asserted |
+|---|---|
+| 0 | `artifact verify`; manifest as in §1; malformed binding → `INVALID_ARGUMENT`; `run` without operator sessions → `ARTIFACT_IDENTITY_UNSUPPORTED` |
+| Meetings | Collab Space registered by a Meetings administrator as an agent; invited to one meeting and not to another |
+| A | `host:features` → meetings `available` via `capability`; agent (operator type) cannot create a workspace; anonymous refused; object revision conflict; viewer read-only; preview; meeting not invited to → `NOT_FOUND` from Meetings; agent promotes a **proposal**; duplicate returns the same record; agent/viewer accept refused (`person_required`/`FORBIDDEN`); stale accept `CONFLICT`; reject; consumer recorded; supersede (agent refused) → consumer stale |
+| A source | changed → revoked in Meetings (`inaccessible`, Meetings' `FORBIDDEN`) → Meetings stopped (`unavailable`, `ECONNREFUSED`) → recovered; the decision did not move; 8 timed checks |
+| A revocation | revoked grant → next call `FORBIDDEN`; `admin users disable scout` → next call `UNAUTHORIZED` |
+| UI | in Chromium against the AppBoundry host: operator-session sign-in, decision origin, "Presence not available here", promote dialog, promote, **Accept decision**, "Read Meetings again" → current |
+| R restart | snapshot at stop == snapshot after restart (records, revisions, 32 history entries, actors) |
+| R replacement | `admin export` (125 lines; 49 outbound records, all with grant `grant:collab-space→meetings:decisions`; the proposal's `outboundId` is one of them) → `admin restore` into an empty directory → new process and port: identical snapshot; old session 401 (sessions are never in a backup), re-issued session resolves to `ada`/`user` |
+| B standalone | `not_configured`; native workspace and decision; preview → `source_not_configured`; A's session 401 and A's rids `NOT_FOUND` at B |
+| B import | A's workspace (`collab-space.workspace/4`) imported with the same rids and provenance; its source check → `unavailable` / `NOT_CONFIGURED` |
+| B ungranted | a binding without a grant → `not_granted`, never invoked |
+| L | 0.1.1 on A's state serves the same data; 0.2.0 with a new required field → `SCHEMA_INCOMPATIBLE`, "nothing was changed"; 0.1.0 again serves the same data; deleting A's state leaves Meetings' decisions as they were |
+
+Measured (A, loopback, one run): preview 336 ms, promote 144 ms, source check median 122 ms (8 runs, 112–132 ms).
+
+Screenshots (Chromium 1440×1000 @2x), in `docs/evidence/artifact/screens/`:
+- `a-workspaces.png`;
+- `a-promoted-decision-origin.png`;
+- `a-promote-dialog.png`;
+- `a-promoted-and-accepted-via-ui.png`;
+- `b-standalone-not-configured.png`.
+
+## 3. Container replacement (`scripts/artifact-container-smoke.sh`)
+
+```bash
+docker build -f artifact/container/Dockerfile -t collab-space-appboundry .
+scripts/artifact-container-smoke.sh
+```
+
+- **Image.** `node:26-slim` plus `npm install -g @appport/appboundry@1.16.0` plus the artifact.
+- **Install.** bootstrap, user and session were created on a named volume.
+- **Container 1.** Created a workspace, a note (revision 2) and an accepted decision (revision 2): 6 history entries.
+- **Container 2.** Container 1 was removed and container 2 started on the same volume. It served the identical
+  records, revisions and 6 history entries with the same session. A stale write was refused (409).
+- **Evidence.** `docs/evidence/artifact-container/smoke.json`.
+
+In this sandbox the base image was a local `node:26-slim` that only adds the proxy CA.
+
+## 4. Regression and gates
+
+| Command | Result |
+|---|---|
+| `npx tsc --noEmit` | clean |
+| `npm test` (`feltkit test`) | 51/51 |
+| `npm run test:e2e` (with `APPBOUNDRY_BIN`; Meetings at `../rkendel1/meetings`) | passed; 0 skipped: HTTP 7/7, package 1/1, cross-product 1/1, artifact 1/1, browser 5/5, multiplayer 6/6, continuity 1/1 |
+| `npm run check:stack-ui` (FeltKit-host screens, `STACK_UI_CONFORMANCE` = stack-ui checkout `04311bd`) | passed |
+| stack-ui conformance over the AppBoundry-host screens (`docs/evidence/artifact/html/*.html`) | passed |
+
+The e2e run regenerated the earlier slices' evidence files under `docs/evidence/` (same scenarios, new ids and
+timestamps).
+
+## 5. Found and fixed by running on the real host (not by compiling)
+
+1. **`ctx.crypto.token(12)` was refused:** the host needs 16–256 bytes, which FeltKit's runtime does not enforce
+   (P11). The idempotency key now uses 16 bytes.
+2. **A pasted operator session never reached the host.** The browser client defaulted to cookie sessions, and
+   AppBoundry has none (P9). The artifact's frontend is now built with `__COLLAB_SPACE_HOST__="appboundry"` and
+   uses bearer sessions.
+3. **The promote dialog failed.** FeltKit's `useAction` always requests an event stream, and the host refuses
+   streamed actions (P10). `src/useCall.ts` calls actions once, on both hosts.
+4. **Test expectations corrected to the real behaviour:**
+   - Meetings answers `NOT_FOUND` for a meeting Collab Space is not in;
+   - `decisions:supersede` returns `{superseded, …}`;
+   - backups exclude sessions.
+
+---
+
 # Evidence (Slice 4: cross-product work promotion and application participation)
 
 Every result below came from commands in this repository against real, separately running applications:
