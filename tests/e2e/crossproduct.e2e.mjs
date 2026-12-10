@@ -33,6 +33,7 @@ import { request as httpRequest } from "node:http";
 import { basename, dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { testCa } from "./_tls.mjs";
 import { APPPORT_TARBALLS, cleanEnv, feltkitUnderTest, prepare } from "./_feltkit-under-test.mjs";
 import { evidenceJson } from "./_evidence.mjs";
 
@@ -244,14 +245,18 @@ test("Application A (Meetings) → Collab Space → Application B (checklist on 
 
   /* ---------------------------------------------------------------- B: checklist on the real AppBoundry runtime */
   const abState = mkdtempSync(join(tmpdir(), "appboundry-checklist-"));
-  const abEnv = cleanEnv({ CS_CHECKLIST_TOKEN: checklistInCs });
+  // B's runtime refuses a plain-HTTP provider in production (Slice 7): Collab Space is reached through a TLS front too.
+  const csTls = testCa();
+  const csFront = await csTls.front(`http://127.0.0.1:${csPort}`);
+  after(async () => { await csFront.close(); csTls.remove(); });
+  const abEnv = cleanEnv({ CS_CHECKLIST_TOKEN: checklistInCs, NODE_EXTRA_CA_CERTS: csTls.trust });
   const ab = (args) => { const r = spawnSync(APPBOUNDRY, [...args, "--state", abState], { env: abEnv, encoding: "utf8" }); if (r.status !== 0) throw new Error(`appboundry ${args.join(" ")}: ${r.stderr}`); return `${r.stdout}\n${r.stderr}`; };
   ab(["admin", "bootstrap", "--operator", "op", "--artifact", ARTIFACT]);
   ab(["admin", "users", "add", "ada", "--role", "member", "--name", "Ada Lovelace"]);
   const bAda = ab(["admin", "sessions", "issue", "--user", "ada"]).split("\n").map((l) => l.trim()).find((l) => /^abs_[A-Za-z0-9_-]+$/.test(l));
   const scratch = mkdtempSync(join(tmpdir(), "crossproduct-b-"));
   const bindings = join(scratch, "bindings.json");
-  writeFileSync(bindings, JSON.stringify({ bindings: ["decision.get", "decision.consumer.record"].map((capability) => ({ capability, version: 1, provider: { applicationId: "collab-space", url: `${csBase}/appport` }, credentialEnv: "CS_CHECKLIST_TOKEN", grant: { id: "grant:checklist→collab-space:decisions" } })) }, null, 2));
+  writeFileSync(bindings, JSON.stringify({ bindings: ["decision.get", "decision.consumer.record"].map((capability) => ({ capability, version: 1, provider: { applicationId: "collab-space", url: `${csFront.base}/appport` }, credentialEnv: "CS_CHECKLIST_TOKEN", grant: { id: "grant:checklist→collab-space:decisions" } })) }, null, 2));
   const bPort = await freePort();
   const bBase = `http://127.0.0.1:${bPort}`;
   const startB = async () => { const p = start(APPBOUNDRY, ["run", ARTIFACT, "--state", abState, "--port", String(bPort), "--capabilities", bindings], { env: abEnv }); await waitFor(`${bBase}/_appboundry/health`, p); return p; };

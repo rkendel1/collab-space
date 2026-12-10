@@ -32,6 +32,7 @@ import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { evidenceJson } from "./_evidence.mjs";
+import { testCa } from "./_tls.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const EVIDENCE = process.env.E2E_EVIDENCE_ARTIFACT ?? join(ROOT, "docs/evidence/artifact");
@@ -155,13 +156,17 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
   const decidedInM = await fn(mBase, "mutation", "decisions:add", { code: meeting.code, text: "Freeze the public API on Thursday" }, mAda);
   const hiddenInM = await fn(mBase, "mutation", "decisions:add", { code: other.code, text: "Board-only decision" }, mAda);
   const mManifest = (await post(mBase, "/appport", { protocol: "appport/1", type: "request", requestId: "e2e-manifest", capability: { name: "appport.manifest", version: 1 }, input: {} })).json.output;
+  // Production binds providers over HTTPS only (Slice 7): Meetings behind a TLS front, as a deployment's terminator.
+  const tls = testCa();
+  let mFront = await tls.front(mBase);
+  after(async () => { await mFront.close(); tls.remove(); });
   note("Meetings running on its own state; Collab Space registered as an agent there by a Meetings administrator", { application: mManifest.application, meeting: meeting.code, decisions: [proposedInM.id, decidedInM.id], unrelatedMeeting: other.code });
 
   /* ---------------------------------------------------------------- A: an installation with Meetings bound and granted */
   const bindings = join(scratch, "bindings-a.json");
-  writeFileSync(bindings, JSON.stringify({ bindings: ["appport.manifest", "decisions.list", "meetings.context"].map((capability) => ({ capability, version: 1, provider: { applicationId: "meetings", url: `${mBase}/appport` }, credentialEnv: "CS_MEETINGS_CREDENTIAL", grant: { id: "grant:collab-space→meetings:decisions" } })) }, null, 2));
+  writeFileSync(bindings, JSON.stringify({ bindings: ["appport.manifest", "decisions.list", "meetings.context"].map((capability) => ({ capability, version: 1, provider: { applicationId: "meetings", url: `${mFront.base}/appport` }, credentialEnv: "CS_MEETINGS_CREDENTIAL", grant: { id: "grant:collab-space→meetings:decisions" } })) }, null, 2));
   const install = async (label, { state = mkdtempSync(join(tmpdir(), `cs-${label}-`)), withBindings = null, env = {} } = {}) => {
-    const abEnv = cleanEnv(env);
+    const abEnv = cleanEnv({ NODE_EXTRA_CA_CERTS: tls.trust, ...env });
     const ab = (args) => { const r = spawnSync(APPBOUNDRY, [...args, "--state", state], { env: abEnv, encoding: "utf8" }); if (r.status !== 0) throw new Error(`appboundry ${args.join(" ")}: ${r.stderr}${r.stdout}`); return `${r.stdout}\n${r.stderr}`; };
     const port = await freePort();
     const base = `http://127.0.0.1:${port}`;
@@ -276,10 +281,13 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
   const [revokedByM] = await check("revoked");
   assert.deepEqual([revokedByM.origin.lastCheck.standing, revokedByM.origin.lastCheck.error.code], ["inaccessible", "FORBIDDEN"]);
   await fn(mBase, "mutation", "orgagents:setStatus", { principalId: "collab-space", status: "active" }, mAda);
+  // Meetings' endpoint goes away entirely (its TLS front with it: a front left up drops the connection instead).
   await meetings.stop();
+  await mFront.close();
   const [down] = await check("unavailable");
   assert.deepEqual([down.origin.lastCheck.standing, down.origin.lastCheck.error.code], ["unavailable", "UNAVAILABLE"]);
   meetings = await startMeetings();
+  mFront = await tls.front(mBase, { port: mFront.port });
   const [recovered] = await check("recovered");
   assert.equal(recovered.origin.lastCheck.standing, "changed");
   assert.deepEqual([recovered.status, recovered.revision], [superseded.status, superseded.revision], "a source check never changes the decision");
@@ -470,7 +478,7 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
   assert.deepEqual(upgraded.decision, aStill.decision);
   const statusUp = A.ab(["admin", "status"]);
   await a.stop();
-  const bad = start(APPBOUNDRY, ["run", incompatible, "--state", A.state, "--port", String(await freePort()), "--environment", "production", "--accounts", "operator-sessions", "--capabilities", bindings], { env: cleanEnv({ CS_MEETINGS_CREDENTIAL: csInMeetings }) });
+  const bad = start(APPBOUNDRY, ["run", incompatible, "--state", A.state, "--port", String(await freePort()), "--environment", "production", "--accounts", "operator-sessions", "--capabilities", bindings], { env: cleanEnv({ CS_MEETINGS_CREDENTIAL: csInMeetings, NODE_EXTRA_CA_CERTS: tls.trust }) });
   await new Promise((r) => bad.child.once("exit", r));
   assert.notEqual(bad.child.exitCode, 0);
   assert.match(bad.log(), /SCHEMA_INCOMPATIBLE|incompatible/i);
@@ -540,16 +548,20 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
       await signIn(B.base, adaB);
       // Nothing script-readable holds the session.
       const visible = await page.evaluate(() => ({ cookie: document.cookie, local: JSON.stringify({ ...localStorage }), session: JSON.stringify({ ...sessionStorage }), html: document.documentElement.outerHTML }));
-      for (const [where, text] of Object.entries(visible)) assert.ok(!text.includes(adaB) && !/abs_[A-Za-z0-9_-]{8}/.test(text), `no session token in ${where}`);
+      for (const [where, text] of Object.entries(visible)) assert.ok(!text.includes(adaB) && !/ab[sb]_[A-Za-z0-9_-]{8}/.test(text), `no session token in ${where}`);
       // The whole jar: a Secure cookie is not listed for an http:// URL, even though Chromium keeps and sends it on
       // 127.0.0.1 (a potentially trustworthy origin).
       const all = await context.cookies();
       const [cookie, ...others] = all.filter((k) => /^(__Host-)?ab_/.test(k.name));
       assert.ok(cookie && !others.length, `one host session cookie: ${JSON.stringify(all.map(({ value: _v, ...k }) => k))}`);
       assert.deepEqual([cookie.httpOnly, cookie.sameSite, cookie.path], [true, "Lax", "/"]);
-      // Recorded, not asserted: the cookie carries the operator-issued session itself, so the pasted token stays a
-      // valid bearer credential until it is revoked or expires (the page forgets it; nothing script-readable holds it).
-      const cookieIsPastedSession = cookie.value === adaB;
+      // Slice 7: the cookie is a browser session of its own (abb_), exchanged from the pasted one, never the pasted
+      // operator-issued session itself; that one is not a cookie, and the cookie is not a bearer credential.
+      const cookieIsPastedSession = cookie.value === adaB || cookie.value.includes(adaB);
+      assert.equal(cookieIsPastedSession, false, "the cookie is not the pasted session");
+      assert.match(cookie.value, /^abb_[A-Za-z0-9_-]{43}$/);
+      const cookieAsBearer = await fn(B.base, "query", "workspaces:mine", {}, cookie.value);
+      assert.equal(cookieAsBearer.error?.code, "UNAUTHORIZED", "the browser session is not a bearer credential");
       if (cookie.name.startsWith("__Host-")) assert.equal(cookie.secure, true);
       const jar = `${cookie.name}=${cookie.value}`;
       // A mutation from the page carries the CSRF value (the FeltKit client); without it, or from another origin, refused.
@@ -590,7 +602,10 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
       const replay = await fetch(`${B.base}/api/session`, { headers: { cookie: jar } });
       const replayed = await replay.json().catch(() => ({}));
       assert.ok(replay.status === 401 || !replayed.principal, `a signed-out session is refused when replayed (${replay.status})`);
-      assert.equal((await fn(B.base, "query", "workspaces:mine", {}, adaB)).error.code, "UNAUTHORIZED", "the exchanged bearer session ended too");
+      // Signing out ends the browser session only. The pasted session is the operator's credential: it is revoked by
+      // the operator (below, and in the revocation step), not by a browser sign-out (Slice 7, ADR 021).
+      const pastedAfterSignOut = await fn(B.base, "query", "workspaces:mine", {}, adaB);
+      assert.ok(!pastedAfterSignOut?.error, `the pasted session is unchanged by the browser's sign-out: ${JSON.stringify(pastedAfterSignOut)}`);
       // Revocation at the next request: the operator disables the user while the page is open.
       B.user("kim", "member", "Kim (revoked)");
       await signIn(B.base, B.issue("kim"));
@@ -604,14 +619,14 @@ test("Collab Space as an AppBoundry artifact: two installations, real Meetings, 
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.getByText(/isn.t valid/).first().waitFor().catch(why);
       assert.ok(!(await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))).includes("abs_"));
-      sessions = { ran: true, cookie: { name: cookie.name.replace(/_[0-9a-f]+$/, "_<h>"), httpOnly: cookie.httpOnly, sameSite: cookie.sameSite, secure: cookie.secure, path: cookie.path, carriesThePastedSession: cookieIsPastedSession }, tokenInScriptReadableState: false, mutation: { withCsrf: viaPage.withCsrf, withoutCsrf: viaPage.withoutCsrf, otherOrigin: crossOrigin.status }, machinePathsByCookie: { appport: appportBody?.error?.code, mcp: /UNAUTHORIZED/.test(mcpByCookie.text) ? "UNAUTHORIZED" : "refused" }, otherInstallation: "not signed in", signOut: { cookieCleared: true, replay: { status: replay.status, principal: replayed.principal ?? null } }, revocation: { nextRequest: afterRevoke.status, principal: afterRevoke.body?.principal ?? null, hint: afterRevoke.body?.error?.details?.hint ?? afterRevoke.body?.error?.code ?? null }, renewal: "none: the cookie's Max-Age is the session's remaining lifetime (AppBoundry web@1)" };
+      sessions = { ran: true, cookie: { name: cookie.name.replace(/_[0-9a-f]+$/, "_<h>"), httpOnly: cookie.httpOnly, sameSite: cookie.sameSite, secure: cookie.secure, path: cookie.path, carriesThePastedSession: cookieIsPastedSession, kind: "browser session (abb_)" }, cookieAsBearer: cookieAsBearer.error?.code, tokenInScriptReadableState: false, mutation: { withCsrf: viaPage.withCsrf, withoutCsrf: viaPage.withoutCsrf, otherOrigin: crossOrigin.status }, machinePathsByCookie: { appport: appportBody?.error?.code, mcp: /UNAUTHORIZED/.test(mcpByCookie.text) ? "UNAUTHORIZED" : "refused" }, otherInstallation: "not signed in", signOut: { cookieCleared: true, replay: { status: replay.status, principal: replayed.principal ?? null }, pastedSessionAfter: !pastedAfterSignOut?.error ? "still valid (the operator's credential; revoked by the operator)" : pastedAfterSignOut.error?.code }, revocation: { nextRequest: afterRevoke.status, principal: afterRevoke.body?.principal ?? null, hint: afterRevoke.body?.error?.details?.hint ?? afterRevoke.body?.error?.code ?? null }, renewal: "none: the cookie's Max-Age is the session's remaining lifetime (AppBoundry web@1)" };
     } finally {
       await browser.close();
       await c.stop();
       await b.stop();
     }
   }
-  note("Browser sessions on the AppBoundry host (Slice 6, P9)", sessions);
+  note("Browser sessions on the AppBoundry host (Slice 6 P9; distinct browser session, Slice 7)", sessions);
   note("UI on the AppBoundry host", ui);
 
   mkdirSync(EVIDENCE, { recursive: true });

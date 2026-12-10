@@ -12,8 +12,10 @@
  * provider rejects the principal, principal revoked, resource inaccessible, malformed response, unsupported protocol
  * version). The two runtimes' results are compared field by field.
  *
- * Nothing between Collab Space and Meetings is mocked. Two broken providers (a non-AppPort answer, a foreign protocol
- * version) are plain HTTP servers that serve Meetings' own manifest: they stand for a provider, not for either host.
+ * Nothing between Collab Space and Meetings is mocked. Both runtimes run production, so every provider is bound over
+ * HTTPS (Slice 7): Meetings and the broken providers sit behind a TLS front (_tls.mjs), as a deployment's terminator.
+ * Two broken providers (a non-AppPort answer, a foreign protocol version) serve Meetings' own manifest: they stand for
+ * a provider, not for either host.
  *
  * ENVIRONMENT-DEPENDENT (skipped, never passed, without them):
  *   MEETINGS_DIR          a Meetings checkout with node_modules (default ../rkendel1/meetings)
@@ -34,6 +36,7 @@ import { basename, dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { APPPORT_TARBALLS, FELTKIT_TARBALLS, cleanEnv, feltkitUnderTest, prepare, run } from "./_feltkit-under-test.mjs";
 import { evidenceJson } from "./_evidence.mjs";
+import { testCa } from "./_tls.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const EVIDENCE = process.env.E2E_EVIDENCE_INTEROP ?? join(ROOT, "docs/evidence/interop");
@@ -116,21 +119,27 @@ test("Slice 6: Collab Space reaches real Meetings through capabilities@1 on Felt
   const mManifest = (await post(mBase, "/appport", { protocol: "appport/1", type: "request", requestId: "e2e-manifest", capability: { name: "appport.manifest", version: 1 }, input: {} })).json.output;
   const broken = await brokenProvider(mManifest);
   after(broken.close);
+  // Production binds providers over HTTPS only: Meetings and the broken provider behind TLS fronts.
+  const tls = testCa();
+  let mFront = await tls.front(mBase);
+  const brokenFront = await tls.front(broken.url.replace(/\/appport$/, ""));
+  after(async () => { await mFront.close(); await brokenFront.close(); tls.remove(); });
+  const providerUrl = `${mFront.base}/appport`;
   const mDecisions = async () => Object.fromEntries((await fn(mBase, "query", "decisions:list", { code: meeting.code }, mAda)).map((d) => [d.id, d.status]));
   note("Meetings running on its own state; Collab Space registered there as an agent by a Meetings administrator", { application: mManifest.application, meeting: meeting.code });
 
   const bindingsFile = (name, over = () => ({})) => {
     const file = join(work, `bindings-${name}.json`);
-    writeFileSync(file, JSON.stringify({ bindings: MEETINGS_CAPS.map((capability) => ({ capability, version: 1, provider: { applicationId: "meetings", url: `${mBase}/appport` }, credentialEnv: "CS_MEETINGS_CREDENTIAL", grant: { id: "grant:collab-space→meetings:decisions" }, ...over(capability) })) }, null, 2));
+    writeFileSync(file, JSON.stringify({ bindings: MEETINGS_CAPS.map((capability) => ({ capability, version: 1, provider: { applicationId: "meetings", url: providerUrl }, credentialEnv: "CS_MEETINGS_CREDENTIAL", grant: { id: "grant:collab-space→meetings:decisions" }, ...over(capability) })) }, null, 2));
     return file;
   };
   const BINDINGS = {
     good: bindingsFile("good"),
     none: (() => { const f = join(work, "bindings-none.json"); writeFileSync(f, JSON.stringify({ bindings: [] })); return f; })(),
-    wrong: bindingsFile("wrong", () => ({ provider: { applicationId: "calendar", url: `${mBase}/appport` } })),
+    wrong: bindingsFile("wrong", () => ({ provider: { applicationId: "calendar", url: providerUrl } })),
     version2: bindingsFile("version2", (c) => (c === "decisions.list" ? { version: 2 } : {})),
-    malformed: bindingsFile("malformed", (c) => (c === "decisions.list" ? { provider: { applicationId: "meetings", url: broken.url } } : {})),
-    foreign: bindingsFile("foreign", (c) => (c === "decisions.list" ? { provider: { applicationId: "meetings", url: broken.v9 } } : {})),
+    malformed: bindingsFile("malformed", (c) => (c === "decisions.list" ? { provider: { applicationId: "meetings", url: `${brokenFront.base}/appport` } } : {})),
+    foreign: bindingsFile("foreign", (c) => (c === "decisions.list" ? { provider: { applicationId: "meetings", url: `${brokenFront.base}/v9` } } : {})),
   };
 
   /* ---------------------------------------------------------------- the two runtimes, driven the same way */
@@ -140,7 +149,7 @@ test("Slice 6: Collab Space reaches real Meetings through capabilities@1 on Felt
       const port = await freePort();
       const base = `http://127.0.0.1:${port}`;
       const credential = mSession("collab-space", "agent", ["agent"], "Collab Space (FeltKit installation)");
-      const env = (bindings) => cleanEnv({ FELTKIT_STATE_DIR: state, PORT: String(port), FELTKIT_CAPABILITY_BINDINGS: bindings, CS_MEETINGS_CREDENTIAL: credential });
+      const env = (bindings) => cleanEnv({ FELTKIT_STATE_DIR: state, PORT: String(port), FELTKIT_CAPABILITY_BINDINGS: bindings, CS_MEETINGS_CREDENTIAL: credential, NODE_EXTRA_CA_CERTS: tls.trust });
       // Agent sessions come from the state before the production server starts (it then answers only operators).
       const scout = /fks_[A-Za-z0-9_-]+/.exec(execFileSync(cs.feltkit, ["session", "create", "--env", "production", "--type", "agent", "--id", "scout", "--role", "agent", "--ttl", "2"], { cwd: cs.dir, env: env(BINDINGS.good), encoding: "utf8" }))[0];
       let proc = null;
@@ -167,7 +176,7 @@ test("Slice 6: Collab Space reaches real Meetings through capabilities@1 on Felt
       const port = await freePort();
       const base = `http://127.0.0.1:${port}`;
       const credential = mSession("collab-space", "agent", ["agent"], "Collab Space (AppBoundry installation)");
-      const abEnv = cleanEnv({ CS_MEETINGS_CREDENTIAL: credential });
+      const abEnv = cleanEnv({ CS_MEETINGS_CREDENTIAL: credential, NODE_EXTRA_CA_CERTS: tls.trust });
       const ab = (args) => run(APPBOUNDRY, [...args, "--state", state], undefined, abEnv);
       ab(["admin", "bootstrap", "--operator", "op", "--artifact", cs.artifact]);
       const issue = (id) => ab(["admin", "sessions", "issue", "--user", id]).split("\n").map((l) => l.trim()).find((l) => /^abs_[A-Za-z0-9_-]+$/.test(l));
@@ -242,9 +251,12 @@ test("Slice 6: Collab Space reaches real Meetings through capabilities@1 on Felt
       out[name] = { ...refusal(await promote(await fresh(name))), features: (await call("query", "host:features", {})).sources?.[0]?.status };
     }
     await rt.up(BINDINGS.good);
+    // The provider's endpoint goes away entirely (its TLS front with it: a front left up drops the connection instead).
     await meetings.stop();
+    await mFront.close();
     out.providerUnavailable = { ...refusal(await promote(dSecond.id)), check: (await call("action", "promotions:checkSource", { rid: D.rid })).origin?.lastCheck?.standing };
     meetings = await startMeetings();
+    mFront = await tls.front(mBase, { port: mFront.port });
     await fn(mBase, "mutation", "orgagents:setStatus", { principalId: "collab-space", status: "disabled" }, mAda);
     out.providerRejectsPrincipal = refusal(await promote(await fresh("disabled")));
     await fn(mBase, "mutation", "orgagents:setStatus", { principalId: "collab-space", status: "active" }, mAda);
