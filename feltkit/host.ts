@@ -4,7 +4,7 @@
  * `host:features`. The artifact has its own host module (artifact/feltkit/host.ts) under the same function name.
  */
 import { app } from "./app.js";
-import { featuresOut, hostFeatures } from "./_host.js";
+import { featuresOut, hostFeatures, meetingsSource } from "./_host.js";
 
 hostFeatures.host = "feltkit";
 hostFeatures.edge = true;
@@ -14,12 +14,10 @@ export const features = app.query({
   args: {},
   returns: featuresOut,
   capability: { name: "host.features", description: "What this installation offers beyond workspaces: presence, the discovery/REST edge, and which source products promotion can read here. Describes; grants nothing." },
-  handler: async () => ({
+  handler: async (ctx: any) => ({
     host: "feltkit" as const,
     presence: hostFeatures.presence !== null,
     edge: hostFeatures.edge,
-    // FeltKit reaches Meetings through this deployment's integration (MEETINGS_URL, FELTKIT_CREDENTIAL_MEETINGS):
-    // declared in code, so it is available here; whether Meetings answers is known only per read.
-    sources: [{ id: "meetings", via: "integration" as const, status: "available" as const, detail: "app.integration(\"meetings\")" }],
+    sources: [await meetingsSource(ctx)],
   }),
 });

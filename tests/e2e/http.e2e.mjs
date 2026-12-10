@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
+import { evidenceJson } from "./_evidence.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FELTKIT = join(ROOT, "node_modules/.bin/feltkit");
@@ -113,7 +114,7 @@ function getWithHost(base, path, host) {
 
 /** Writes a request/response pair as documentation evidence. */
 function evidence(name, entries) {
-  writeFileSync(join(EVIDENCE, `${name}.json`), JSON.stringify(entries, null, 2) + "\n");
+  writeFileSync(join(EVIDENCE, `${name}.json`), evidenceJson(entries));
 }
 
 test("an independent agent discovers, requests access to, reads and writes a workspace from its URL alone", async () => {
@@ -294,7 +295,7 @@ test("a second, independent deployment restores the workspace with the same iden
   const n = await call(A.base, "POST", `/v1/workspaces/${ws.rid}/objects`, { token: alice.token, body: { canvas: ws.config.defaultCanvas, type: "note", x: 5, y: 5, content: { text: "moves with me" } } });
   const exported = await call(A.base, "GET", `/v1/workspaces/${ws.rid}/export`, { token: alice.token });
   assert.equal(exported.status, 200);
-  writeFileSync(join(EVIDENCE, "export-sample.json"), JSON.stringify(exported.json.value, null, 2) + "\n");
+  writeFileSync(join(EVIDENCE, "export-sample.json"), evidenceJson(exported.json.value));
 
   // Deployment B knows nothing of A: different state, accounts, origin. Alice has a new account there.
   const alice2 = await signUp(B.base, "alice@b.example", "Alice");

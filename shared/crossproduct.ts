@@ -75,8 +75,37 @@ export interface ResourceRef {
   owner: { id: string | null; name: string; kind: string };
   /** When the source says it was created. */
   sourceCreatedAt: number;
-  /** Who may read it: the source decides. Collab Space read it as `readAs` (its own principal in that product). */
-  access: { decidedBy: string; readAs: string; requirement: string };
+  /**
+   * Who may read it: the source decides. `readAs` is the principal the source reported it authorized for the read
+   * (its receipt), absent when the source reported none; records before Slice 6 may hold "unreported".
+   */
+  access: { decidedBy: string; readAs?: string; requirement: string };
+}
+
+/**
+ * The provider's authorization receipt for a read (AppPort §9.2.1), as the runtime handed it over. It is the source's
+ * statement about one request, not a signed proof and not a standing permission.
+ */
+export interface SourceReceipt { decisionId: string; authorizer: string; principalId?: string; principalType?: string; grantRef?: string; decidedAt?: string; synthesized?: true }
+
+/** How a promoted decision's `readAs` is known: the three states the UI, the API and the evidence distinguish. */
+export type ReadProvenance =
+  | { state: "known"; principalId: string; principalType?: string; decisionId: string; authorizer: string; grantRef?: string; synthesized?: true }
+  | { state: "unknown"; why: string }
+  | { state: "legacy"; recorded: string };
+
+/**
+ * The provenance of a stored `origin.readAs`. `provenance: "provider-reported"` with a principal is known; any other
+ * record written since Slice 6 is unknown (the source reported no principal, or the runtime could not read a
+ * receipt); a record without `provenance` predates receipts and says only what was recorded then. Nothing is inferred.
+ */
+export function readProvenance(readAs: any): ReadProvenance {
+  if (!readAs || typeof readAs !== "object") return { state: "unknown", why: "no record of how the source was read" };
+  if (readAs.provenance === undefined) return { state: "legacy", recorded: typeof readAs.principalId === "string" ? readAs.principalId : "nothing" };
+  if (readAs.provenance === "provider-reported" && typeof readAs.principalId === "string" && typeof readAs.decisionId === "string") {
+    return { state: "known", principalId: readAs.principalId, ...(readAs.principalType ? { principalType: readAs.principalType } : {}), decisionId: readAs.decisionId, authorizer: readAs.authorizer ?? "unknown", ...(readAs.grantRef ? { grantRef: readAs.grantRef } : {}), ...(readAs.synthesized ? { synthesized: true as const } : {}) };
+  }
+  return { state: "unknown", why: readAs.provenance === "receipt-unreadable" ? "this runtime could not read the source's receipt" : "the source reported no principal for the read" };
 }
 
 /** The subset of a Meetings decision (decisions.list@1) that identifies its content and standing there. */
@@ -85,7 +114,7 @@ export function meetingsDecisionState(d: any): Record<string, unknown> {
 }
 
 /** A Meetings decision as a resource reference, from the manifest and the record Collab Space read itself. */
-export function meetingsReference(manifest: { application: { id: string; version: string } }, code: string, d: any, readAs: string): ResourceRef {
+export function meetingsReference(manifest: { application: { id: string; version: string } }, code: string, d: any, readAs?: string): ResourceRef {
   const src = SOURCES.meetings;
   return {
     format: RESOURCE_REF_FORMAT,
@@ -95,7 +124,7 @@ export function meetingsReference(manifest: { application: { id: string; version
     revision: { native: null, observed: observedDigest(meetingsDecisionState(d)) },
     owner: { id: d.madeById ?? null, name: d.madeByName ?? "unknown", kind: d.source ?? "unknown" },
     sourceCreatedAt: d.createdAt,
-    access: { decidedBy: manifest.application.id, readAs, requirement: "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read" },
+    access: { decidedBy: manifest.application.id, ...(readAs ? { readAs } : {}), requirement: "a participant of the meeting (its host, an invitee or an attendee), checked by Meetings on every read" },
   };
 }
 

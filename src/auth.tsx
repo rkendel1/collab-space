@@ -33,8 +33,10 @@ export function SignedOut(props: {
 
 /**
  * No dev users and no accounts: access is given by whoever operates the deployment (on AppBoundry,
- * `appboundry admin sessions issue --user <id>`). The session they hand over is pasted here; the
- * server decides whether it is valid, and what it may do.
+ * `appboundry admin sessions issue --user <id>`). The session they hand over is pasted here once and exchanged at
+ * once for this browser's HttpOnly session cookie (POST /api/auth/cookie, the same contract on FeltKit and
+ * AppBoundry): the page never stores it, and no script can read the cookie. Unsafe requests then carry the CSRF
+ * value the server hands back. The server decides whether the session is valid, and what it may do.
  */
 function SessionForm() {
   const client = useFeltKit();
@@ -42,18 +44,34 @@ function SessionForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
-    if (!token.trim()) return;
+    const pasted = token.trim();
+    if (!pasted) return;
     setError(null);
     setBusy(true);
+    setToken("");
     try {
-      client.setToken(token.trim());
+      const response = await fetch("/api/auth/cookie", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", authorization: `Bearer ${pasted}` }, body: "{}" });
+      if (!response.ok) {
+        setError(
+          response.status === 401 || response.status === 403
+            ? "That session isn't valid, or it has expired or been revoked. Ask your operator for a new one."
+            : response.status === 404
+              ? "This host does not offer browser sessions (POST /api/auth/cookie): it needs AppBoundry with web@1 cookie sessions. Ask your operator to upgrade it."
+              : `Sign-in failed (HTTP ${response.status}).`,
+        );
+        return;
+      }
+      // The cookie is set; the client reads the session (and its CSRF value) through it.
       const session = await client.session();
       if (!session.principal) {
-        client.setToken(null);
         setError("That session isn't valid, or it has expired or been revoked. Ask your operator for a new one.");
+        return;
       }
-    } catch (err) {
+      // Tell the app (useSession) and the change stream that the identity changed. With cookie transport the client
+      // holds no token, so setToken(null) only announces the change: FeltKit's client has no other public way to say
+      // "the session changed outside a sign-in call" (an upstream gap, docs/STATUS.md).
       client.setToken(null);
+    } catch (err) {
       setError(describeError(err));
     } finally {
       setBusy(false);

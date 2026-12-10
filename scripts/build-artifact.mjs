@@ -27,8 +27,8 @@ const outArg = process.argv.indexOf("--out");
 const OUT = resolve(outArg > 0 ? process.argv[outArg + 1] : join(PROJECT, "dist-app"));
 
 /** The artifact's backend: every module is a symlink to the FeltKit project's, except the host adapter and host module. */
-export const ARTIFACT_OWN = ["host.ts", "promotions.ts"];
-/** FeltKit-only modules: not in the artifact (presence: no host interface; promotions/host: FeltKit's adapter and host module). */
+export const ARTIFACT_OWN = ["host.ts"];
+/** FeltKit-only modules: not in the artifact (presence: no host interface). host.ts is each project's own host module. */
 export const FELTKIT_ONLY = ["presence.ts"];
 
 function fail(message) {

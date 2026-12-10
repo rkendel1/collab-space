@@ -1,3 +1,123 @@
+# Evidence (Slice 6: unified application interoperability and trust)
+
+Recorded on 2026-12-10, Node 26.15.0, on these branches:
+- Collab Space: `claude/slice-6-interop-trust`.
+- AppPort `claude/slice-6-receipt` (`90bc22f`), packed as `@appport/{client 1.2.0, core 1.14.0, protocol 1.8.0,
+  transport-http 1.1.11}` with no version bump.
+- AppBoundry `claude/slice-6-interop-trust` (`2727c9d`). Its CLI ran from the checkout; the cross-runtime run used
+  AppPort linked from the AppPort branch.
+- FeltKit `claude/slice-6-interop-trust` (`8a261ce`), packed as `@feltdb/feltkit` / `create-feltkit` 0.6.3.
+
+Meetings ran from its own checkout (`meetings@0.1.0` on FeltKit 0.5.3, `feltkit dev`), on its own state.
+Nothing was deployed, published or merged.
+
+## 1. Cross-runtime proof with real Meetings (`tests/e2e/interop.e2e.mjs`, Part 5)
+
+```bash
+MEETINGS_DIR=../rkendel1/meetings APPBOUNDRY_BIN=<appboundry CLI> \
+FELTKIT_TARBALLS=<feltdb-feltkit-0.6.3.tgz>,<create-feltkit-0.6.3.tgz> APPPORT_TARBALLS=<appport-*.tgz, comma-separated> \
+node --test tests/e2e/interop.e2e.mjs
+```
+
+Result: `✔ … (39737 ms)`, pass 1, fail 0, with AppBoundry linked to the same Slice 6 AppPort the FeltKit side installed. The run log is `docs/evidence/interop/run.log` and the journal is
+`docs/evidence/interop/journal.json`. One tree is installed with the FeltKit and AppPort under test, then run in two
+ways: with `feltkit start` (production, `FELTKIT_CAPABILITY_BINDINGS`), and as the built artifact with
+`appboundry run --capabilities` (production, operator sessions). Each installation has its own Meetings session
+(`collab-space`). The scenario then runs on each, and the test requires `results.appboundry` to deep-equal
+`results.feltkit`. Negatives are driven by restarting with other bindings documents, by stopping Meetings, by
+disabling the agent in Meetings, and by revoking the installation's session there. Two broken providers (a
+non-AppPort answer, `appport/9`) are plain HTTP servers that serve Meetings' own manifest.
+
+| Part | Result (identical on both runtimes) |
+|---|---|
+| A/B promotion by an agent (editor) | `proposed`; `readAs`: `provenance: provider-reported`, `principalId: collab-space`, `decisionId` present, `provider.applicationId: meetings`, `outboundId: out.<sha256>`; `reference.access.readAs: collab-space` |
+| D agent accepts | `FORBIDDEN` `person_required` |
+| D viewer promotes | `FORBIDDEN` |
+| D a person accepts | `accepted` by the person; Meetings' decisions unchanged |
+| D meeting Collab Space is not invited to | `source_refused` / `NOT_FOUND`, standing `inaccessible` |
+| D revocation in Meetings | the read before succeeds; the next read is `source_refused` / `UNAUTHORIZED` |
+| C no binding | `source_not_configured` / `NOT_CONFIGURED`; `host:features` → `not_configured` |
+| C binding to another application | `source_refused` / `PROVIDER_MISMATCH` |
+| C a version Meetings does not publish | `source_not_configured` / `NOT_CONFIGURED`; features → `not_granted` |
+| C non-AppPort answer | `source_refused` / `MALFORMED_RESPONSE` |
+| C foreign protocol version | `source_refused` / `UNSUPPORTED_VERSION` |
+| C Meetings down | `source_refused` / `UNAVAILABLE`; check → `unavailable` |
+| C Meetings disabled the agent | `source_refused` / `FORBIDDEN`, standing `inaccessible` |
+| Part 6 ledger (`_feltkit_outbound` from a FeltKit backup; `_appboundry_outbound` from `admin export`) | consumer `collab-space`, initiator `scout`, provider `meetings`, capability `decisions.list`, grant `grant:collab-space→meetings:decisions`, state `succeeded`, receipt principal `collab-space`, decision id present, `providerRequestId` = `readAs.provider.requestId`, start and end times; neither the credential nor `sessionId` appears |
+
+**Receipt example** as recorded (FeltKit runtime). Meetings reported no `principalType`, `grantRef` or `decidedAt`,
+so none is recorded:
+
+```json
+{ "provenance": "provider-reported", "decisionId": "dec_trace_01M9G4H74TRQ4V7NYHXXTR4JAM",
+  "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)", "principalId": "collab-space",
+  "via": "capability", "provider": { "applicationId": "meetings", "requestId": "req_01M9G4H74QKGPGMN67QDEER419" },
+  "outboundId": "out.af588ae82811a54f88e95f3041cecf1ac805153462f1fd5dfb2db438dbc202ca" }
+```
+
+**The same test with the published AppPort on both runtimes** (no `APPPORT_TARBALLS`, AppBoundry on
+`@appport/client` 1.2.0) also passes: `docs/evidence/interop/run-published-appport.log`. The two runtimes are still
+identical. Promotions record `receipt-unreadable`, with no principal, no provider request id and no receipt in the
+ledger. Revocation in Meetings appears as `INVALID_PROTOCOL`, the published transport's misreading of FeltKit's JSON 401
+(fixed on the AppPort branch, `2fcfb64`); it is still refused, and still distinguishable. A run with *different*
+AppPort generations on the two runtimes fails the comparison, as it should: a receipt is read on one runtime only.
+
+## 2. Browser sessions on the AppBoundry host (`tests/e2e/artifact.e2e.mjs`, Part 3)
+
+Chromium against the real host (production mode, `http://127.0.0.1`), with installation B and a fresh installation C
+side by side:
+
+| Check | Recorded |
+|---|---|
+| Cookie | `__Host-ab_<h>`, HttpOnly, SameSite=Lax, Secure, Path=/ |
+| Token in script-readable state (`localStorage`, `sessionStorage`, `document.cookie`, DOM) | none |
+| Mutation from the page with the CSRF value / without / from another Origin | 200 / 403 / 403 |
+| `/appport` and an `/mcp` `tools/call` with only the cookie | `UNAUTHORIZED` / `UNAUTHORIZED` |
+| Same browser on installation C | not signed in |
+| Sign-out | cookie cleared; replayed cookie has no principal; the exchanged bearer session is `UNAUTHORIZED` |
+| `admin users disable` while the page is open | the next request has no principal; the host cleared the cookie |
+| A pasted value that is not a session | "isn't valid" message; nothing stored |
+| Renewal | none (`Max-Age` = the session's remaining lifetime) |
+| Finding | the cookie carries the operator-issued session itself, so the pasted token remains a bearer credential until it is revoked or expires (`carriesThePastedSession: true`) |
+
+The rest of the Slice 5 artifact scenario passed unchanged in the same run. The committed artifact journal comes from a
+run with AppBoundry linked to the Slice 6 AppPort, so promotions there record `provider-reported`. With the published
+client the same e2e also passes (`npm run test:e2e`, section 4) and records `receipt-unreadable`.
+
+## 3. Runtime parity (FeltKit `tests/e2e/capabilities-parity.test.mjs`, Part 4)
+
+| AppPort client on both runtimes | Result |
+|---|---|
+| Slice 6 AppPort (reads receipts) | same capabilities@1 outcomes on node and source; exit 0 |
+| Published `@appport/client` 1.2.0 | same outcomes; `ok` has no `receipt` field on either runtime; exit 0 |
+
+The classification of every difference is in FeltKit `docs/CAPABILITIES-PARITY.md`.
+
+## 4. Regression
+
+| Suite | Result |
+|---|---|
+| Collab Space unit (`npx feltkit test`) | 52/52 |
+| Collab Space typecheck (`npx tsc --noEmit`) | clean |
+| Collab Space `npm run test:e2e`, the published AppPort everywhere (with `MEETINGS_DIR`, `APPBOUNDRY_BIN`, `FELTKIT_TARBALLS`) | every step passes: HTTP 7/7, package 1/1, cross-product 1/1, artifact 1/1 (cookie sessions included), interop 1/1, browser 5/5, multiplayer 6/6, continuity 1/1; exit 0 |
+| Cross-product, now on bindings (`tests/e2e/crossproduct.e2e.mjs`) | pass. Meetings → Collab Space on FeltKit's runtime over HTTPS → checklist on AppBoundry; `readAs.principalId: collab-space` from the receipt |
+| FeltKit unit (full) | 1161 pass, 1 fail. The failure is an external model provider answering HTTP 402, also failing on the 0.6.3 baseline (1155 pass, 1 fail) |
+| AppBoundry (full vitest) | 8 failed files out of 249, all among the 11 that fail on the base commit `a27e6ed`; no new failure. Capabilities and browser-session tests 20/20 with the published client and with linked AppPort |
+| AppPort (full) | 143 files, 2155 pass, 1 skipped; typecheck clean |
+
+## 5. Security issues found and fixed
+
+| Issue | Where | Fix |
+|---|---|---|
+| The bearer token was echoed to callers as `authorizationDecision.sessionId`, and recorded at rest (a test-state token was in `docs/evidence/http/continuity-reentry.json`) | FeltKit, AppPort | FeltKit derives a non-reversible session id (`e696df1`); AppPort drops `sessionId` from receipts (`0b10151`); the token in this repository's evidence is redacted in a normal commit (history not rewritten; the token belonged to throwaway test state). Because the root still runs the published FeltKit 0.6.3, every e2e run re-recorded a fresh one, so every evidence writer now redacts credentials before writing (`tests/e2e/_evidence.mjs`) |
+| Provider identity was not checked: a binding could send the credential to any URL | AppBoundry, FeltKit | the manifest is read with the binding first; a mismatch is `PROVIDER_MISMATCH` and nothing is sent |
+| A timed-out call left its HTTP exchange open (resource leak; hung shutdown) | AppPort | the abort signal reaches the fetch (`90bc22f`) |
+| A JSON 401/403 that is not an AppPort envelope was reported as `UNAVAILABLE` | AppPort | classified as `UNAUTHORIZED`/`FORBIDDEN` (`2fcfb64`) |
+| An unread receipt was reported as "none reported" (`receipt: null`) | AppBoundry, FeltKit | absent when unreadable (`2727c9d`, `8a261ce`) |
+| The browser session was held in `localStorage` | Collab Space, AppBoundry | the host's HttpOnly cookie with CSRF (`181445c`); the page never stores the token |
+
+---
+
 # Evidence (Slice 5: Collab Space as an independently deployable AppBoundry application)
 
 Recorded 2026-12-10 on branch `claude/slice-5-appboundry`. Runtime: AppBoundry 1.16.0 (`@appport/appboundry`

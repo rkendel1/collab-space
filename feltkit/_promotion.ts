@@ -7,14 +7,13 @@
  * (decisions.accept), by a person with write access. The source keeps its record; this workspace keeps a reference
  * and the decision it made about it.
  *
- * How the source is reached depends on the host, and is the only thing that does (a `SourceReader`):
- *   feltkit/promotions.ts           FeltKit runtime: app.integration("meetings"), the deployment's credential.
- *   artifact/feltkit/promotions.ts  AppBoundry: ctx.capabilities (capabilities@1), the operator's binding and grant.
- * Both hand this module the same `Read` results; the reference, the proposal, the source check and the consumer records
- * are made here, once.
+ * The source is reached through a `SourceReader`. Since Slice 6 there is one: feltkit/promotions.ts reads through
+ * `ctx.capabilities` (capabilities@1) on both runtimes, with the operator's binding and grant (FeltKit:
+ * FELTKIT_CAPABILITY_BINDINGS; AppBoundry: --capabilities). The reference, the proposal, the source check and the
+ * consumer records are made here, once.
  */
 import { fail, s } from "@feltdb/feltkit";
-import { SOURCES, SOURCE_IDS, decisionStanding, meetingsReference, sourceCheckOf, standingForError, type SourceCheck } from "../shared/crossproduct.js";
+import { SOURCES, SOURCE_IDS, decisionStanding, meetingsReference, sourceCheckOf, standingForError, type SourceCheck, type SourceReceipt } from "../shared/crossproduct.js";
 import { decisionOut } from "./_contracts.js";
 import { app, decisionConsumers, decisions } from "./app.js";
 import { actorOf, insertDoc, newRid, pick, record, requireWorkspace, strip } from "./_access.js";
@@ -24,8 +23,12 @@ import { loadRecord } from "./_continuity.js";
 /* ------------------------------------------------------------------ the wire, abstracted */
 
 export type SourceOp = "manifest" | "decisions" | "context";
-/** One read of a source. Never thrown: a failure is a result. `principalId`/`decisionId`: the source's own authorization decision, when the host passes it on. */
-export type Read = { ok: true; output: any; decisionId?: string; principalId?: string; outboundId?: string } | { ok: false; code: string; message: string };
+/**
+ * One read of a source. Never thrown: a failure is a result. `receipt`: the source's authorization receipt as the
+ * runtime handed it over (null: the source reported none; absent: the runtime cannot read receipts). `provider`: the
+ * application the runtime verified and the request it sent. Both are the runtime's, never the caller's.
+ */
+export type Read = { ok: true; output: any; receipt?: SourceReceipt | null; provider?: { applicationId: string; requestId: string }; outboundId?: string } | { ok: false; code: string; message: string };
 export type SourceReader = (op: SourceOp, capability: { name: string; version: number }, input: Record<string, unknown>) => Promise<Read>;
 /** How the reader reached the source: recorded with the proposal. */
 export type Via = "integration" | "capability";
@@ -105,7 +108,7 @@ export async function previewOf(read: SourceReader, meeting: string, promoted: (
   const manifest = await read("manifest", caps.manifest, {});
   if (!manifest.ok) {
     if (manifest.code === NOT_CONFIGURED) refuse(manifest.code, manifest.message);
-    fail("FAILED_PRECONDITION", `Meetings did not answer: ${manifest.code}: ${manifest.message}`, { reason: "source_unavailable", standing: standingForError(manifest.code) });
+    fail("FAILED_PRECONDITION", `Meetings did not answer: ${manifest.code}: ${manifest.message}`, { reason: "source_unavailable", standing: standingForError(manifest.code), code: manifest.code });
   }
   const context = await read("context", caps.context, { code: meeting });
   if (!context.ok) refuse(context.code, context.message);
@@ -137,8 +140,7 @@ export async function proposalOf(read: SourceReader, via: Via, args: { ref: stri
     const { caption: _c, ...kept } = e;
     evidence.push(kept);
   }
-  // FeltKit's integration passes the source's authorization decision on; capabilities@1 does not (ADR 019).
-  const readAs = got.list.principalId ?? "unreported";
+  const readAs = readAsOf(got.list, via);
   return {
     ref: args.ref,
     ...(args.session ? { session: args.session } : {}),
@@ -146,12 +148,34 @@ export async function proposalOf(read: SourceReader, via: Via, args: { ref: stri
     statement: got.decision.text,
     origin: {
       source: "meetings",
-      reference: meetingsReference(got.manifest, args.meeting, got.decision, readAs),
+      reference: meetingsReference(got.manifest, args.meeting, got.decision, readAs.principalId as string | undefined),
       sourceStatus: got.decision.status ?? "unknown",
       ...(line ? { sourceLine: { seq: line.seq, kind: line.kind, author: line.authorName, at: line.at } } : {}),
       evidence,
-      readAs: { principalId: readAs, ...(got.list.decisionId ? { decisionId: got.list.decisionId } : {}), via, ...(got.list.outboundId ? { outboundId: got.list.outboundId } : {}) },
+      readAs,
     },
+  };
+}
+
+/**
+ * What the source said about the read that justified a proposal (the decisions.list read): its receipt as the runtime
+ * received it. A principal is recorded only when the source reported one; nothing is filled in.
+ */
+export function readAsOf(read: Extract<Read, { ok: true }>, via: Via): Record<string, unknown> {
+  const r = read.receipt;
+  const common = { via, ...(read.provider ? { provider: read.provider } : {}), ...(read.outboundId ? { outboundId: read.outboundId } : {}) };
+  if (r === undefined) return { provenance: "receipt-unreadable", ...common };
+  if (r === null) return { provenance: "not-reported", ...common };
+  return {
+    provenance: r.principalId ? "provider-reported" : "not-reported",
+    decisionId: r.decisionId,
+    authorizer: r.authorizer,
+    ...(r.principalId ? { principalId: r.principalId } : {}),
+    ...(r.principalType ? { principalType: r.principalType } : {}),
+    ...(r.grantRef ? { grantRef: r.grantRef } : {}),
+    ...(r.decidedAt ? { decidedAt: r.decidedAt } : {}),
+    ...(r.synthesized ? { synthesized: true } : {}),
+    ...common,
   };
 }
 

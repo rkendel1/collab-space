@@ -15,6 +15,7 @@
  * artifact's guest. Nothing here is state: it describes the build.
  */
 import { s } from "@feltdb/feltkit";
+import { SOURCES } from "../shared/crossproduct.js";
 
 export type HostKind = "feltkit" | "appboundry";
 
@@ -27,10 +28,11 @@ export const hostFeatures: {
 
 /**
  * `host:features`: what this installation offers beyond the domain, for the UI and for agents, so that they show
- * "not available here" or "not configured here" instead of failing. Describes; never authorizes. A source's status:
- *   available       the host can reach it (FeltKit: the integration is declared; AppBoundry: bound and granted)
- *   not_granted     AppBoundry: a provider is bound, but no grant lets this application invoke it
- *   not_configured  AppBoundry: no provider is bound for it on this installation
+ * "not available here" or "not configured here" instead of failing. Describes; never authorizes. A source's status,
+ * the same on both runtimes (capabilities@1, `ctx.capabilities.list()`):
+ *   available       bound and granted (whether the provider answers is known only per read)
+ *   not_granted     a provider is bound, but no grant lets this application invoke it
+ *   not_configured  no provider is bound for it on this installation, or this runtime serves no capabilities@1
  */
 export const SOURCE_STATUSES = ["available", "not_granted", "not_configured"] as const;
 export const featuresOut = s.object({
@@ -39,3 +41,19 @@ export const featuresOut = s.object({
   edge: s.boolean(),
   sources: s.array(s.object({ id: s.string(), via: s.enum(["integration", "capability"]), status: s.enum(SOURCE_STATUSES), detail: s.optional(s.string()) })),
 });
+
+/** Meetings as a source here, from what the runtime says this installation bound and granted. Discovery, never authority. */
+export async function meetingsSource(ctx: any): Promise<{ id: string; via: "capability"; status: (typeof SOURCE_STATUSES)[number]; detail: string }> {
+  const needed: string[] = Object.values(SOURCES.meetings.capabilities).map((c) => c.name);
+  let listed: Array<{ name: string; status: string; provider?: { applicationId: string } }>;
+  try {
+    listed = await ctx.capabilities.list();
+  } catch (error: any) {
+    // FeltKit before capabilities@1 on its own runtime (0.6.3 and earlier) refuses with CONFIGURATION.
+    return { id: "meetings", via: "capability", status: "not_configured", detail: `this runtime does not serve capabilities@1 (${String(error?.code ?? error?.message ?? error)}): upgrade FeltKit (docs/MIGRATION-SLICE-6.md)` };
+  }
+  const mine = listed.filter((r) => needed.includes(r.name));
+  const status = mine.length === needed.length && mine.every((r) => r.status === "granted") ? "available" : mine.some((r) => r.status === "offered" || r.status === "granted") ? "not_granted" : "not_configured";
+  const provider = mine.find((r) => r.provider)?.provider?.applicationId;
+  return { id: "meetings", via: "capability", status, detail: `${needed.map((n) => `${n}: ${mine.find((r) => r.name === n)?.status ?? "not declared"}`).join(", ")}${provider ? ` (provider ${provider})` : ""}` };
+}

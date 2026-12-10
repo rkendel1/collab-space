@@ -49,15 +49,23 @@ invitation links are copied by the owner (ADR 011).
   no AppBoundry, makes no outbound call to a package host, and holds no credentials for one.
 - **The UI ships with stack-ui 0.11.0** (bundled by Vite). No CDN or runtime fetch is involved.
 
-## Slice 4: cross-product promotion (optional configuration)
+## Cross-product promotion (optional configuration; changed in Slice 6)
 
-Promotion reads decisions from a Meetings deployment (docs/CROSS-PRODUCT.md, ADR 018). Without this
-configuration everything else works, and `promotion.*` answers `FAILED_PRECONDITION` (`source_unavailable`).
+Promotion reads decisions from a Meetings deployment (docs/CROSS-PRODUCT.md, ADR 018, ADR 020). Without this
+configuration everything else works, and `promotion.*` answers `FAILED_PRECONDITION` (`source_not_configured`).
+
+Since Slice 6 both runtimes read the same **bindings file** (capabilities@1; example under Option C below; full
+migration in docs/MIGRATION-SLICE-6.md). It needs a FeltKit whose runtime serves `ctx.capabilities` (unreleased after
+0.6.3; on 0.6.3 `host:features` reports Meetings `not_configured` and says to upgrade).
 
 | Variable | Meaning |
 |---|---|
-| `MEETINGS_URL` | Meetings' base URL. In production FeltKit refuses one that is not HTTPS or is a loopback address. |
-| `FELTKIT_CREDENTIAL_MEETINGS` | A Meetings session for the principal Collab Space reads as (an agent session, e.g. id `collab-space`). Held by FeltKit, sent as a bearer token, never shown to callers. |
+| `FELTKIT_CAPABILITY_BINDINGS` | Path to the bindings file (`feltkit start`). AppBoundry reads the same file from `--capabilities`. |
+| `CS_MEETINGS_CREDENTIAL` (the name the file's `credentialEnv` gives) | A Meetings session for the principal Collab Space reads as (an agent session, e.g. id `collab-space`). Sent as a bearer token to the bound provider only after its manifest names the bound application; never recorded in the outbound ledger, never shown to callers. |
+| `MEETINGS_URL`, `FELTKIT_CREDENTIAL_MEETINGS` | **No longer read** (Slice 5 and earlier). Remove them. |
+
+Use an `https://` provider URL in production. Neither runtime enforces this for bindings yet (a recorded gap,
+ADR 020); FeltKit's older integrations did.
 
 On the Meetings side, an administrator registers that principal (`orgagents.register`), and each meeting's host
 invites it. Meetings checks both on every read and can revoke either at any time.
@@ -143,7 +151,11 @@ appboundry run artifact/dist-app/collab-space.app --state /srv/cs-a --port 8080 
 ```
 
 - `--accounts operator-sessions` is required: the host serves no sign-up (it refuses to start without it).
-- The browser holds the session as a bearer token (the host has no cookie sessions; P9).
+- Browser sessions (Slice 6, needs the AppBoundry with web@1 cookie sessions): the person pastes the operator-issued
+  session once; the page exchanges it at `POST /api/auth/cookie` for an HttpOnly, SameSite cookie (`__Host-`,
+  Secure under HTTPS) and forgets it. Unsafe requests carry the CSRF value from `/api/session`. Sign-out ends the
+  session in the host. AppBoundry 1.16 has no such endpoint: the sign-in page says to upgrade instead of keeping the
+  token in the page. Agents and applications use bearer credentials as before (`/appport`, `/mcp` accept only those).
 - Revocation: `appboundry admin users disable <id>` ends that user's sessions; the next call is refused.
 
 **Meetings (optional).** Without `--capabilities` the installation is standalone: everything native works, and the
@@ -162,7 +174,10 @@ read; the operator then binds the three optional requirements:
 
 The credential lives in the host's environment, never in the artifact or its state. A binding without `grant` is
 *offered* but never invoked ("not granted here"). Bindings are read when `run` starts; changing one needs a
-restart (P7). Every call is recorded in the instance's `_appboundry_outbound` ledger before it is sent.
+restart (P7). Every call is recorded in the instance's `_appboundry_outbound` ledger before it is sent (on FeltKit's
+runtime: `_feltkit_outbound`); the record answers who called, as whom, which provider and capability, what Meetings
+reported it authorized (its receipt), the result, when, and the provider's request id. Before a call the runtime reads
+the provider's manifest and refuses (`PROVIDER_MISMATCH`) if it is not the application the binding names.
 
 **Backups, replacement, upgrade, removal.**
 - `appboundry admin export --out backup.ndjson --state /srv/cs-a` (stopped), then

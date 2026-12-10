@@ -9,7 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTestApp } from "@feltdb/feltkit/testing";
 import { api } from "../feltkit/_generated/api.js";
-import { consumerStanding, decisionStanding, meetingsDecisionState, meetingsReference, observedDigest, sameResource, sourceCheckOf, standingForError } from "../shared/crossproduct.js";
+import { consumerStanding, decisionStanding, meetingsDecisionState, meetingsReference, observedDigest, readProvenance, sameResource, sourceCheckOf, standingForError } from "../shared/crossproduct.js";
+import { readAsOf } from "../feltkit/_promotion.js";
 import { EXPORT_FORMAT } from "../shared/model.js";
 
 const scout = { id: "agent:scout", type: "agent" as const, roles: ["agent"] };
@@ -152,4 +153,33 @@ test(`export ${EXPORT_FORMAT} carries a promoted decision's origin and its consu
     await a.close();
     await b.close();
   }
+});
+
+test("Slice 6: readAs records what the provider's receipt says, and nothing it does not", () => {
+  const provider = { applicationId: "meetings", requestId: "req_1" };
+  const full = readAsOf({ ok: true, output: [], outboundId: "out.1", provider, receipt: { decisionId: "az_1", authorizer: "meetings.policy", principalId: "collab-space", principalType: "agent", grantRef: "g1", decidedAt: "2026-12-10T00:00:00Z" } }, "capability");
+  assert.deepEqual(full, { provenance: "provider-reported", decisionId: "az_1", authorizer: "meetings.policy", principalId: "collab-space", principalType: "agent", grantRef: "g1", decidedAt: "2026-12-10T00:00:00Z", via: "capability", provider, outboundId: "out.1" });
+  assert.deepEqual(readProvenance(full), { state: "known", principalId: "collab-space", principalType: "agent", decisionId: "az_1", authorizer: "meetings.policy", grantRef: "g1" });
+
+  // A receipt without a principal: the decision is recorded, the principal is not invented.
+  const noPrincipal = readAsOf({ ok: true, output: [], receipt: { decisionId: "az_2", authorizer: "appport.synthesized", synthesized: true } }, "capability");
+  assert.equal(noPrincipal.principalId, undefined);
+  assert.equal(noPrincipal.provenance, "not-reported");
+  assert.equal(readProvenance(noPrincipal).state, "unknown");
+
+  // The provider reported no receipt (null), or the runtime could not read one (absent): both unknown, said differently.
+  const none = readAsOf({ ok: true, output: [], receipt: null }, "capability");
+  assert.deepEqual(none, { provenance: "not-reported", via: "capability" });
+  const unreadable = readAsOf({ ok: true, output: [] }, "capability");
+  assert.deepEqual(unreadable, { provenance: "receipt-unreadable", via: "capability" });
+  assert.deepEqual(readProvenance(none), { state: "unknown", why: "the source reported no principal for the read" });
+  assert.deepEqual(readProvenance(unreadable), { state: "unknown", why: "this runtime could not read the source's receipt" });
+
+  // Records written before Slice 6 have no provenance: legacy, reported as recorded, never upgraded to "known".
+  assert.deepEqual(readProvenance({ principalId: "unreported", via: "capability", outboundId: "out.x" }), { state: "legacy", recorded: "unreported" });
+  assert.deepEqual(readProvenance({ principalId: "collab-space", decisionId: "az_1" }), { state: "legacy", recorded: "collab-space" });
+
+  // The reference names the principal only when the source reported one.
+  assert.equal(meetingsReference(manifest, "m-1", meetingsDecision, undefined).access.readAs, undefined);
+  assert.equal("readAs" in meetingsReference(manifest, "m-1", meetingsDecision).access, false);
 });
