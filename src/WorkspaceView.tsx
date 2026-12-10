@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
 import { api } from "../feltkit/_generated/api";
 import { atLeast, paths, type AccessLevel } from "../shared/model";
 import { Canvas } from "./Canvas";
 import { usePresence, useParticipants, type PresenceState } from "./presence";
+import { WorkPanel, useWorkPanelState, type Detail } from "./Work";
 import { absolute, errorCode, navigate } from "./util";
 
 interface Props {
-  route: { ref: string; canvas?: string; object?: string };
+  route: { ref: string; canvas?: string; object?: string; session?: string; decision?: string; commitment?: string };
   signedIn: boolean;
   principalId: string | null;
   onError: (e: unknown) => void;
@@ -32,6 +33,14 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
   const people = useParticipants(wsRid, presenceOn);
   const participants = people.data?.participants ?? [];
 
+  // An object address opens the canvas the object is on (it may not be the default one).
+  const target = useQueryState(api.objects.get, route.object && !route.canvas ? { rid: route.object } : "skip");
+  // Sessions, decisions and commitments open in the Work panel beside the canvas; the canvas stays as it was.
+  const detail: Detail = route.session ? { kind: "session", rid: route.session } : route.decision ? { kind: "decision", rid: route.decision } : route.commitment ? { kind: "commitment", rid: route.commitment } : null;
+  const [work, setWork] = useWorkPanelState(route.ref, detail);
+  // The canvas last shown: opening a record in the Work panel keeps it on screen.
+  const lastCanvas = useRef<string | null>(null);
+
   if (ws.error) return <AccessScreen code={errorCode(ws.error)} message={ws.error.message} refName={route.ref} signedIn={signedIn} onError={onError} />;
   if (!ws.data || !canvases.data) return <div className="center muted">Opening workspace…</div>;
 
@@ -40,7 +49,9 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
   const canWrite = atLeast(level, "write");
   const ref = w.slug ?? w.rid;
   const list = canvases.data.items;
-  const current = list.find((c) => c.rid === route.canvas) ?? list.find((c) => c.rid === w.config.defaultCanvas) ?? list[0]!;
+  const wanted = route.canvas ?? target.data?.canvasRid ?? (detail ? lastCanvas.current : null);
+  const current = list.find((c) => c.rid === wanted) ?? list.find((c) => c.rid === w.config.defaultCanvas) ?? list[0]!;
+  lastCanvas.current = current.rid;
 
   const addCanvas = async () => {
     const name = window.prompt("Canvas name", `Canvas ${list.length + 1}`);
@@ -101,12 +112,32 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
           )}
         </nav>
         <Avatars participants={participants} principalId={principalId} connected={live && Boolean(lease)} signedIn={signedIn} />
+        <button className="secondary" data-testid="work-toggle" onClick={() => setWork((s) => ({ ...s, open: !s.open }))} aria-expanded={work.open}>
+          Work
+        </button>
         <button className="secondary" onClick={() => setShareOpen((v) => !v)} aria-expanded={shareOpen}>
           {level === "admin" ? "Share / invite" : "Share"}
         </button>
       </div>
       <div className="ws-body">
         <Canvas key={current.rid} workspace={w} canvas={current} canWrite={canWrite} signedIn={signedIn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
+        {work.open && (
+          <WorkPanel
+            workspace={w}
+            canvases={list}
+            canWrite={canWrite}
+            signedIn={signedIn}
+            tab={work.tab}
+            detail={detail}
+            onTab={(tab) => setWork((s) => ({ ...s, tab }))}
+            onClose={() => {
+              setWork((s) => ({ ...s, open: false }));
+              if (detail) navigate(paths.canvas(ref, current.rid));
+            }}
+            onError={onError}
+            onInfo={onInfo}
+          />
+        )}
         {shareOpen && <SharePanel workspace={w} level={level} principalId={principalId} onClose={() => setShareOpen(false)} onError={onError} onInfo={onInfo} />}
       </div>
     </div>
