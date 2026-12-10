@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
+import { EmptyState, ErrorPanel, Form, Loading, PageHeader, Select, StatusIndicator, TextField } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
 import { parseWorkspacePath } from "../shared/model";
 import { navigate } from "./util";
+
+const LEVEL_LABEL = { admin: "Owner", write: "Editor", read: "Viewer" } as const;
 
 export function Home({ onError }: { onError: (e: unknown) => void }) {
   const mine = useQueryState(api.workspaces.mine, {});
@@ -13,8 +16,7 @@ export function Home({ onError }: { onError: (e: unknown) => void }) {
   const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState("");
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     if (!name.trim()) return;
     setBusy(true);
     try {
@@ -27,8 +29,7 @@ export function Home({ onError }: { onError: (e: unknown) => void }) {
     }
   };
 
-  const open = (e: FormEvent) => {
-    e.preventDefault();
+  const open = () => {
     const raw = address.trim();
     if (!raw) return;
     let path = raw;
@@ -42,61 +43,52 @@ export function Home({ onError }: { onError: (e: unknown) => void }) {
   };
 
   return (
-    <main className="home">
-      <section className="home-main">
-        <h1>Workspaces</h1>
+    <div className="collab-space-home">
+      <section className="collab-space-home__list" aria-label="Your workspaces">
+        <PageHeader title="Workspaces" description="Workspaces you own or have been granted." />
         {mine.error ? (
-          <p className="error-text">{mine.error.message}</p>
+          <ErrorPanel title="Workspaces could not be loaded" message={mine.error.message} />
         ) : !mine.data ? (
-          <p className="muted">Loading…</p>
+          <Loading what="workspaces" />
         ) : mine.data.length === 0 ? (
-          <p className="muted">No workspaces yet. Create one to start.</p>
+          <EmptyState title="No workspaces yet" body="Create one to start." />
         ) : (
-          <ul className="ws-list" data-testid="workspace-list">
+          <ul className="collab-space-workspaces" data-testid="workspace-list">
             {mine.data.map((w) => (
               <li key={w.rid}>
                 <a href={w.paths.canonical} onClick={(e) => (e.preventDefault(), navigate(w.paths.canonical))}>
-                  <span className="ws-name">{w.name}</span>
-                  <span className="ws-meta">
-                    {w.visibility === "public" ? "Public" : "Private"} · {w.access.level === "admin" ? "Owner" : w.access.level === "write" ? "Editor" : "Viewer"} · {w.paths.canonical}
-                  </span>
-                  {w.description && <span className="ws-desc">{w.description}</span>}
+                  <strong>{w.name}</strong>
                 </a>
+                <span className="collab-space-meta">
+                  <StatusIndicator label={w.visibility === "public" ? "Public" : "Private"} /> {LEVEL_LABEL[w.access.level as keyof typeof LEVEL_LABEL] ?? w.access.level} · {w.paths.canonical}
+                </span>
+                {w.description && <span className="collab-space-muted">{w.description}</span>}
               </li>
             ))}
           </ul>
         )}
       </section>
-      <aside className="home-side">
-        <form className="card stack" onSubmit={submit} aria-label="New workspace">
+      <section className="collab-space-home__side" aria-label="Create or open">
+        <Form label="New workspace" submitLabel="Create workspace" busy={busy} onSubmit={() => void submit()}>
           <h2>New workspace</h2>
-          <label className="field">
-            <span>Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Q1 launch" required />
-          </label>
-          <label className="field">
-            <span>Description</span>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} placeholder="Optional" />
-          </label>
-          <label className="field">
-            <span>Visibility</span>
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as "private" | "public")}>
-              <option value="private">Private — only people and agents you grant</option>
-              <option value="public">Public — anyone can read; only grantees edit</option>
-            </select>
-          </label>
-          <button type="submit" disabled={busy || !name.trim()}>
-            {busy ? "Creating…" : "Create workspace"}
-          </button>
-        </form>
-        <form className="card stack" onSubmit={open} aria-label="Open a workspace">
+          <TextField id="ws-name" label="Name" value={name} onChange={setName} maxlength={120} placeholder="Q1 launch" required />
+          <TextField id="ws-description" label="Description" value={description} onChange={setDescription} maxlength={2000} hint="Optional" />
+          <Select
+            id="ws-visibility"
+            label="Visibility"
+            value={visibility}
+            onChange={(v) => setVisibility(v as "private" | "public")}
+            options={[
+              { value: "private", label: "Private — only people and agents you grant" },
+              { value: "public", label: "Public — anyone can read; only grantees edit" },
+            ]}
+          />
+        </Form>
+        <Form label="Open a workspace" submitLabel="Open" submitVariant="secondary" onSubmit={open}>
           <h2>Open by address</h2>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="https://…/w/launch-plan" />
-          <button className="secondary" type="submit">
-            Open
-          </button>
-        </form>
-      </aside>
-    </main>
+          <TextField id="ws-address" label="Address" value={address} onChange={setAddress} placeholder="https://…/w/launch-plan" />
+        </Form>
+      </section>
+    </div>
   );
 }

@@ -27,8 +27,14 @@ after(async () => {
 });
 
 const viewport = { width: 1440, height: 900 };
+/** A point on the canvas background whatever the layout: the top-right corner, clear of the toolbars and of new objects. */
+async function blankAt(page) {
+  const canvas = page.locator('[data-testid="canvas"]');
+  const b = await canvas.boundingBox();
+  await canvas.click({ position: { x: Math.round(b.width - 30), y: 30 } });
+}
 const obj = (page, text) => page.locator('[data-testid="object"]', { hasText: text });
-const blank = (page) => page.locator('[data-testid="canvas"]').click({ position: { x: 700, y: 600 } });
+const blank = (page) => blankAt(page);
 
 async function session(user) {
   const ctx = await browser.newContext({ viewport });

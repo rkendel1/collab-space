@@ -1,7 +1,8 @@
 /** Pure domain rules (shared/model.ts): the same code the server enforces with and the UI hints with. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { commitmentTransition, decisionTransition, dueDateProblem, effectiveLevel, normalizeContent, parseWorkspacePath, revisionProblem, sessionTransition, slugify, slugProblem } from "../shared/model.js";
+import { readFileSync } from "node:fs";
+import { PARTICIPANT_COLORS, colorFor, commitmentTransition, decisionTransition, dueDateProblem, effectiveLevel, normalizeContent, parseWorkspacePath, participantPaint, revisionProblem, sessionTransition, slugify, slugProblem } from "../shared/model.js";
 
 test("effective level: owner, grants (active, expired, revoked), public visibility, anonymous", () => {
   const priv = { ownerId: "ada", visibility: "private" as const };
@@ -93,4 +94,15 @@ test("continuity lifecycles: sessions, decisions and commitments move only along
   assert.deepEqual(revisionProblem(3, 2), { kind: "stale" });
   assert.equal(revisionProblem(3, 4)!.kind, "invalid");
   assert.equal(revisionProblem(3, 0)!.kind, "invalid");
+});
+
+test("participant colours: the browser paints them through product tokens of the same values", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  PARTICIPANT_COLORS.forEach((c, i) => {
+    assert.match(css, new RegExp(`--collab-space-participant-${i}:\\s*${c};`));
+    assert.equal(participantPaint(c), `var(--collab-space-participant-${i})`);
+  });
+  assert.equal(participantPaint(colorFor("ada")), `var(--collab-space-participant-${PARTICIPANT_COLORS.indexOf(colorFor("ada") as never)})`);
+  assert.equal(participantPaint("#000000"), "var(--stack-color-text-muted)");
+  assert.equal(participantPaint(undefined), "var(--stack-color-text-muted)");
 });

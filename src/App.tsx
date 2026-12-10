@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useConnectionState, useFeltKit, useSession } from "@feltdb/feltkit/react";
-import { parseWorkspacePath } from "../shared/model";
+import { Alert, Button, FreshnessLabel, Loading, Select, Shell, readThemePreference, setThemePreference, type ThemePreference } from "@stack-ui/react";
+import { parseWorkspacePath, paths } from "../shared/model";
 import { ResetForm, SignedOut } from "./auth";
 import { Home } from "./Home";
 import { Invite } from "./Invite";
-import { ThemeToggle } from "./theme";
 import { describeError, navigate, usePathname } from "./util";
 import { WorkspaceView } from "./WorkspaceView";
 
-type Notice = { tone: "error" | "info"; text: string } | null;
+type Notice = { tone: "critical" | "info"; text: string } | null;
+
+/** The sidebar's open state is this product's to keep (stack-ui Shell: onSidebarToggle). */
+const SIDEBAR_KEY = "collab-space.sidebar";
 
 export function App() {
   const { session, signInAsDevUser, signIn, signUp, signOut } = useSession();
@@ -17,6 +20,14 @@ export function App() {
   const route = parseWorkspacePath(path);
   const [notice, setNotice] = useState<Notice>(null);
   const principal = session?.principal ?? null;
+  const [theme, setTheme] = useState<ThemePreference>(() => readThemePreference());
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === "collapsed";
+    } catch {
+      return false;
+    }
+  });
 
   // In development, on the home screen, sign in as the first dev user so the app works on first load.
   // Workspace addresses are left alone: a public workspace is readable without signing in.
@@ -34,7 +45,7 @@ export function App() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const report = (error: unknown) => setNotice({ tone: "error", text: describeError(error) });
+  const report = (error: unknown) => setNotice({ tone: "critical", text: describeError(error) });
   const inform = (text: string) => setNotice({ tone: "info", text });
 
   const client = useFeltKit();
@@ -43,60 +54,61 @@ export function App() {
     void client.handleRedirect().then((r) => {
       if (r?.kind === "reset") setResetToken(r.token);
       else if (r?.kind === "verified") inform(`${r.email} is verified.`);
-      else if (r?.kind === "error" || r?.kind === "verify-failed") setNotice({ tone: "error", text: r.message });
+      else if (r?.kind === "error" || r?.kind === "verify-failed") setNotice({ tone: "critical", text: r.message });
     });
   }, [client]);
 
-  return (
-    <div className={`shell ${route ? "shell-canvas" : ""}`}>
-      <header className="topbar">
-        <a className="brand" href="/" onClick={(e) => (e.preventDefault(), navigate("/"))}>
-          <img className="mark" src="/feltkit-mark.png" width="26" height="26" alt="" />
-          <span className="brand-name">Collab Space</span>
-          {session && !session.environment.production && <span className="env">{session.environment.name}</span>}
-        </a>
-        <div className="topbar-right">
-          <span className={`live ${live ? "on" : ""}`} title={live ? "Live: changes from anyone appear here immediately" : "Connecting to the change stream…"}>
-            <span className="dot" /> {live ? "Live" : "Connecting"}
-          </span>
-          {session && session.devUsers.length > 0 && (
-            <label className="identity">
-              <span className="sr-only">Signed in as</span>
-              <select value={principal?.id ?? ""} onChange={(e) => (e.target.value ? signInAsDevUser(e.target.value).catch(report) : signOut())} aria-label="Signed in as">
-                <option value="">Signed out</option>
-                {session.devUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {principal && !session?.devUsers.length && (
-            <button className="ghost signout" onClick={() => void signOut().catch(report)} title={principal.displayName ?? principal.id}>
-              Sign out
-            </button>
-          )}
-          <ThemeToggle />
-        </div>
-      </header>
+  const navigation = [
+    { id: "workspaces", label: "Workspaces", href: "/", current: !route && path !== "/invite" },
+    ...(route ? [{ id: "workspace", label: "This workspace", href: paths.workspace(route.ref), current: true }] : []),
+  ];
 
+  const account = (
+    <div className="collab-space-account">
+      <FreshnessLabel freshness={live ? "live" : "unknown"} source={live ? "Changes from anyone appear immediately" : "Connecting to the change stream"} attrs={{ "data-testid": "live" }} />
+      {session && session.devUsers.length > 0 && (
+        <Select
+          id="collab-space-identity"
+          label="Signed in as"
+          value={principal?.id ?? ""}
+          onChange={(v) => void (v ? signInAsDevUser(v).catch(report) : signOut())}
+          options={[{ value: "", label: "Signed out" }, ...session.devUsers.map((u) => ({ value: u.id, label: u.name }))]}
+        />
+      )}
+      {principal && !session?.devUsers.length && <Button variant="ghost" label="Sign out" onClick={() => void signOut().catch(report)} />}
+    </div>
+  );
+
+  return (
+    <Shell
+      product={{ name: "Collab Space", homeHref: "/" }}
+      navigation={navigation}
+      onNavigate={(href) => navigate(href)}
+      account={account}
+      theme={{ preference: theme, onChange: (p) => setTheme(setThemePreference(p)) }}
+      sidebarCollapsed={collapsed}
+      onSidebarToggle={(c) => {
+        setCollapsed(c);
+        try {
+          localStorage.setItem(SIDEBAR_KEY, c ? "collapsed" : "open");
+        } catch {
+          // Storage blocked: the choice lasts until the page reloads.
+        }
+      }}
+      className={route ? "collab-space-shell collab-space-shell--canvas" : "collab-space-shell"}
+      mainAttrs={{ "data-collab-space-main": route ? "canvas" : "page" }}
+    >
       {notice && (
-        <div className={`notice ${notice.tone}`} role="status">
+        <Alert tone={notice.tone} attrs={{ "data-testid": "notice" }} actions={<Button variant="ghost" size="sm" label="Dismiss" onClick={() => setNotice(null)} />}>
           {notice.text}
-          <button className="ghost" onClick={() => setNotice(null)} aria-label="Dismiss">
-            ×
-          </button>
-        </div>
+        </Alert>
       )}
 
       {!session ? (
-        <div className="center muted">Connecting…</div>
+        <Loading what="Connecting" />
       ) : resetToken ? (
-        <div className="center">
-          <div className="card narrow">
-            <ResetForm token={resetToken} onDone={() => (setResetToken(null), inform("Your password is set. Other sessions were signed out."))} />
-          </div>
+        <div className="collab-space-narrow">
+          <ResetForm token={resetToken} onDone={() => (setResetToken(null), inform("Your password is set. Other sessions were signed out."))} />
         </div>
       ) : path === "/invite" ? (
         <Invite key={principal?.id ?? "anon"} signedIn={Boolean(principal)} onError={report} />
@@ -107,6 +119,6 @@ export function App() {
       ) : (
         <Home onError={report} />
       )}
-    </div>
+    </Shell>
   );
 }

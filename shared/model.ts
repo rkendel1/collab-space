@@ -294,6 +294,12 @@ export function colorFor(principalId: string): string {
   for (let i = 0; i < principalId.length; i++) h = Math.imul(h ^ principalId.charCodeAt(i), 16777619);
   return PARTICIPANT_COLORS[(h >>> 0) % PARTICIPANT_COLORS.length]!;
 }
+/** The browser paints a participant colour through the product token of the same value
+ *  (--collab-space-participant-N in src/styles.css), never as a literal; the API keeps the value. */
+export function participantPaint(color: string | null | undefined): string {
+  const i = PARTICIPANT_COLORS.indexOf(color as (typeof PARTICIPANT_COLORS)[number]);
+  return i < 0 ? "var(--stack-color-text-muted)" : `var(--collab-space-participant-${i})`;
+}
 
 /** Invitations: what an invitation may grant, and for how long at most. */
 export const INVITATION_ROLES = ["viewer", "editor"] as const;

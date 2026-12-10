@@ -1,6 +1,7 @@
-/** Sign-in screens, kept from the FeltKit starter: dev identities, accounts, operator-issued sessions. */
-import { useState, type FormEvent } from "react";
+/** Sign-in screens, kept from the FeltKit starter: dev identities, accounts, operator-issued sessions. Controls are stack-ui's. */
+import { useState } from "react";
 import { useFeltKit } from "@feltdb/feltkit/react";
+import { Alert, Button, Form, PageHeader, TextField } from "@stack-ui/react";
 import { describeError } from "./util";
 
 export function SignedOut(props: {
@@ -11,26 +12,21 @@ export function SignedOut(props: {
   onSignUp: (input: { email: string; password: string; name?: string }) => Promise<void>;
 }) {
   return (
-    <div className="center">
-      <div className="card narrow">
-        {props.devUsers.length ? (
-          <>
-            <h1>Sign in</h1>
-            <p className="muted">Development identities from feltkit/app.ts:</p>
-            <div className="stack">
-              {props.devUsers.map((u) => (
-                <button key={u.id} className="secondary wide" onClick={() => props.onDevSignIn(u.id)}>
-                  {u.name} <span className="muted">· {u.roles.join(", ")}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : props.accounts ? (
-          <AccountForm signUpOpen={props.accounts.signUp} email={Boolean(props.accounts.email)} providers={props.accounts.providers ?? []} onSignIn={props.onSignIn} onSignUp={props.onSignUp} />
-        ) : (
-          <SessionForm />
-        )}
-      </div>
+    <div className="collab-space-narrow">
+      {props.devUsers.length ? (
+        <>
+          <PageHeader title="Sign in" description="Development identities from feltkit/app.ts" />
+          <div className="collab-space-stack">
+            {props.devUsers.map((u) => (
+              <Button key={u.id} label={`${u.name} · ${u.roles.join(", ")}`} onClick={() => props.onDevSignIn(u.id)} />
+            ))}
+          </div>
+        </>
+      ) : props.accounts ? (
+        <AccountForm signUpOpen={props.accounts.signUp} email={Boolean(props.accounts.email)} providers={props.accounts.providers ?? []} onSignIn={props.onSignIn} onSignUp={props.onSignUp} />
+      ) : (
+        <SessionForm />
+      )}
     </div>
   );
 }
@@ -45,8 +41,8 @@ function SessionForm() {
   const [token, setToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
+    if (!token.trim()) return;
     setError(null);
     setBusy(true);
     try {
@@ -64,16 +60,12 @@ function SessionForm() {
     }
   };
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>Sign in</h1>
-      <p className="muted">Access to this app is given by its operator. Paste the session they issued you.</p>
-      <label className="field">
-        <span>Session</span>
-        <input type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder="abs_…" required autoFocus />
-      </label>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <button className="wide" type="submit" disabled={busy || !token.trim()}>{busy ? "Signing in…" : "Sign in"}</button>
-    </form>
+    <>
+      <PageHeader title="Sign in" description="Access to this app is given by its operator. Paste the session they issued you." />
+      <Form label="Sign in with a session" submitLabel="Sign in" busy={busy} onSubmit={() => void submit()}>
+        <TextField id="auth-session" label="Session" type="password" autocomplete="off" spellcheck="false" value={token} onChange={setToken} placeholder="abs_…" required error={error ?? undefined} />
+      </Form>
+    </>
   );
 }
 
@@ -97,8 +89,7 @@ function AccountForm(props: {
   const creating = mode === "signup";
   const forgot = mode === "forgot";
   const go = (next: typeof mode) => (setMode(next), setError(null), setInfo(null));
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setError(null);
     setInfo(null);
     setBusy(true);
@@ -114,51 +105,44 @@ function AccountForm(props: {
       setBusy(false);
     }
   };
+  const title = forgot ? "Reset your password" : creating ? "Create your account" : "Sign in";
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>{forgot ? "Reset your password" : creating ? "Create your account" : "Sign in"}</h1>
-      {!forgot &&
-        props.providers.map((p) => (
-          <button key={p.id} type="button" className="secondary wide" onClick={() => client.signInWith(p.id)}>
-            Continue with {p.name}
-          </button>
-        ))}
-      {!forgot && props.providers.length > 0 && <p className="muted small-text">or with your e-mail address</p>}
-      {creating && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" autoComplete="name" />}
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" aria-label="E-mail" autoComplete="email" required />
-      {!forgot && (
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={creating ? "Password (12+ characters)" : "Password"}
-          aria-label="Password"
-          autoComplete={creating ? "new-password" : "current-password"}
-          minLength={creating ? 12 : undefined}
-          required
-        />
+    <>
+      <PageHeader title={title} />
+      {!forgot && props.providers.length > 0 && (
+        <div className="collab-space-stack">
+          {props.providers.map((p) => (
+            <Button key={p.id} label={`Continue with ${p.name}`} onClick={() => client.signInWith(p.id)} />
+          ))}
+          <p className="collab-space-muted">or with your e-mail address</p>
+        </div>
       )}
-      {error && <p className="error-text">{error}</p>}
-      {info && <p className="muted">{info}</p>}
-      <button type="submit" disabled={busy || !email || (!forgot && !password)}>
-        {busy ? "One moment…" : forgot ? "Send reset link" : creating ? "Create account" : "Sign in"}
-      </button>
-      {mode === "signin" && props.email && (
-        <p className="muted small-text">
-          <button type="button" className="link" onClick={() => go("forgot")}>
-            Forgot your password?
-          </button>
-        </p>
-      )}
-      {(props.signUpOpen || forgot) && (
-        <p className="muted small-text">
-          {forgot ? "Remembered it? " : creating ? "Already have an account? " : "New here? "}
-          <button type="button" className="link" onClick={() => go(creating || forgot ? "signin" : "signup")}>
-            {creating || forgot ? "Sign in" : "Create an account"}
-          </button>
-        </p>
-      )}
-    </form>
+      {error && <Alert tone="critical">{error}</Alert>}
+      {info && <Alert tone="info">{info}</Alert>}
+      <Form label={title} submitLabel={forgot ? "Send reset link" : creating ? "Create account" : "Sign in"} busy={busy} onSubmit={() => void submit()}>
+        {creating && <TextField id="auth-name" label="Name" value={name} onChange={setName} autocomplete="name" />}
+        <TextField id="auth-email" label="E-mail" type="email" value={email} onChange={setEmail} autocomplete="email" required />
+        {!forgot && (
+          <TextField
+            id="auth-password"
+            label="Password"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            hint={creating ? "12 or more characters" : undefined}
+            autocomplete={creating ? "new-password" : "current-password"}
+            minlength={creating ? 12 : undefined}
+            required
+          />
+        )}
+      </Form>
+      <div className="collab-space-row">
+        {mode === "signin" && props.email && <Button variant="ghost" size="sm" label="Forgot your password?" onClick={() => go("forgot")} />}
+        {(props.signUpOpen || forgot) && (
+          <Button variant="ghost" size="sm" label={creating || forgot ? "Back to sign in" : "Create an account"} onClick={() => go(creating || forgot ? "signin" : "signup")} />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -168,8 +152,7 @@ export function ResetForm({ token, onDone }: { token: string; onDone: () => void
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setError(null);
     setBusy(true);
     try {
@@ -182,13 +165,11 @@ export function ResetForm({ token, onDone }: { token: string; onDone: () => void
     }
   };
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>Choose a new password</h1>
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (12+ characters)" aria-label="New password" autoComplete="new-password" minLength={12} required />
-      {error && <p className="error-text">{error}</p>}
-      <button type="submit" disabled={busy || !password}>
-        {busy ? "One moment…" : "Set password and sign in"}
-      </button>
-    </form>
+    <>
+      <PageHeader title="Choose a new password" />
+      <Form label="Choose a new password" submitLabel="Set password and sign in" busy={busy} onSubmit={() => void submit()}>
+        <TextField id="auth-new-password" label="New password" hint="12 or more characters" type="password" value={password} onChange={setPassword} autocomplete="new-password" minlength={12} required error={error ?? undefined} />
+      </Form>
+    </>
   );
 }

@@ -5,10 +5,11 @@
  * live query brings back the authoritative record. A refused (stale) write never drops the user's edit: the
  * draft is kept and the conflict is shown with its choices (ADR 009).
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
+import { Alert, Button, Dialog, EmptyState, ErrorPanel, Form, StatusIndicator, TextField } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
-import { DEFAULT_SIZE, GEOMETRY, NOTE_COLORS, type ObjectType } from "../shared/model";
+import { DEFAULT_SIZE, GEOMETRY, NOTE_COLORS, participantPaint, type ObjectType } from "../shared/model";
 import { mergeContent } from "../shared/merge";
 import { useCursorSender, useRemoteCursors, type Activity, type PresenceState } from "./presence";
 import { errorCode } from "./util";
@@ -398,68 +399,63 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
   const changedUnderEditor = editingRec && editBase.current && editingRec.revisions.content > editBase.current.revision ? editingRec.updatedBy : null;
 
   return (
-    <div className="canvas-wrap">
+    <div className="collab-space-canvas">
       {canWrite && (
-        <div className="toolbar" role="toolbar" aria-label="Add to canvas">
-          <button onClick={() => add("note", { text: "", color: "yellow" })}>Note</button>
-          <button onClick={() => add("card", { title: "", body: "" })}>Card</button>
-          <button onClick={() => setDialog("link")}>Link</button>
-          <button onClick={() => setDialog("image")}>Image</button>
-          <button onClick={() => setDialog("app")} title="An application instance (runtime arrives in a later slice)">
-            App
-          </button>
+        <div className="collab-space-canvas__tools" role="toolbar" aria-label="Add to canvas">
+          <Button size="sm" label="Note" onClick={() => add("note", { text: "", color: "yellow" })} />
+          <Button size="sm" label="Card" onClick={() => add("card", { title: "", body: "" })} />
+          <Button size="sm" label="Link" onClick={() => setDialog("link")} />
+          <Button size="sm" label="Image" onClick={() => setDialog("image")} />
+          <Button size="sm" label="App" attrs={{ title: "An application instance (runtime arrives in a later slice)" }} onClick={() => setDialog("app")} />
         </div>
       )}
-      <div className="zoom" aria-label="Zoom">
-        <button onClick={() => zoomAt(1 / 1.2)} aria-label="Zoom out">
-          −
-        </button>
-        <button onClick={() => setView((v) => ({ ...v, zoom: 1 }))} data-testid="zoom-level">
-          {Math.round(view.zoom * 100)}%
-        </button>
-        <button onClick={() => zoomAt(1.2)} aria-label="Zoom in">
-          +
-        </button>
-        <button onClick={() => fit(objects, viewportRef.current, setView)}>Fit</button>
+      <div className="collab-space-canvas__zoom" role="group" aria-label="Zoom">
+        <Button size="sm" variant="ghost" label="−" attrs={{ "aria-label": "Zoom out" }} onClick={() => zoomAt(1 / 1.2)} />
+        <Button size="sm" variant="ghost" label={`${Math.round(view.zoom * 100)}%`} attrs={{ "data-testid": "zoom-level", title: "Reset zoom" }} onClick={() => setView((v) => ({ ...v, zoom: 1 }))} />
+        <Button size="sm" variant="ghost" label="+" attrs={{ "aria-label": "Zoom in" }} onClick={() => zoomAt(1.2)} />
+        <Button size="sm" variant="ghost" label="Fit" onClick={() => fit(objects, viewportRef.current, setView)} />
       </div>
       {sel && selRec && canWrite && !editing && !notice && (
-        <div className="selection-bar">
+        <div className="collab-space-canvas__selection" role="group" aria-label="Selected object">
           {(sel.type === "note" || sel.type === "card") && (
             <>
               {NOTE_COLORS.map((c) => (
-                <button
+                <Button
                   key={c}
-                  className={`swatch ${c}`}
-                  aria-label={`Color ${c}`}
+                  size="sm"
+                  variant="ghost"
+                  label=""
+                  className={`collab-space-swatch collab-space-swatch--${c}`}
+                  attrs={{ "aria-label": `Color ${c}` }}
                   onClick={() => void saveContent({ rid: selRec.rid, type: selRec.type, geometry: geometryOf(selRec) }, selRec.content, { ...selRec.content, color: c }, baseOf(selRec))}
                 />
               ))}
-              <button onClick={() => startEditing(selRec)}>Edit</button>
+              <Button size="sm" label="Edit" onClick={() => startEditing(selRec)} />
             </>
           )}
-          <button onClick={() => void commitGeometry(selRec.rid, { z: Math.max(0, ...records.map((o) => o.z)) + 1 }, baseOf(selRec), "bringing it to front")}>Bring to front</button>
-          <button className="danger" onClick={() => remove(selRec.rid)}>
-            Delete
-          </button>
+          <Button size="sm" label="Bring to front" onClick={() => void commitGeometry(selRec.rid, { z: Math.max(0, ...records.map((o) => o.z)) + 1 }, baseOf(selRec), "bringing it to front")} />
+          <Button size="sm" variant="danger" label="Delete" onClick={() => remove(selRec.rid)} />
         </div>
       )}
       {notice && (
-        <div className="conflict-bar" role="alert" data-testid="conflict-notice">
-          <span>{notice.text}</span>
-          {notice.actions.map((a) => (
-            <button key={a.label} className={a.label.startsWith("Apply") || a.label.startsWith("Delete") ? "primary" : "secondary"} onClick={a.run}>
-              {a.label}
-            </button>
+        <Alert
+          tone="attention"
+          className="collab-space-canvas__notice"
+          attrs={{ "data-testid": "conflict-notice" }}
+          actions={notice.actions.map((a) => (
+            <Button key={a.label} size="sm" variant={a.label.startsWith("Apply") || a.label.startsWith("Delete") ? "primary" : "secondary"} label={a.label} onClick={a.run} />
           ))}
-        </div>
+        >
+          {notice.text}
+        </Alert>
       )}
       {changedUnderEditor && (
-        <div className="conflict-bar soft" role="status" data-testid="edit-warning">
+        <Alert tone="info" className="collab-space-canvas__notice" attrs={{ "data-testid": "edit-warning" }}>
           {who(changedUnderEditor)} changed this while you are editing. Your text is kept; you will compare both versions when you save.
-        </div>
+        </Alert>
       )}
-      <div ref={viewportRef} className="viewport" data-testid="canvas" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.zoom}px ${24 * view.zoom}px` }}>
-        <div className="layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
+      <div ref={viewportRef} className="collab-space-viewport" data-testid="canvas" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.zoom}px ${24 * view.zoom}px` }}>
+        <div className="collab-space-layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
           {objects.map((o) => (
             <ObjectView
               key={o.rid}
@@ -478,19 +474,27 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
         {cursors.map((c) => {
           const p = participants.find((x) => x.connection === c.connection);
           return (
-            <div key={c.connection} className="remote-cursor" data-testid="remote-cursor" data-principal={c.principalId} style={{ transform: `translate(${view.x + c.x * view.zoom}px, ${view.y + c.y * view.zoom}px)`, color: p?.color ?? "#888" }}>
+            <div key={c.connection} className="collab-space-cursor" data-testid="remote-cursor" data-principal={c.principalId} style={{ transform: `translate(${view.x + c.x * view.zoom}px, ${view.y + c.y * view.zoom}px)`, color: p?.color ?? "var(--stack-color-text-muted)" }}>
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1 1 L1 13 L4.5 9.5 L7 15 L9 14 L6.5 8.5 L11.5 8.5 Z" fill="currentColor" stroke="white" strokeWidth="1" />
               </svg>
-              <span className="remote-cursor-label" style={{ background: p?.color ?? "#888" }}>
+              <span className="collab-space-cursor__label" style={{ background: participantPaint(p?.color) }}>
                 {c.displayName}
                 {c.principalType === "agent" ? " · agent" : ""}
               </span>
             </div>
           );
         })}
-        {state.data && objects.length === 0 && <div className="empty muted">{canWrite ? "Empty canvas. Add a note, card or link from the toolbar." : "Nothing on this canvas yet."}</div>}
-        {state.error && <div className="empty error-text">{state.error.message}</div>}
+        {state.data && objects.length === 0 && (
+          <div className="collab-space-canvas__placeholder">
+            <EmptyState title="Nothing on this canvas yet" body={canWrite ? "Add a note, card or link from the toolbar." : undefined} />
+          </div>
+        )}
+        {state.error && (
+          <div className="collab-space-canvas__placeholder">
+            <ErrorPanel title="This canvas could not be loaded" message={state.error.message} />
+          </div>
+        )}
       </div>
       {dialog && <AddDialog type={dialog} onClose={() => setDialog(null)} onAdd={(content) => (setDialog(null), add(dialog, content))} />}
       {conflict && (
@@ -525,116 +529,95 @@ function ConflictDialog({ c, onUseTheirs, onSave, onRecreate, onRetry }: { c: Co
   const textOf = (content: Record<string, any>) => fields.map((f) => content[f] ?? "").join("\n\n");
   const copy = () => void navigator.clipboard?.writeText(textOf(c.mine)).catch(() => {});
   const thing = c.type === "card" ? "card" : "note";
+  const pre = (f: string, value: unknown, diff: boolean) => (
+    <pre key={f} className={diff ? "collab-space-compare__diff" : undefined}>
+      {(value as string) || "—"}
+    </pre>
+  );
+  const title =
+    c.kind === "stale" && c.theirs ? `${who(c.by)} changed this ${thing} while you were editing` : c.kind === "deleted" ? `This ${thing} was deleted${c.by ? ` by ${who(c.by)}` : ""} while you were editing` : "Your change was not saved";
+  const actions =
+    c.kind === "stale" && c.theirs ? (
+      manual ? (
+        <>
+          <Button variant="primary" label="Save reconciled version" onClick={() => onSave({ ...c.theirs!.content, ...manual })} />
+          <Button variant="ghost" label="Back" onClick={() => setManual(null)} />
+        </>
+      ) : (
+        <>
+          <Button label="Use saved version" onClick={onUseTheirs} />
+          <Button variant="primary" label="Keep my version" onClick={() => onSave(keepMine)} />
+          {merged?.clean && <Button variant="primary" label="Use both combined" onClick={() => onSave(merged.content)} />}
+          <Button label="Reconcile manually" onClick={() => setManual(Object.fromEntries(fields.map((f) => [f, merged?.clean ? (merged.content as any)[f] : c.mine[f]])))} />
+        </>
+      )
+    ) : c.kind === "deleted" ? (
+      <>
+        <Button variant="primary" label={`Put it back as a new ${thing}`} onClick={onRecreate} />
+        <Button label="Copy text" onClick={copy} />
+        <Button variant="ghost" label="Discard my text" onClick={onUseTheirs} />
+      </>
+    ) : (
+      <>
+        <Button variant="primary" label="Try again" onClick={onRetry} />
+        <Button label="Copy text" onClick={copy} />
+        <Button variant="ghost" label="Discard" onClick={onUseTheirs} />
+      </>
+    );
+  // No onClose: Esc does not dismiss it. Nothing is discarded unless one of the actions says so.
   return (
-    <div className="dialog-backdrop">
-      <div className="card stack dialog conflict-dialog" role="dialog" aria-label="Resolve conflict" data-testid="conflict-dialog" data-kind={c.kind}>
-        {c.kind === "stale" && c.theirs && (
-          <>
-            <h2>{who(c.by)} changed this {thing} while you were editing</h2>
-            <p className="muted">Nothing was overwritten. Your version is kept here until you choose. Revision {c.theirs.revision} is the one saved now.</p>
-            {manual ? (
-              <div className="stack">
-                {fields.map((f) => (
-                  <label key={f} className="field">
-                    <span>{f}</span>
-                    <textarea aria-label={`Reconciled ${f}`} value={manual[f] ?? ""} onChange={(e) => setManual({ ...manual, [f]: e.target.value })} rows={f === "title" ? 1 : 6} />
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <div className="compare">
-                <section data-testid="conflict-mine">
-                  <h3>Your version</h3>
-                  {fields.map((f) => (
-                    <pre key={f} className={same(c.mine[f], c.theirs!.content[f]) ? "" : "diff"}>{c.mine[f] || "—"}</pre>
-                  ))}
+    <Dialog
+      id="conflict-dialog"
+      open
+      role="alertdialog"
+      title={title}
+      className="collab-space-conflict"
+      attrs={{ "data-testid": "conflict-dialog", "data-kind": c.kind }}
+      description={
+        c.kind === "stale" && c.theirs
+          ? `Nothing was overwritten. Your version is kept here until you choose. Revision ${c.theirs.revision} is the one saved now.`
+          : c.kind === "deleted"
+            ? "Your text was not saved anywhere yet. It is here:"
+            : c.message
+      }
+      actions={actions}
+    >
+      {c.kind === "stale" && c.theirs ? (
+        <>
+          {manual ? (
+            <div className="collab-space-stack">
+              {fields.map((f) => (
+                <TextField key={f} id={`reconciled-${f}`} label={`Reconciled ${f}`} multiline rows={f === "title" ? 1 : 6} value={manual[f] ?? ""} onChange={(v) => setManual({ ...manual, [f]: v })} />
+              ))}
+            </div>
+          ) : (
+            <div className="collab-space-compare">
+              <section data-testid="conflict-mine">
+                <h3>Your version</h3>
+                {fields.map((f) => pre(f, c.mine[f], !same(c.mine[f], c.theirs!.content[f])))}
+              </section>
+              <section data-testid="conflict-theirs">
+                <h3>
+                  Saved version <span className="collab-space-muted">by {who(c.by)}</span>
+                </h3>
+                {fields.map((f) => pre(f, c.theirs!.content[f], !same(c.mine[f], c.theirs!.content[f])))}
+              </section>
+              {merged?.clean && (
+                <section data-testid="conflict-merged">
+                  <h3>Both combined</h3>
+                  {fields.map((f) => pre(f, (merged.content as any)[f], false))}
                 </section>
-                <section data-testid="conflict-theirs">
-                  <h3>
-                    Saved version <span className="muted">by {who(c.by)}</span>
-                  </h3>
-                  {fields.map((f) => (
-                    <pre key={f} className={same(c.mine[f], c.theirs!.content[f]) ? "" : "diff"}>{c.theirs!.content[f] || "—"}</pre>
-                  ))}
-                </section>
-                {merged?.clean && (
-                  <section data-testid="conflict-merged">
-                    <h3>Both combined</h3>
-                    {fields.map((f) => (
-                      <pre key={f}>{(merged.content as any)[f] || "—"}</pre>
-                    ))}
-                  </section>
-                )}
-              </div>
-            )}
-            {!merged?.clean && !manual && <p className="hint">The two versions change the same lines, so they cannot be combined automatically.</p>}
-            <div className="row wrap">
-              {manual ? (
-                <>
-                  <button onClick={() => onSave({ ...c.theirs!.content, ...manual })}>Save reconciled version</button>
-                  <button className="ghost" onClick={() => setManual(null)}>
-                    Back
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button className="secondary" onClick={onUseTheirs}>
-                    Use saved version
-                  </button>
-                  <button onClick={() => onSave(keepMine)}>Keep my version</button>
-                  {merged?.clean && <button onClick={() => onSave(merged.content)}>Use both combined</button>}
-                  <button className="secondary" onClick={() => setManual(Object.fromEntries(fields.map((f) => [f, merged?.clean ? (merged.content as any)[f] : c.mine[f]])))}>Reconcile manually</button>
-                </>
               )}
             </div>
-          </>
-        )}
-        {c.kind === "deleted" && (
-          <>
-            <h2>This {thing} was deleted{c.by ? ` by ${who(c.by)}` : ""} while you were editing</h2>
-            <p className="muted">Your text was not saved anywhere yet. It is here:</p>
-            <div className="compare">
-              <section data-testid="conflict-mine">
-                {fields.map((f) => (
-                  <pre key={f}>{c.mine[f] || "—"}</pre>
-                ))}
-              </section>
-            </div>
-            <div className="row wrap">
-              <button onClick={onRecreate}>Put it back as a new {thing}</button>
-              <button className="secondary" onClick={copy}>
-                Copy text
-              </button>
-              <button className="ghost" onClick={onUseTheirs}>
-                Discard my text
-              </button>
-            </div>
-          </>
-        )}
-        {c.kind === "failed" && (
-          <>
-            <h2>Your change was not saved</h2>
-            <p className="error-text">{c.message}</p>
-            <div className="compare">
-              <section data-testid="conflict-mine">
-                {fields.map((f) => (
-                  <pre key={f}>{c.mine[f] || "—"}</pre>
-                ))}
-              </section>
-            </div>
-            <div className="row wrap">
-              <button onClick={onRetry}>Try again</button>
-              <button className="secondary" onClick={copy}>
-                Copy text
-              </button>
-              <button className="ghost" onClick={onUseTheirs}>
-                Discard
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          {!merged?.clean && !manual && <p className="collab-space-muted">The two versions change the same lines, so they cannot be combined automatically.</p>}
+        </>
+      ) : (
+        <div className="collab-space-compare">
+          <section data-testid="conflict-mine">{fields.map((f) => pre(f, c.mine[f], false))}</section>
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -676,10 +659,10 @@ function ObjectView({ o, selected, editing, conflicted, canWrite, remote, onChan
       data-type={o.type}
       data-revision={o.revision}
       data-testid="object"
-      style={{ left: o.x, top: o.y, width: o.w, height: o.h, zIndex: selected ? 1_000_000 : o.z, ...(first ? { outlineColor: first.color } : {}) }}
+      style={{ left: o.x, top: o.y, width: o.w, height: o.h, zIndex: selected ? 1_000_000 : o.z, ...(first ? { outlineColor: participantPaint(first.color) } : {}) }}
     >
       {first && (
-        <div className="remote-tag" data-testid="remote-indicator" style={{ background: first.color }}>
+        <div className="remote-tag" data-testid="remote-indicator" style={{ background: participantPaint(first.color) }}>
           {first.name} {first.activity === "editing" ? "is editing" : first.activity === "moving" ? "is moving" : "selected"}
           {remote.length > 1 ? ` +${remote.length - 1}` : ""}
         </div>
@@ -707,7 +690,7 @@ function ObjectView({ o, selected, editing, conflicted, canWrite, remote, onChan
         <div className="app">
           <div className="app-head">
             <span className="app-id">{c.appId}</span> <span className="muted">@{c.appVersion}</span>
-            <span className={`app-status ${c.status}`}>{c.status}</span>
+            <StatusIndicator label={String(c.status)} />
           </div>
           <div className="app-body muted">Application instance. Its runtime arrives in a later slice; this record is the real resource it will run from.</div>
           {Array.isArray(c.capabilities) && c.capabilities.length > 0 && <div className="app-caps">Capabilities: {c.capabilities.join(", ")}</div>}
@@ -758,25 +741,18 @@ function AddDialog({ type, onClose, onAdd }: { type: ObjectType; onClose: () => 
     app: ["Add an application instance", "Application id (e.g. feltkit.tasks)", "Version (e.g. 1.0.0)"],
   };
   const [title, first, second] = labels[type]!;
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = () => {
+    if (!a.trim()) return;
     if (type === "link") onAdd({ url: a.trim(), title: b.trim() });
     else if (type === "image") onAdd({ src: a.trim(), alt: b.trim() });
     else onAdd({ appId: a.trim(), appVersion: b.trim() || "0.0.0" });
   };
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
-      <form className="card stack dialog" onSubmit={submit} onClick={(e) => e.stopPropagation()} aria-label={title}>
-        <h2>{title}</h2>
-        <input autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={first} aria-label={first} required />
-        <input value={b} onChange={(e) => setB(e.target.value)} placeholder={second} aria-label={second} />
-        <div className="row">
-          <button type="submit">Add</button>
-          <button type="button" className="ghost" onClick={onClose}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
+    <Dialog id={`add-${type}`} open title={title} onClose={onClose}>
+      <Form label={title} submitLabel="Add" onSubmit={submit} actions={<Button variant="ghost" label="Cancel" onClick={onClose} />}>
+        <TextField id={`add-${type}-first`} label={first} value={a} onChange={setA} required />
+        <TextField id={`add-${type}-second`} label={second} value={b} onChange={setB} />
+      </Form>
+    </Dialog>
   );
 }
