@@ -13,8 +13,8 @@
     {
       "step": "created",
       "response": {
-        "workspace": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
-        "object": "ob_cYm6c7_MCcuGWIqne_H88Q"
+        "workspace": "ws_b98Xcg21EMmSvoS84uB2_g",
+        "object": "ob_bBd9Z_c4PYwnngGzExbVSA"
       }
     },
     {
@@ -22,10 +22,10 @@
       "response": {
         "ok": true,
         "value": {
-          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
-          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
-          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
-          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "id": "urn:collab-space:object:ob_bBd9Z_c4PYwnngGzExbVSA",
+          "rid": "ob_bBd9Z_c4PYwnngGzExbVSA",
+          "workspaceRid": "ws_b98Xcg21EMmSvoS84uB2_g",
+          "canvasRid": "cv_3TUBsJ6_aHj8uNOKgwzp9Q",
           "type": "note",
           "x": 10,
           "y": 20,
@@ -35,19 +35,19 @@
           "content": {
             "text": "survives restarts"
           },
-          "createdAt": 1796862134568,
+          "createdAt": 1796862553393,
           "createdBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
-          "updatedAt": 1796862134568,
+          "updatedAt": 1796862553393,
           "updatedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
           "version": 1,
           "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+          "path": "/w/container-proof/o/ob_bBd9Z_c4PYwnngGzExbVSA"
         }
       }
     },
@@ -56,10 +56,10 @@
       "response": {
         "ok": true,
         "value": {
-          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
-          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
-          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
-          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "id": "urn:collab-space:object:ob_bBd9Z_c4PYwnngGzExbVSA",
+          "rid": "ob_bBd9Z_c4PYwnngGzExbVSA",
+          "workspaceRid": "ws_b98Xcg21EMmSvoS84uB2_g",
+          "canvasRid": "cv_3TUBsJ6_aHj8uNOKgwzp9Q",
           "type": "note",
           "x": 10,
           "y": 20,
@@ -69,19 +69,19 @@
           "content": {
             "text": "survives restarts"
           },
-          "createdAt": 1796862134568,
+          "createdAt": 1796862553393,
           "createdBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
-          "updatedAt": 1796862134568,
+          "updatedAt": 1796862553393,
           "updatedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
           "version": 1,
           "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+          "path": "/w/container-proof/o/ob_bBd9Z_c4PYwnngGzExbVSA"
         }
       }
     },
@@ -90,10 +90,10 @@
       "response": {
         "ok": true,
         "value": {
-          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
-          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
-          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
-          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "id": "urn:collab-space:object:ob_bBd9Z_c4PYwnngGzExbVSA",
+          "rid": "ob_bBd9Z_c4PYwnngGzExbVSA",
+          "workspaceRid": "ws_b98Xcg21EMmSvoS84uB2_g",
+          "canvasRid": "cv_3TUBsJ6_aHj8uNOKgwzp9Q",
           "type": "note",
           "x": 10,
           "y": 20,
@@ -103,19 +103,19 @@
           "content": {
             "text": "survives restarts"
           },
-          "createdAt": 1796862134568,
+          "createdAt": 1796862553393,
           "createdBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
-          "updatedAt": 1796862134568,
+          "updatedAt": 1796862553393,
           "updatedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user"
           },
           "version": 1,
           "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+          "path": "/w/container-proof/o/ob_bBd9Z_c4PYwnngGzExbVSA"
         }
       }
     }
