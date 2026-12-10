@@ -7,10 +7,10 @@
  * workspace's own grant.
  */
 import { fail, s } from "@feltdb/feltkit";
-import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, atLeast, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
+import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, atLeast, initialRevisions, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
 import { type Out, capabilitiesOut, changeOut, exportOut, workspaceOut } from "./_contracts.js";
 import { app, canvases, changes, grants, objects, relationships, slugAliases, workspaces } from "./app.js";
-import { actorOf, clampLimit, findWorkspace, levelOn, newRid, record, requireWorkspace, strip, type WorkspaceDoc, insertDoc } from "./_access.js";
+import { actorOf, clampLimit, findWorkspace, levelOn, newRid, presentChange, record, requireWorkspace, strip, type WorkspaceDoc, insertDoc } from "./_access.js";
 
 /** The published shape of a workspace: identity, addresses (paths only; the edge adds the origin), and the caller's level. */
 export function present(w: Omit<WorkspaceDoc, "id" | "__version">, level: AccessLevel): Out<typeof workspaceOut> {
@@ -239,7 +239,7 @@ export const history = app.query({
       orderBy: [{ field: "seq", direction: "asc" }],
       limit,
     });
-    const items = page.records.map((r) => strip(r));
+    const items = page.records.map(presentChange);
     return { items, next: items.length === limit ? items[items.length - 1]!.seq : null };
   },
 });
@@ -299,10 +299,11 @@ export const importWorkspace = app.mutation({
       if (typeof alias === "string" && (await uniqueSlug(ctx, alias)) === alias) await ctx.db.insert(slugAliases, { slug: alias, workspaceRid: src.rid, createdAt: now });
     }
     for (const c of list(doc.canvases)) await ctx.db.insert(canvases, c);
-    for (const o of list(doc.objects)) await ctx.db.insert(objects, o);
+    // Exports made before revisions existed (Slice 1) start at revision 1.
+    for (const o of list(doc.objects)) await ctx.db.insert(objects, typeof o.revision === "number" ? o : { ...o, revision: 1, revs: initialRevisions(1) });
     for (const r of list(doc.relationships)) await ctx.db.insert(relationships, r);
     // History is carried over in its original order; new seq numbers continue after it.
-    for (const h of list(doc.history)) await ctx.db.insert(changes, { ...h, seq: await ctx.db.sequence(`changes:${src.rid}`) });
+    for (const h of list(doc.history)) await ctx.db.insert(changes, { ...h, subjectRid: h.resource?.rid, seq: await ctx.db.sequence(`changes:${src.rid}`) });
     await record(ctx, src.rid, "workspace.imported", { kind: "workspace", rid: src.rid }, undefined, { from: doc.exportedAt, originalOwner: ownerId });
     return present(w, "admin");
   },

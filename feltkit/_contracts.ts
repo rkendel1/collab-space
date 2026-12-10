@@ -8,7 +8,8 @@ import { s, type Schema } from "@feltdb/feltkit";
 export type Out<S> = S extends Schema<infer T> ? T : never;
 import { OBJECT_TYPES } from "../shared/model.js";
 
-export const actorOut = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]) });
+export const actorOut = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]), displayName: s.optional(s.string()) });
+export const revisionsOut = s.object({ geometry: s.number(), layer: s.number(), canvas: s.number(), content: s.number() });
 const level = s.enum(["none", "read", "write", "admin"]);
 
 export const workspaceOut = s.object({
@@ -60,8 +61,10 @@ export const objectOut = s.object({
   createdBy: actorOut,
   updatedAt: s.number(),
   updatedBy: actorOut,
-  /** FeltDB's record version, for update's expectedVersion. Absent on a just-created object. */
-  version: s.optional(s.number()),
+  /** The object's revision: pass it as baseRevision when you update or delete it (ADR 008). */
+  revision: s.number(),
+  /** Per field group (geometry, layer, canvas, content), the revision at which it last changed. */
+  revisions: revisionsOut,
   summary: s.string(),
   path: s.string(),
 });
@@ -77,6 +80,10 @@ export const changeOut = s.object({
   resource: s.object({ kind: s.string(), rid: s.string() }),
   actor: actorOut,
   at: s.number(),
+  fromRevision: s.optional(s.number()),
+  toRevision: s.optional(s.number()),
+  fields: s.optional(s.array(s.string())),
+  requestId: s.optional(s.string()),
   before: s.optional(s.unknown()),
   after: s.optional(s.unknown()),
 });

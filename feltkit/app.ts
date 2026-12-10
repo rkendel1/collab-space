@@ -7,7 +7,7 @@
  * the `rid` field, which survives export and import into any other deployment.
  */
 import { feltkit, s } from "@feltdb/feltkit";
-import { OBJECT_TYPES } from "../shared/model.js";
+import { OBJECT_TYPES, initialRevisions } from "../shared/model.js";
 
 export const app = feltkit({
   name: "collab-space",
@@ -43,7 +43,9 @@ export const app = feltkit({
   },
 });
 
-const actor = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]) });
+/** Who did something: the verified principal's id and type, and its display name when it has one. */
+const actor = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]), displayName: s.optional(s.string()) });
+const revs = s.object({ geometry: s.number(), layer: s.number(), canvas: s.number(), content: s.number() });
 
 export const workspaces = app.collection(
   "workspaces",
@@ -101,6 +103,10 @@ export const objects = app.collection(
     h: s.number(),
     z: s.number(),
     content: s.record(s.unknown()),
+    /** Starts at 1, +1 per committed change. Updates name the revision they are based on (ADR 008). */
+    revision: s.number(),
+    /** Per field group, the revision at which it last changed: decides which concurrent updates conflict. */
+    revs,
     createdAt: s.number(),
     createdBy: actor,
     updatedAt: s.number(),
@@ -168,10 +174,28 @@ export const changes = app.collection(
     seq: s.number(),
     op: s.string(),
     resource: s.object({ kind: s.string(), rid: s.string() }),
+    /** resource.rid, indexed: one resource's history (object history). */
+    subjectRid: s.optional(s.string()),
     actor,
     at: s.number(),
+    /** For objects: the revision this change started from and the one it produced. */
+    fromRevision: s.optional(s.number()),
+    toRevision: s.optional(s.number()),
+    /** The fields that changed. before/after hold only these (not a copy of the whole record). */
+    fields: s.optional(s.array(s.string())),
+    /** The request that made the change: the link to FeltKit's activity log and audit trail. */
+    requestId: s.optional(s.string()),
     before: s.optional(s.unknown()),
     after: s.optional(s.unknown()),
   },
-  { indexes: [{ fields: ["workspaceRid", "seq"] }] },
+  { indexes: [{ fields: ["workspaceRid", "seq"] }, { fields: ["subjectRid", "seq"] }] },
 );
+
+/**
+ * Slice 2: objects written before revisions existed start at revision 1; history records get subjectRid
+ * (their resource's rid) so one resource's history can be read by index. No other field is changed.
+ */
+app.migration("slice-2: object revisions and history subjects", async (m) => {
+  await m.update(objects, (o) => (typeof o.revision === "number" ? undefined : { ...o, revision: 1, revs: initialRevisions(1) }));
+  await m.update(changes, (c) => (typeof c.subjectRid === "string" ? undefined : { ...c, subjectRid: (c.resource as { rid: string }).rid }));
+});

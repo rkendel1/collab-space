@@ -224,3 +224,58 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
 export const EXPORT_FORMAT = "collab-space.workspace/1";
 export const DISCOVERY_PROTOCOL = "collab-space.discovery/1";
 export const API_VERSION = "v1";
+
+// ── Revisions and conflicts (Slice 2, ADR 008) ───────────────────────────────────────────────────────
+//
+// Every object has `revision`, which starts at 1 and goes up by one on each committed change. It also has
+// `revs`: for each field group, the revision at which that group last changed. An update names the
+// revision it is based on. It is stale only if a group it changes moved on after that base, so a move
+// and a text edit made from the same base both commit. Two moves, or two text edits, do not.
+
+export const FIELD_GROUPS = { geometry: ["x", "y", "w", "h"], layer: ["z"], canvas: ["canvasRid"], content: ["content"] } as const;
+export type FieldGroup = keyof typeof FIELD_GROUPS;
+export const GROUP_NAMES = Object.keys(FIELD_GROUPS) as FieldGroup[];
+export type Revisions = Record<FieldGroup, number>;
+
+export function initialRevisions(revision = 1): Revisions {
+  return { geometry: revision, layer: revision, canvas: revision, content: revision };
+}
+
+export function groupOf(field: string): FieldGroup | null {
+  for (const g of GROUP_NAMES) if ((FIELD_GROUPS[g] as readonly string[]).includes(field)) return g;
+  return null;
+}
+
+/** Equality for stored values (numbers, strings, plain JSON objects); key order does not matter. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => sameValue((a as any)[k], (b as any)[k]));
+}
+
+/**
+ * Decides an update: which fields really change (a value equal to the stored one is no change), and
+ * which of their groups changed after `base`. Pure, so the decision is tested apart from storage. The
+ * mutation runs it inside its transaction, where FeltDB fences the read (ADR 008).
+ */
+export function decideUpdate(
+  current: Record<string, unknown> & { revision: number; revs: Revisions },
+  requested: Record<string, unknown>,
+  base: number,
+): { kind: "invalid"; problem: string } | { kind: "noop" } | { kind: "stale"; groups: FieldGroup[] } | { kind: "apply"; fields: string[]; groups: FieldGroup[]; revision: number; revs: Revisions } {
+  if (!Number.isInteger(base) || base < 1) return { kind: "invalid", problem: "baseRevision is a positive integer: the revision you read." };
+  if (base > current.revision) return { kind: "invalid", problem: `baseRevision ${base} is ahead of the object (revision ${current.revision}).` };
+  const fields = Object.keys(requested).filter((f) => requested[f] !== undefined && !sameValue(requested[f], current[f]));
+  if (!fields.length) return { kind: "noop" };
+  const groups = [...new Set(fields.map((f) => groupOf(f)).filter((g): g is FieldGroup => g !== null))];
+  const stale = groups.filter((g) => (current.revs[g] ?? current.revision) > base);
+  if (stale.length) return { kind: "stale", groups: stale };
+  const revision = current.revision + 1;
+  const revs = { ...current.revs };
+  for (const g of groups) revs[g] = revision;
+  return { kind: "apply", fields, groups, revision, revs };
+}

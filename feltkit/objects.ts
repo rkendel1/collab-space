@@ -3,13 +3,30 @@
  * the object sits. Every write records the actor and the before/after in the workspace history.
  */
 import { fail, s } from "@feltdb/feltkit";
-import { DEFAULT_SIZE, OBJECT_TYPES, geometryProblem, normalizeContent, paths, summarize, urnFor, type ObjectType } from "../shared/model.js";
-import { type Out, objectOut } from "./_contracts.js";
-import { app, canvases, objects } from "./app.js";
-import { actorOf, clampLimit, newRid, record, requireWorkspace, strip, insertDoc } from "./_access.js";
+import { DEFAULT_SIZE, OBJECT_TYPES, atLeast, decideUpdate, geometryProblem, initialRevisions, normalizeContent, paths, summarize, urnFor, type ObjectType } from "../shared/model.js";
+import { type Out, changeOut, objectOut } from "./_contracts.js";
+import { app, canvases, changes, objects, workspaces } from "./app.js";
+import { actorOf, clampLimit, levelOn, newRid, pick, presentChange, record, requireWorkspace, strip, insertDoc } from "./_access.js";
 
 export function presentObject(o: any, workspaceRef: string): Out<typeof objectOut> {
-  return { id: urnFor("object", o.rid), ...(strip(o) as any), ...(typeof o.__version === "number" ? { version: o.__version } : {}), summary: summarize(o.type as ObjectType, o.content), path: paths.object(workspaceRef, o.rid) };
+  const { revs, ...rest } = strip(o) as any;
+  return { id: urnFor("object", o.rid), ...rest, revision: o.revision, revisions: revs, summary: summarize(o.type as ObjectType, o.content), path: paths.object(workspaceRef, o.rid) };
+}
+
+/**
+ * NOT_FOUND for an object that is not there. When its history shows it was deleted and the caller may read
+ * the workspace, the error says so (when, by whom, at which revision), so a client can tell "deleted while
+ * you were editing" from "never existed". Otherwise it says nothing more.
+ */
+async function missing(ctx: any, rid: string): Promise<never> {
+  const [gone] = await ctx.db.find(changes, { subjectRid: rid, op: "object.deleted" }, { limit: 1 });
+  if (gone) {
+    const [w] = await ctx.db.find(workspaces, { rid: gone.workspaceRid }, { limit: 1 });
+    if (w && atLeast(await levelOn(ctx, w), "read")) {
+      fail("NOT_FOUND", `Object ${rid} was deleted.`, { reason: "deleted", rid, deletedAt: gone.at, deletedBy: gone.actor, lastRevision: gone.fromRevision ?? null });
+    }
+  }
+  fail("NOT_FOUND", `No object ${rid}.`, { reason: "not_found", rid });
 }
 
 /** Paginated, for agents and the REST API. Ordered by rid (stable across pages). */
@@ -45,10 +62,10 @@ export const get = app.query({
   access: "public",
   args: { rid: s.string() },
   returns: objectOut,
-  capability: { name: "object.get", description: "One object by its rid." },
+  capability: { name: "object.get", description: "One object by its rid, with its current revision." },
   handler: async (ctx, { rid }) => {
     const [o] = await ctx.db.find(objects, { rid }, { limit: 1 });
-    if (!o) fail("NOT_FOUND", `No object ${rid}.`);
+    if (!o) return missing(ctx, rid);
     const { workspace: w } = await requireWorkspace(ctx, o.workspaceRid, "read");
     return presentObject(o, w.slug ?? w.rid);
   },
@@ -83,8 +100,8 @@ export const create = app.mutation({
     const now = Date.now();
     const by = actorOf(ctx);
     const rid = await newRid(ctx, "object");
-    const o = await insertDoc(ctx, objects, { rid, workspaceRid: w.rid, canvasRid: c.rid, type: args.type, ...geo, z: (top.records[0]?.z ?? 0) + 1, content: normalized.content, createdAt: now, createdBy: by, updatedAt: now, updatedBy: by });
-    await record(ctx, w.rid, "object.created", { kind: "object", rid }, undefined, o);
+    const o = await insertDoc(ctx, objects, { rid, workspaceRid: w.rid, canvasRid: c.rid, type: args.type, ...geo, z: (top.records[0]?.z ?? 0) + 1, content: normalized.content, revision: 1, revs: initialRevisions(1), createdAt: now, createdBy: by, updatedAt: now, updatedBy: by });
+    await record(ctx, w.rid, "object.created", { kind: "object", rid }, undefined, o, { toRevision: 1 });
     return presentObject(o, w.slug ?? w.rid);
   },
 });
@@ -100,54 +117,112 @@ export const update = app.mutation({
     z: s.optional(s.number()),
     canvas: s.optional(s.string()),
     content: s.optional(s.record(s.unknown())),
-    /** Optimistic concurrency: the __version the caller last saw. A mismatch is CONFLICT. */
-    expectedVersion: s.optional(s.number()),
+    /** The revision you read. Required: an update never applies to a state its caller has not seen (ADR 008). */
+    baseRevision: s.number(),
   },
   returns: objectOut,
-  capability: { name: "object.update", description: "Move, resize, re-layer, move to another canvas of the same workspace, or replace the content of an object." },
-  retry: { sequenceConflicts: 3 },
+  capability: {
+    name: "object.update",
+    description:
+      "Move, resize, re-layer, move to another canvas, or replace the content of an object, based on the revision you read (baseRevision). If a field you change was changed by someone else after that revision, nothing is written and the error is CONFLICT with details.reason \"stale_revision\" and details.current (the object now).",
+  },
+  retry: { sequenceConflicts: 10 },
   handler: async (ctx, args) => {
     const [o] = await ctx.db.find(objects, { rid: args.rid }, { limit: 1 });
-    if (!o) fail("NOT_FOUND", `No object ${args.rid}.`);
+    if (!o) return missing(ctx, args.rid);
     const { workspace: w } = await requireWorkspace(ctx, o.workspaceRid, "write");
-    if (args.expectedVersion !== undefined && args.expectedVersion !== o.__version) fail("CONFLICT", "The object changed since you read it.", { current: o.__version });
-    const patch: Record<string, unknown> = {};
-    for (const k of ["x", "y", "w", "h"] as const) if (args[k] !== undefined) patch[k] = args[k];
-    const problem = geometryProblem(patch);
+    const ref = w.slug ?? w.rid;
+    // Validate first: a bad request is INVALID_ARGUMENT whatever the revision.
+    const requested: Record<string, unknown> = {};
+    for (const k of ["x", "y", "w", "h"] as const) if (args[k] !== undefined) requested[k] = args[k];
+    const problem = geometryProblem(requested);
     if (problem) fail("INVALID_ARGUMENT", problem);
     if (args.z !== undefined) {
       if (!Number.isFinite(args.z)) fail("INVALID_ARGUMENT", "z is a finite number.");
-      patch.z = args.z;
+      requested.z = args.z;
     }
-    if (args.canvas !== undefined && args.canvas !== o.canvasRid) {
+    if (args.canvas !== undefined) {
       const [c] = await ctx.db.find(canvases, { rid: args.canvas }, { limit: 1 });
-      if (!c || c.workspaceRid !== w.rid) fail("NOT_FOUND", `No canvas ${args.canvas} in this workspace.`);
-      patch.canvasRid = c.rid;
+      if (!c || c.workspaceRid !== w.rid) fail("INVALID_ARGUMENT", `No canvas ${args.canvas} in this workspace.`);
+      requested.canvasRid = c.rid;
     }
     if (args.content !== undefined) {
       const normalized = normalizeContent(o.type as ObjectType, args.content);
       if ("problem" in normalized) fail("INVALID_ARGUMENT", normalized.problem);
-      patch.content = normalized.content;
+      requested.content = normalized.content;
     }
-    if (!Object.keys(patch).length) return presentObject(o, w.slug ?? w.rid);
-    const next = await ctx.db.patch(objects, o.id, { ...patch, updatedAt: Date.now(), updatedBy: actorOf(ctx) });
-    await record(ctx, w.rid, "object.updated", { kind: "object", rid: o.rid }, o, next);
-    return presentObject(next, w.slug ?? w.rid);
+    // The decision reads `o`; FeltDB fences that read at commit (ifVersion), so a change committed by
+    // anyone between this read and the commit makes this call fail with CONFLICT and write nothing.
+    const decision = decideUpdate(o as any, requested, args.baseRevision);
+    if (decision.kind === "invalid") fail("INVALID_ARGUMENT", decision.problem);
+    if (decision.kind === "noop") return presentObject(o, ref);
+    if (decision.kind === "stale") {
+      fail("CONFLICT", `This object changed after revision ${args.baseRevision} (${decision.groups.join(", ")}): it is at revision ${o.revision}. Nothing was written.`, {
+        reason: "stale_revision",
+        rid: o.rid,
+        baseRevision: args.baseRevision,
+        revision: o.revision,
+        conflictingFields: decision.groups,
+        lastChangedBy: o.updatedBy,
+        current: presentObject(o, ref),
+      });
+    }
+    const changed = decision.fields;
+    const next = await ctx.db.patch(objects, o.id, { ...pick(requested, changed), revision: decision.revision, revs: decision.revs, updatedAt: Date.now(), updatedBy: actorOf(ctx) });
+    await record(ctx, w.rid, "object.updated", { kind: "object", rid: o.rid }, pick(o, changed), pick(next, changed), { fromRevision: o.revision, toRevision: decision.revision, fields: changed });
+    return presentObject(next, ref);
   },
 });
 
 export const remove = app.mutation({
   access: "workspaces.write",
-  args: { rid: s.string() },
-  returns: s.object({ deleted: s.string() }),
-  capability: { name: "object.delete", description: "Delete an object. Its last state stays in the workspace history." },
-  retry: { sequenceConflicts: 3 },
-  handler: async (ctx, { rid }) => {
+  args: {
+    rid: s.string(),
+    /** The revision you read. A delete based on an older revision is a CONFLICT (stale_revision). */
+    baseRevision: s.number(),
+  },
+  returns: s.object({ deleted: s.string(), revision: s.number() }),
+  capability: { name: "object.delete", description: "Delete an object you have seen at its current revision (baseRevision). Its last state stays in the workspace history." },
+  retry: { sequenceConflicts: 10 },
+  handler: async (ctx, { rid, baseRevision }) => {
     const [o] = await ctx.db.find(objects, { rid }, { limit: 1 });
-    if (!o) fail("NOT_FOUND", `No object ${rid}.`);
+    if (!o) return missing(ctx, rid);
     const { workspace: w } = await requireWorkspace(ctx, o.workspaceRid, "write");
+    if (!Number.isInteger(baseRevision) || baseRevision < 1 || baseRevision > o.revision) fail("INVALID_ARGUMENT", `baseRevision must be a revision of this object (1–${o.revision}).`);
+    if (baseRevision < o.revision) {
+      fail("CONFLICT", `This object changed after revision ${baseRevision}: it is at revision ${o.revision}. Nothing was deleted.`, {
+        reason: "stale_revision",
+        rid,
+        baseRevision,
+        revision: o.revision,
+        conflictingFields: [],
+        lastChangedBy: o.updatedBy,
+        current: presentObject(o, w.slug ?? w.rid),
+      });
+    }
     await ctx.db.delete(objects, o.id);
-    await record(ctx, w.rid, "object.deleted", { kind: "object", rid }, o, undefined);
-    return { deleted: rid };
+    await record(ctx, w.rid, "object.deleted", { kind: "object", rid }, o, undefined, { fromRevision: o.revision });
+    return { deleted: rid, revision: o.revision };
+  },
+});
+
+/** One object's history, oldest first: every committed change with its actor and revisions. Survives deletion. */
+export const history = app.query({
+  access: "public",
+  args: { rid: s.string(), after: s.optional(s.number()), limit: s.optional(s.number()) },
+  returns: s.object({ items: s.array(changeOut), next: s.nullable(s.number()) }),
+  capability: { name: "object.history", description: "Every committed change to one object (also after it was deleted): who (person or agent), when, which revision to which, and which fields." },
+  handler: async (ctx, args) => {
+    const [first] = await ctx.db.find(changes, { subjectRid: args.rid }, { limit: 1 });
+    if (!first) fail("NOT_FOUND", `No object ${args.rid}.`);
+    await requireWorkspace(ctx, first.workspaceRid, "read");
+    const limit = clampLimit(args.limit, 100, 500);
+    const page = await ctx.db.query(changes, {
+      where: [{ field: "subjectRid", eq: args.rid }, ...(args.after !== undefined ? [{ field: "seq", gt: args.after }] : [])],
+      orderBy: [{ field: "seq", direction: "asc" }],
+      limit,
+    });
+    const items = page.records.map(presentChange);
+    return { items, next: items.length === limit ? items[items.length - 1]!.seq : null };
   },
 });

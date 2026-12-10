@@ -42,3 +42,29 @@ test("slugs", () => {
   assert.equal(slugProblem("ws_abc"), "A slug is 3–48 lowercase letters, digits and hyphens, starting and ending with a letter or digit.");
   assert.equal(slugProblem("good-slug"), null);
 });
+
+test("update decisions: changed fields, field groups, stale groups, no-ops, invalid bases", async () => {
+  const { decideUpdate, initialRevisions } = await import("../shared/model.js");
+  const o = { x: 0, y: 0, w: 10, h: 10, z: 1, canvasRid: "cv_a", content: { text: "a" }, revision: 3, revs: { ...initialRevisions(1), geometry: 3 } };
+  assert.deepEqual(decideUpdate(o, { content: { text: "b" } }, 2), { kind: "apply", fields: ["content"], groups: ["content"], revision: 4, revs: { geometry: 3, layer: 1, canvas: 1, content: 4 } });
+  assert.deepEqual(decideUpdate(o, { x: 5 }, 2), { kind: "stale", groups: ["geometry"] });
+  assert.deepEqual(decideUpdate(o, { x: 0, content: { text: "a" } }, 1), { kind: "noop" }, "equal values are not changes");
+  assert.equal(decideUpdate(o, { x: 5 }, 4).kind, "invalid");
+  assert.equal(decideUpdate(o, { x: 5 }, 0).kind, "invalid");
+  assert.equal(decideUpdate(o, { x: 5 }, 3).kind, "apply");
+});
+
+test("three-way text merge: one-sided and disjoint edits merge; overlapping edits never do", async () => {
+  const { merge3, mergeContent } = await import("../shared/merge.js");
+  const base = "a\nb\nc\nd";
+  assert.deepEqual(merge3(base, "A\nb\nc\nd", "a\nb\nc\nD"), { clean: true, text: "A\nb\nc\nD" });
+  assert.deepEqual(merge3(base, base, "a\nX\nc\nd"), { clean: true, text: "a\nX\nc\nd" });
+  assert.deepEqual(merge3(base, "a\nb\nNEW\nc\nd", "a\nb\nc\nd\ne"), { clean: true, text: "a\nb\nNEW\nc\nd\ne" });
+  assert.deepEqual(merge3(base, "a\nX\nc\nd", "a\nX\nc\nd"), { clean: true, text: "a\nX\nc\nd" }, "the same edit on both sides");
+  assert.equal(merge3(base, "a\nX\nc\nd", "a\nY\nc\nd").clean, false);
+  assert.equal(merge3("one line", "one line!", "One line").clean, false, "same line changed on both sides");
+  // Content: per field; only note/card text fields are merged; other structured content is not.
+  assert.deepEqual(mergeContent("note", { text: "t", color: "yellow" }, { text: "t", color: "blue" }, { text: "T", color: "yellow" }), { clean: true, content: { text: "T", color: "blue" } });
+  assert.deepEqual(mergeContent("note", { text: "t", color: "yellow" }, { text: "t", color: "blue" }, { text: "t", color: "pink" }), { clean: false, fields: ["color"] });
+  assert.deepEqual(mergeContent("link", { url: "https://a" }, { url: "https://b" }, { url: "https://a", title: "x" }), { clean: false, fields: ["content"] });
+});
