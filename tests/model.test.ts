@@ -1,7 +1,7 @@
 /** Pure domain rules (shared/model.ts): the same code the server enforces with and the UI hints with. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { effectiveLevel, normalizeContent, parseWorkspacePath, slugify, slugProblem } from "../shared/model.js";
+import { commitmentTransition, decisionTransition, dueDateProblem, effectiveLevel, normalizeContent, parseWorkspacePath, revisionProblem, sessionTransition, slugify, slugProblem } from "../shared/model.js";
 
 test("effective level: owner, grants (active, expired, revoked), public visibility, anonymous", () => {
   const priv = { ownerId: "ada", visibility: "private" as const };
@@ -23,6 +23,9 @@ test("workspace paths parse into ref, canvas, object and JSON suffix", () => {
   assert.deepEqual(parseWorkspacePath("/w/launch.json"), { ref: "launch", json: true });
   assert.deepEqual(parseWorkspacePath("/w/ws_abc/c/cv_1"), { ref: "ws_abc", canvas: "cv_1", json: false });
   assert.deepEqual(parseWorkspacePath("/w/ws_abc/o/ob_9.json"), { ref: "ws_abc", object: "ob_9", json: true });
+  assert.deepEqual(parseWorkspacePath("/w/ws_abc/d/dc_1"), { ref: "ws_abc", decision: "dc_1", json: false });
+  assert.deepEqual(parseWorkspacePath("/w/ws_abc/m/cm_1"), { ref: "ws_abc", commitment: "cm_1", json: false });
+  assert.deepEqual(parseWorkspacePath("/w/ws_abc/s/se_1.json"), { ref: "ws_abc", session: "se_1", json: true });
   assert.equal(parseWorkspacePath("/w/"), null);
   assert.equal(parseWorkspacePath("/w/a/x/b"), null);
 });
@@ -67,4 +70,27 @@ test("three-way text merge: one-sided and disjoint edits merge; overlapping edit
   assert.deepEqual(mergeContent("note", { text: "t", color: "yellow" }, { text: "t", color: "blue" }, { text: "T", color: "yellow" }), { clean: true, content: { text: "T", color: "blue" } });
   assert.deepEqual(mergeContent("note", { text: "t", color: "yellow" }, { text: "t", color: "blue" }, { text: "t", color: "pink" }), { clean: false, fields: ["color"] });
   assert.deepEqual(mergeContent("link", { url: "https://a" }, { url: "https://b" }, { url: "https://a", title: "x" }), { clean: false, fields: ["content"] });
+});
+
+test("continuity lifecycles: sessions, decisions and commitments move only along their allowed transitions", () => {
+  assert.equal(sessionTransition("planned", "active"), null);
+  assert.equal(sessionTransition("active", "completed"), null);
+  for (const [a, b] of [["planned", "completed"], ["completed", "active"], ["active", "planned"], ["completed", "planned"]] as const) assert.ok(sessionTransition(a, b), `${a} → ${b}`);
+  assert.equal(decisionTransition("proposed", "accepted"), null);
+  assert.equal(decisionTransition("proposed", "rejected"), null);
+  assert.equal(decisionTransition("accepted", "superseded"), null);
+  for (const [a, b] of [["proposed", "superseded"], ["rejected", "accepted"], ["superseded", "accepted"], ["accepted", "rejected"]] as const) assert.ok(decisionTransition(a, b), `${a} → ${b}`);
+  assert.equal(commitmentTransition("open", "blocked"), null);
+  assert.equal(commitmentTransition("blocked", "completed"), null);
+  assert.equal(commitmentTransition("completed", "open"), null);
+  assert.ok(commitmentTransition("completed", "in_progress"));
+  assert.ok(commitmentTransition("cancelled", "completed"));
+  assert.ok(commitmentTransition("open", "open"));
+  assert.equal(dueDateProblem("2027-02-28"), null);
+  assert.ok(dueDateProblem("2027-02-29"));
+  assert.ok(dueDateProblem("next friday"));
+  assert.equal(revisionProblem(3, 3), null);
+  assert.deepEqual(revisionProblem(3, 2), { kind: "stale" });
+  assert.equal(revisionProblem(3, 4)!.kind, "invalid");
+  assert.equal(revisionProblem(3, 0)!.kind, "invalid");
 });

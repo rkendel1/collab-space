@@ -6,7 +6,7 @@ import { s, type Schema } from "@feltdb/feltkit";
 
 /** The TypeScript type a contract describes. */
 export type Out<S> = S extends Schema<infer T> ? T : never;
-import { OBJECT_TYPES } from "../shared/model.js";
+import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES } from "../shared/model.js";
 
 export const actorOut = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]), displayName: s.optional(s.string()) });
 export const revisionsOut = s.object({ geometry: s.number(), layer: s.number(), canvas: s.number(), content: s.number() });
@@ -137,6 +137,98 @@ export const exportOut = s.object({
   canvases: s.array(record),
   objects: s.array(record),
   relationships: s.array(record),
+  sessions: s.array(record),
+  decisions: s.array(record),
+  commitments: s.array(record),
   history: s.array(record),
   notIncluded: s.array(s.string()),
 });
+
+/* ------------------------------------------------------------------ continuity (Slice 3) */
+
+export const principalRefOut = s.object({ id: s.string(), type: s.string(), displayName: s.optional(s.string()) });
+
+/** An evidence reference as published. state/currentRevision/deleted* are given when one record is read. */
+export const refOut = s.object({
+  kind: s.enum(REF_KINDS),
+  rid: s.string(),
+  revision: s.optional(s.number()),
+  seq: s.optional(s.number()),
+  relation: s.enum(REF_RELATIONS),
+  note: s.optional(s.string()),
+  addedBy: actorOut,
+  addedAt: s.number(),
+  id: s.string(),
+  path: s.nullable(s.string()),
+  state: s.optional(s.enum(["current", "changed", "deleted", "missing"])),
+  currentRevision: s.optional(s.number()),
+  deletedAt: s.optional(s.number()),
+  deletedBy: s.optional(actorOut),
+});
+
+/** A reference given by a caller: what it points at and how it relates. Attribution and revision are set by the server. */
+export const refIn = s.object({
+  kind: s.enum(REF_KINDS),
+  rid: s.string({ minLength: 1, maxLength: 64 }),
+  seq: s.optional(s.number()),
+  relation: s.optional(s.enum(REF_RELATIONS)),
+  note: s.optional(s.string({ maxLength: 500 })),
+});
+
+const continuityBase = {
+  id: s.string(),
+  rid: s.string(),
+  workspaceRid: s.string(),
+  revision: s.number(),
+  createdAt: s.number(),
+  createdBy: actorOut,
+  updatedAt: s.number(),
+  updatedBy: actorOut,
+  refs: s.array(refOut),
+  path: s.string(),
+};
+
+export const sessionOut = s.object({
+  ...continuityBase,
+  title: s.string(),
+  description: s.string(),
+  status: s.enum(SESSION_STATUSES),
+  scheduledStart: s.optional(s.number()),
+  scheduledEnd: s.optional(s.number()),
+  startedAt: s.optional(s.number()),
+  startedBy: s.optional(actorOut),
+  endedAt: s.optional(s.number()),
+  endedBy: s.optional(actorOut),
+  canvasRids: s.array(s.string()),
+  participants: s.array(principalRefOut),
+});
+
+export const decisionOut = s.object({
+  ...continuityBase,
+  sessionRid: s.optional(s.string()),
+  title: s.string(),
+  statement: s.string(),
+  status: s.enum(DECISION_STATUSES),
+  owner: s.optional(principalRefOut),
+  decidedAt: s.optional(s.number()),
+  decidedBy: s.optional(actorOut),
+  decisionNote: s.optional(s.string()),
+  supersedes: s.optional(s.string()),
+  supersededBy: s.optional(s.string()),
+  supersededAt: s.optional(s.number()),
+});
+
+export const commitmentOut = s.object({
+  ...continuityBase,
+  sessionRid: s.optional(s.string()),
+  title: s.string(),
+  description: s.string(),
+  status: s.enum(COMMITMENT_STATUSES),
+  assignee: s.optional(principalRefOut),
+  dueDate: s.optional(s.string()),
+  statusChangedAt: s.number(),
+  statusChangedBy: actorOut,
+  statusNote: s.optional(s.string()),
+});
+
+export const pageOf = <S extends Schema<any>>(item: S) => s.object({ items: s.array(item), cursor: s.nullable(s.string()) });
