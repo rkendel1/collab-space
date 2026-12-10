@@ -3,7 +3,7 @@
     "label": "owner creates an invitation",
     "request": {
       "method": "POST",
-      "path": "/v1/workspaces/ws_xk70WiAM4LIHQ0woE3nngA/invitations",
+      "path": "/v1/workspaces/ws_vpnhh3lkur27LOEBjhyvrw/invitations",
       "body": {
         "role": "editor",
         "ttlMs": 3600000
@@ -14,21 +14,21 @@
       "ok": true,
       "value": {
         "invitation": {
-          "rid": "iv_g0VnvgCXDl2JvncfXt5CfQ",
-          "workspaceRid": "ws_xk70WiAM4LIHQ0woE3nngA",
+          "rid": "iv_-0bF7U5kUXh3x5IsXKtcTw",
+          "workspaceRid": "ws_vpnhh3lkur27LOEBjhyvrw",
           "role": "editor",
           "status": "pending",
-          "createdAt": 1796872041185,
+          "createdAt": 1796878160123,
           "createdBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Owner"
           },
-          "expiresAt": 1796875641185,
+          "expiresAt": 1796881760123,
           "state": "pending"
         },
-        "token": "F5YGV54FkN5FD_rJHC08PyWwor2VeSKbIhlSmxH2t_I",
-        "path": "/invite#F5YGV54FkN5FD_rJHC08PyWwor2VeSKbIhlSmxH2t_I"
+        "token": "VGu_GOz6JaCg1Gd9Q0jujniAD4rgUhTmGHTd0gZT3bE",
+        "path": "/invite#VGu_GOz6JaCg1Gd9Q0jujniAD4rgUhTmGHTd0gZT3bE"
       }
     }
   },
@@ -46,10 +46,10 @@
       "ok": true,
       "value": {
         "status": "accepted",
-        "workspace": "ws_xk70WiAM4LIHQ0woE3nngA",
+        "workspace": "ws_vpnhh3lkur27LOEBjhyvrw",
         "path": "/w/invited",
         "role": "editor",
-        "grantId": "mxgz7wg1dfe0e4fb2361"
+        "grantId": "mxh2v1uu9d6d32b79e87"
       }
     }
   },
@@ -72,7 +72,7 @@
           "reason": "already_used"
         }
       },
-      "requestId": "req_de6d9f6a-1008-4974-8294-9a59a857243a"
+      "requestId": "req_665654e6-c06d-41cd-8fb4-17579730eccd"
     }
   },
   {

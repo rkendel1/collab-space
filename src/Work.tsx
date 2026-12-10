@@ -10,6 +10,7 @@ import { ActivityTimeline, Button, Checkbox, ErrorPanel, FieldGroup, Form, Loadi
 import { api } from "../feltkit/_generated/api";
 import { COMMITMENT_STATUSES, paths } from "../shared/model";
 import { describeError, errorCode, navigate } from "./util";
+import { Consumers, OriginPanel, PromoteDialog } from "./Promotion";
 
 export type WorkTab = "overview" | "sessions" | "decisions" | "commitments" | "mine";
 export type Detail = { kind: "session" | "decision" | "commitment"; rid: string } | null;
@@ -69,7 +70,7 @@ export function WorkPanel(p: Props) {
         <h2>Work</h2>
         <Button variant="ghost" size="sm" label="Close" attrs={{ "aria-label": "Close work panel" }} onClick={p.onClose} />
       </div>
-      <Tabs label="Work views" idPrefix="work" panelId="work-view" active={active} tabs={tabs} onSelect={(t) => (p.detail ? (navigate(paths.workspace(ref)), p.onTab(t as WorkTab)) : p.onTab(t as WorkTab))} />
+      <Tabs label="Work views" idPrefix="work" panelId="work-view" active={active} tabs={tabs} onSelect={(t) => (p.onTab(t as WorkTab), p.detail ? navigate(paths.workspace(ref)) : undefined)} />
       <TabPanel id="work-view" idPrefix="work" active={active} className="collab-space-work__body">
         {p.detail ? (
           <DetailView {...p} detail={p.detail} wref={ref} open={open} />
@@ -285,13 +286,16 @@ function DecisionForm({ workspace, session: fixed, onDone, onError }: { workspac
 function Decisions({ workspace, canWrite, open, onError }: Inner) {
   const [status, setStatus] = useState<"" | "proposed" | "accepted" | "rejected" | "superseded">("");
   const list = useQueryState(api.decisions.list, { ref: workspace.rid, limit: 100, ...(status ? { status } : {}) });
+  const [promoting, setPromoting] = useState(false);
   return (
     <div className="collab-space-stack">
       {canWrite && <DecisionForm workspace={workspace} onDone={(rid) => open("decision", rid)} onError={onError} />}
+      {canWrite && <Button label="Promote from Meetings…" attrs={{ "data-testid": "promote-open" }} onClick={() => setPromoting(true)} />}
+      {promoting && <PromoteDialog workspaceRid={workspace.rid} onClose={() => setPromoting(false)} onDone={(rid) => (setPromoting(false), open("decision", rid))} />}
       <Select id="decision-filter" label="Filter decisions" value={status} onChange={(v) => setStatus(v as typeof status)} options={[{ value: "", label: "All decisions" }, "proposed", "accepted", "rejected", "superseded"]} />
       <Section title="Decisions" testid="decisions-list" empty="No decisions.">
         {(list.data?.items ?? []).map((x) => (
-          <Row key={x.rid} rid={x.rid} onClick={() => open("decision", x.rid)} title={x.title} meta={`by ${who(x.decidedBy ?? x.createdBy)}`} status={x.status} />
+          <Row key={x.rid} rid={x.rid} onClick={() => open("decision", x.rid)} title={x.title} meta={`${x.origin ? `from ${x.origin.reference.application.id} · ` : ""}by ${who(x.decidedBy ?? x.createdBy)}`} status={x.status} />
         ))}
       </Section>
     </div>
@@ -598,8 +602,10 @@ function DecisionDetail({ rid, workspace, canWrite, wref, open, onError, onInfo 
         </div>
       )}
       {follow && <CommitmentForm id="commitment-decision" workspace={workspace} canWrite={canWrite} decision={{ rid: d.rid, title: d.title }} session={d.sessionRid ?? undefined} onDone={() => setFollow(false)} onError={onError} />}
+      {d.origin && <OriginPanel rid={d.rid} origin={d.origin as any} onError={(e) => explain(e, onError, onInfo)} />}
       <h4>Evidence</h4>
       <Refs refs={d.refs} open={open} />
+      <Consumers rid={d.rid} />
       <History rid={rid} />
     </div>
   );
@@ -675,20 +681,41 @@ function CommitmentDetail({ rid, workspace, canWrite, wref, open, onError, onInf
 }
 
 /** Keeps the panel's open state and tab per workspace across reloads (this browser tab only). */
+/**
+ * Whether the Work panel is open, and on which tab, per workspace and browser tab. Keyed by the workspace's rid, not
+ * the address it was reached by: a link by rid and the panel's own links by slug are the same workspace. Until the
+ * workspace is known (rid ""), nothing is read or stored.
+ */
 export function useWorkPanelState(workspaceRid: string, detail: Detail) {
-  const key = `work:${workspaceRid}`;
-  const [state, setState] = useState<{ open: boolean; tab: WorkTab }>(() => {
+  const key = workspaceRid ? `work:${workspaceRid}` : null;
+  const stored = (k: string | null) => {
     try {
-      return JSON.parse(sessionStorage.getItem(key) ?? "") as { open: boolean; tab: WorkTab };
+      return k ? (JSON.parse(sessionStorage.getItem(k) ?? "") as { open: boolean; tab: WorkTab }) : null;
     } catch {
-      return { open: false, tab: "overview" };
+      return null;
     }
-  });
+  };
+  const [state, setState] = useState<{ open: boolean; tab: WorkTab }>(() => stored(key) ?? { open: false, tab: "overview" });
+  const [loaded, setLoaded] = useState<string | null>(key);
+  useEffect(() => {
+    if (!key || loaded === key) return;
+    const s = stored(key);
+    if (s) setState(detail ? { ...s, open: true } : s);
+    setLoaded(key);
+  }, [key]);
   useEffect(() => {
     if (detail && !state.open) setState((s) => ({ ...s, open: true }));
   }, [detail?.rid]);
   useEffect(() => {
-    if (workspaceRid) sessionStorage.setItem(key, JSON.stringify(state));
-  }, [key, state]);
-  return [state, setState] as const;
+    if (key && loaded === key) sessionStorage.setItem(key, JSON.stringify(state));
+  }, [key, loaded, state]);
+  // Stored at once, not after the next commit: choosing a tab from a record's address navigates, and a change of
+  // address (a rid link to the slug the panel uses) mounts the workspace view afresh, which reads what is stored.
+  type S = { open: boolean; tab: WorkTab };
+  const set = (next: S | ((s: S) => S)) => {
+    const value = typeof next === "function" ? next(state) : next;
+    if (key) sessionStorage.setItem(key, JSON.stringify(value));
+    setState(value);
+  };
+  return [state, set] as const;
 }

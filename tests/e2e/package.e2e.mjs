@@ -26,7 +26,7 @@ import { createServer } from "node:net";
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FELTKIT = join(ROOT, "node_modules/.bin/feltkit");
 const EVIDENCE = process.env.E2E_EVIDENCE_PACKAGES ?? join(ROOT, "docs/evidence/packages");
-const FIXTURE = readFileSync(join(ROOT, "tests/fixtures/checklist-1.0.0.manifest.json"), "utf8");
+const FIXTURE = readFileSync(join(ROOT, "tests/fixtures/checklist-1.1.0.manifest.json"), "utf8");
 const APPBOUNDRY = process.env.APPBOUNDRY_BIN || null;
 mkdirSync(EVIDENCE, { recursive: true });
 
@@ -147,7 +147,7 @@ test("a package is built as an independent artifact, runs on its own host, and i
     const intro = await post(base, "/api/mutation/packages:introduce", { args: { ref: ws.rid, manifest, config, canvas: ws.config.defaultCanvas, x: 40, y: 40 } }, token);
     assert.equal(intro.status, 200, intro.text);
     const pi = intro.json.value;
-    assert.deepEqual([pi.package.id, pi.package.version, pi.package.artifactSha256], ["checklist", "1.0.0", sha(manifest)]);
+    assert.deepEqual([pi.package.id, pi.package.version, pi.package.artifactSha256], ["checklist", "1.1.0", sha(manifest)]);
     note("introduced into a workspace and shown on its canvas", { request: "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }", instance: pi.rid, package: pi.package, config: pi.config, shownOn: pi.shownOn, notHeld: pi.notHeld });
 
     // The same records over the versioned REST adapter (what an agent without a FeltKit client uses).

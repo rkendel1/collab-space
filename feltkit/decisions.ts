@@ -1,18 +1,28 @@
 /**
  * Decisions (Slice 3, ADR 014): explicit records, never inferred. Anyone with write access (person or agent)
- * may propose one; it becomes accepted or rejected only by a separate, explicit call that records who decided,
+ * may propose one (or promote one from another product, feltkit/promotions.ts); it becomes accepted or rejected only by a separate, explicit call that records who decided,
  * when and why. An accepted decision is superseded only by another accepted decision, and stays readable.
  * The statement of an accepted decision is never edited in place: a change of mind is a new decision.
  */
 import { fail, s } from "@feltdb/feltkit";
 import { DECISION_STATUSES, decisionTransition, paths, urnFor } from "../shared/model.js";
+import { decisionStanding } from "../shared/crossproduct.js";
 import { decisionOut, pageOf, refIn, type Out } from "./_contracts.js";
 import { app, decisions, sessions } from "./app.js";
 import { actorOf, clampLimit, insertDoc, newRid, pick, record, requireWorkspace, strip } from "./_access.js";
 import { changedFields, checkRevision, loadRecord, namedPrincipal, presentRefs, resolveRefs, resolvedRefs, text, type RefInput } from "./_continuity.js";
 
 export function presentDecision(x: any, ref: string, refs?: Out<typeof decisionOut>["refs"]): Out<typeof decisionOut> {
-  return { id: urnFor("decision", x.rid), ...(strip(x) as any), refs: refs ?? presentRefs(ref, x.refs), path: paths.decision(ref, x.rid) };
+  return { id: urnFor("decision", x.rid), ...(strip(x) as any), refs: refs ?? presentRefs(ref, x.refs), path: paths.decision(ref, x.rid), standing: decisionStanding(x.status) };
+}
+
+/**
+ * Accepting, rejecting and superseding are people's acts (Slice 4, ADR 018): an agent or another product may propose
+ * and cite evidence, never decide. Holding write access is still required; this narrows who among them may decide.
+ */
+function requirePerson(ctx: any, act: string) {
+  const p = ctx.auth.principal;
+  if (p && p.type !== "user") fail("FORBIDDEN", `Only a person can ${act} a decision. Agents and other products propose; people decide.`, { reason: "person_required", principalType: p.type });
 }
 
 export async function checkSession(ctx: any, workspaceRid: string, rid: string): Promise<string> {
@@ -129,6 +139,7 @@ export const update = app.mutation({
 
 async function decide(ctx: any, rid: string, base: number, to: "accepted" | "rejected", note: string | undefined) {
   const { rec, workspace: w, ref } = await loadRecord(ctx, "decision", rid, "write");
+  requirePerson(ctx, to === "accepted" ? "accept" : "reject");
   checkRevision("decision", rec, base, () => presentDecision(rec, ref));
   const problem = decisionTransition(rec.status, to);
   if (problem) fail("FAILED_PRECONDITION", problem, { reason: "invalid_transition", status: rec.status });
@@ -169,6 +180,7 @@ export const supersede = app.mutation({
   retry: { sequenceConflicts: 10 },
   handler: async (ctx, { rid, baseRevision, by: byRid }) => {
     const { rec, workspace: w, ref } = await loadRecord(ctx, "decision", rid, "write");
+    requirePerson(ctx, "supersede");
     checkRevision("decision", rec, baseRevision, () => presentDecision(rec, ref));
     if (byRid === rid) fail("INVALID_ARGUMENT", "A decision cannot supersede itself.");
     const problem = decisionTransition(rec.status, "superseded");

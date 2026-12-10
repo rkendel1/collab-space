@@ -234,8 +234,8 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
 /* ------------------------------------------------------------------ export format */
 
 /** Version 2 adds sessions, decisions and commitments (Slice 3). Imports accept both. */
-export const EXPORT_FORMAT = "collab-space.workspace/3";
-export const EXPORT_FORMATS_ACCEPTED = ["collab-space.workspace/1", "collab-space.workspace/2", "collab-space.workspace/3"] as const;
+export const EXPORT_FORMAT = "collab-space.workspace/4";
+export const EXPORT_FORMATS_ACCEPTED = ["collab-space.workspace/1", "collab-space.workspace/2", "collab-space.workspace/3", "collab-space.workspace/4"] as const;
 export const DISCOVERY_PROTOCOL = "collab-space.discovery/1";
 export const API_VERSION = "v1";
 

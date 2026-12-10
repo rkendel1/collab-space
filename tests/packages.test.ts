@@ -171,7 +171,7 @@ test("export carries the reference and configuration, never the package; import 
     const { ws, canvas, ada } = await setup(t);
     const pi = await ada.mutation(api.packages.introduce, { ref: ws.rid, manifest: MANIFEST, config: { title: "Checks", maxItems: 4 }, canvas: canvas.rid });
     const doc: any = await ada.query(api.workspaces.exportWorkspace, { ref: ws.rid });
-    assert.equal(doc.format, "collab-space.workspace/3");
+    assert.equal(doc.format, "collab-space.workspace/4");
     assert.equal(doc.packageInstances.length, 1);
     assert.deepEqual([doc.packageInstances[0].rid, doc.packageInstances[0].package.artifactSha256, doc.packageInstances[0].config], [pi.rid, DIGEST, { title: "Checks", maxItems: 4 }]);
     assert.ok(doc.notIncluded.some((x: string) => /package artifacts and package state/.test(x)));

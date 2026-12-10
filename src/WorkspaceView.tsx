@@ -92,7 +92,7 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
   const target = useQueryState(api.objects.get, route.object && !route.canvas ? { rid: route.object } : "skip");
   // Sessions, decisions and commitments open in the Work panel beside the canvas; the canvas stays as it was.
   const detail: Detail = route.session ? { kind: "session", rid: route.session } : route.decision ? { kind: "decision", rid: route.decision } : route.commitment ? { kind: "commitment", rid: route.commitment } : null;
-  const [work, setWork] = useWorkPanelState(route.ref, detail);
+  const [work, setWork] = useWorkPanelState(wsRid, detail);
   // The canvas last shown: opening a record in the Work panel keeps it on screen.
   const lastCanvas = useRef<string | null>(null);
 

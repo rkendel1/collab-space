@@ -13,6 +13,10 @@
  *                                       host, introduced into and removed from a workspace (ADR 016); runs
  *                                       right after the HTTP e2e. APPBOUNDRY_BIN=<appboundry CLI> uses the
  *                                       real AppBoundry runtime as the package's host
+ *   +  tests/e2e/crossproduct.e2e.mjs — Slice 4: a real Meetings, a production Collab Space and the checklist on
+ *                                       the real AppBoundry runtime (A → Collab Space → B), plus the promotion UI.
+ *                                       ENVIRONMENT-DEPENDENT: needs a Meetings checkout (MEETINGS_DIR) and
+ *                                       APPBOUNDRY_BIN; without them it is reported as skipped, never as passed
  *
  * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
  * other application is never followed. FeltKit allows one development server per project: if one is
@@ -52,6 +56,7 @@ async function up(url) {
 step("build", FELTKIT, ["build"]);
 step("HTTP / deployment e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/http.e2e.mjs"]);
 step("package composition e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/package.e2e.mjs"]);
+step("cross-product e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/crossproduct.e2e.mjs"]);
 
 let dev;
 if (await up(BASE)) {

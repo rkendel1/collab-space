@@ -4,9 +4,9 @@
     "directory": "(temporary, no Collab Space sources)",
     "format": "appboundry.app/1",
     "id": "checklist",
-    "version": "1.0.0",
-    "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
-    "moduleSha256": "86e1e3ede85d323ee964fdd27f3ee574b718c7ce6071c60269c88f67112fb152",
+    "version": "1.1.0",
+    "artifactSha256": "a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd",
+    "moduleSha256": "d9a92a819fa56de974a4415f3c176d66793e5fc1b17467fc66776f2b516c68f2",
     "owns": [
       "checklists",
       "items"
@@ -33,22 +33,26 @@
   {
     "step": "introduced into a workspace and shown on its canvas",
     "request": "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }",
-    "instance": "pi_RvaaG2zlaB-sVC1XaZl--g",
+    "instance": "pi_WIb_nohcglXcDv8Yaj1hSA",
     "package": {
       "format": "appboundry.app/1",
       "id": "checklist",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "checklist",
       "description": "Checklists with items that can be checked off. Each instance is one checklist, configured with a title and an optional item limit.",
-      "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
-      "moduleSha256": "86e1e3ede85d323ee964fdd27f3ee574b718c7ce6071c60269c88f67112fb152",
+      "artifactSha256": "a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd",
+      "moduleSha256": "d9a92a819fa56de974a4415f3c176d66793e5fc1b17467fc66776f2b516c68f2",
       "capabilities": [
         "checklist.item.add@1",
+        "checklist.item.checkbasis@1",
         "checklist.instance.create@1",
         "checklist.instance.get@1",
         "checklist.item.set@1"
       ],
-      "requires": [],
+      "requires": [
+        "decision.get@1",
+        "decision.consumer.record@1"
+      ],
       "owns": [
         "checklists",
         "items"
@@ -66,8 +70,8 @@
     },
     "shownOn": [
       {
-        "object": "ob_YzpnovJE206zL3ZFt5fsWg",
-        "canvas": "cv_hqsOEyfMLVJiGr5jxjIptg"
+        "object": "ob_RArP7jQOrWd6P2pjd5lTJw",
+        "canvas": "cv_DEyIoe0o3dpmWyQMWHTBAw"
       }
     ],
     "notHeld": [
@@ -79,7 +83,7 @@
   {
     "step": "the package host created and used the instance",
     "host": "AppBoundry 1.16.0 (real runtime, production environment, HTTP)",
-    "instanceRef": "mxgz3eb1dafa6c202765",
+    "instanceRef": "mxh2vhrt648c04a373fe",
     "items": [
       "Pricing page",
       "Status page"
@@ -88,9 +92,9 @@
   {
     "step": "bound: the workspace records where the package host runs the instance",
     "binding": {
-      "endpoint": "http://127.0.0.1:33999/appport",
-      "instanceRef": "mxgz3eb1dafa6c202765",
-      "boundAt": 1796871831127,
+      "endpoint": "http://127.0.0.1:33007/appport",
+      "instanceRef": "mxh2vhrt648c04a373fe",
+      "boundAt": 1796878180846,
       "boundBy": {
         "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
         "type": "user",
@@ -100,20 +104,20 @@
   },
   {
     "step": "workspace export",
-    "format": "collab-space.workspace/3",
+    "format": "collab-space.workspace/4",
     "packageInstances": [
       {
-        "rid": "pi_RvaaG2zlaB-sVC1XaZl--g",
-        "package": "checklist@1.0.0",
-        "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
+        "rid": "pi_WIb_nohcglXcDv8Yaj1hSA",
+        "package": "checklist@1.1.0",
+        "artifactSha256": "a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd",
         "config": {
           "title": "Launch checks",
           "maxItems": 5
         },
         "binding": {
-          "endpoint": "http://127.0.0.1:33999/appport",
-          "instanceRef": "mxgz3eb1dafa6c202765",
-          "boundAt": 1796871831127,
+          "endpoint": "http://127.0.0.1:33007/appport",
+          "instanceRef": "mxh2vhrt648c04a373fe",
+          "boundAt": 1796878180846,
           "boundBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
@@ -127,14 +131,15 @@
       "FeltKit sessions and accounts",
       "personal checkpoints",
       "presence and cursors (ephemeral)",
-      "package artifacts and package state (a package instance is exported as its package reference and configuration only)"
+      "package artifacts and package state (a package instance is exported as its package reference and configuration only)",
+      "other products' resources (a promoted decision is exported with its reference to the source, never the source record)"
     ],
     "containsPackageState": false
   },
   {
     "step": "removed from the workspace; the package host's instance and state are untouched",
-    "canvasObjectRemoved": "ob_YzpnovJE206zL3ZFt5fsWg",
-    "instanceRemoved": "pi_RvaaG2zlaB-sVC1XaZl--g",
+    "canvasObjectRemoved": "ob_RArP7jQOrWd6P2pjd5lTJw",
+    "instanceRemoved": "pi_WIb_nohcglXcDv8Yaj1hSA",
     "packageHostStillHas": [
       "Pricing page",
       "Status page"
