@@ -6,7 +6,7 @@
  */
 
 /** Resource identifier prefixes. A resource id (rid) is global, immutable and survives export/import. */
-export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_", invitation: "iv_", session: "se_", decision: "dc_", commitment: "cm_" } as const;
+export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_", invitation: "iv_", session: "se_", decision: "dc_", commitment: "cm_", instance: "pi_" } as const;
 export type ResourceKind = keyof typeof RID_PREFIX;
 
 /** urn:collab-space:<kind>:<rid> — the hosting-independent name of a resource. */
@@ -167,8 +167,17 @@ export function normalizeContent(type: ObjectType, raw: unknown): { content: Rec
       return { content: { src: c.src, alt: alt ?? "" } };
     }
     case "app": {
-      // Application instance: a resource contract, not a screenshot. No runtime in Slice 1, so status is
-      // "placeholder" unless a later runtime reports otherwise.
+      // A package instance on the canvas (ADR 016): the canvas object only *shows* the workspace's instance
+      // record (pi_…), which holds the package reference and configuration. The object is a projection: removing
+      // it leaves the instance, and the instance never owns the package.
+      if (c.instance !== undefined) {
+        if (typeof c.instance !== "string" || !isRid("instance", c.instance)) return { problem: "instance is a package instance id (pi_…)." };
+        const extra = Object.keys(c).filter((k) => k !== "instance");
+        if (extra.length) return { problem: `An object showing a package instance holds only the instance id; ${extra.join(", ")} belong to the instance.` };
+        return { content: { instance: c.instance } };
+      }
+      // Earlier form (ADR 003, kept so existing objects and exports stay valid): an unverified description with
+      // no package artifact behind it. status is "placeholder" unless a runtime reports otherwise.
       const appId = str(c.appId, 200, true);
       const appVersion = str(c.appVersion, 64, false);
       if (!appId) return { problem: "An application instance names its appId." };
@@ -225,8 +234,8 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
 /* ------------------------------------------------------------------ export format */
 
 /** Version 2 adds sessions, decisions and commitments (Slice 3). Imports accept both. */
-export const EXPORT_FORMAT = "collab-space.workspace/2";
-export const EXPORT_FORMATS_ACCEPTED = ["collab-space.workspace/1", "collab-space.workspace/2"] as const;
+export const EXPORT_FORMAT = "collab-space.workspace/3";
+export const EXPORT_FORMATS_ACCEPTED = ["collab-space.workspace/1", "collab-space.workspace/2", "collab-space.workspace/3"] as const;
 export const DISCOVERY_PROTOCOL = "collab-space.discovery/1";
 export const API_VERSION = "v1";
 

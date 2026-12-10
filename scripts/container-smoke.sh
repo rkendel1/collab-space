@@ -57,7 +57,21 @@ api mutation workspaces:update "{\"ref\":\"$RID\",\"visibility\":\"public\"}" "$
 MOVED=$(curl -sf -X PATCH "$BASE/v1/workspaces/$RID/objects/$ORID" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -H 'If-Match: "1"' -d '{"x":30}') || fail "revision-checked move refused"
 [ "$(jq -r .value.revision <<<"$MOVED")" = 2 ] || fail "move did not reach revision 2: $MOVED"
-note "created" "$(jq -n --arg rid "$RID" --arg obj "$ORID" '{workspace:$rid, object:$obj}')"
+# Slice 3: an accepted decision with the note as evidence, and a commitment assigned to the owner.
+DEC=$(curl -sf -X POST "$BASE/v1/workspaces/$RID/decisions" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"title\":\"Ship it\",\"statement\":\"We ship on the 1st.\",\"refs\":[{\"kind\":\"object\",\"rid\":\"$ORID\",\"relation\":\"supports\"}]}") || fail "propose refused"
+DRID=$(jq -r .value.rid <<<"$DEC")
+curl -sf -X POST "$BASE/v1/workspaces/$RID/decisions/$DRID/accept" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"baseRevision":1}' >/dev/null || fail "accept refused"
+ME=$(api query workspaces:get "{\"ref\":\"$RID\"}" "$TOKEN" | jq -r .value.ownerId)
+curl -sf -X POST "$BASE/v1/workspaces/$RID/commitments" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"title\":\"Write the release note\",\"assignee\":\"$ME\",\"refs\":[{\"kind\":\"decision\",\"rid\":\"$DRID\"}]}" >/dev/null || fail "commitment refused"
+# ADR 016: a package instance (reference + configuration) from the checklist artifact's manifest.
+MANIFEST_FILE="$(dirname "$0")/../tests/fixtures/checklist-1.0.0.manifest.json"
+DIGEST=$(sha256sum "$MANIFEST_FILE" | cut -d' ' -f1)
+PKG=$(jq -n --rawfile m "$MANIFEST_FILE" '{manifest:$m, config:{title:"Launch checks", maxItems:5}}' | \
+  curl -sf -X POST "$BASE/v1/workspaces/$RID/packages" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @-) || fail "package introduce refused"
+PRID=$(jq -r .value.rid <<<"$PKG")
+note "created" "$(jq -n --arg rid "$RID" --arg obj "$ORID" --arg dec "$DRID" --arg pkg "$PRID" --arg digest "$DIGEST" '{workspace:$rid, object:$obj, decision:$dec, packageInstance:$pkg, artifactSha256:$digest}')"
 
 check() { # check <label>
   local got
@@ -70,7 +84,16 @@ check() { # check <label>
     -H 'content-type: application/json' -d '{"x":99,"baseRevision":1}')
   [ "${stale##* }" = 409 ] && [ "$(jq -r .error.details.reason <<<"${stale% *}")" = stale_revision ] || fail "$1: stale write not refused: $stale"
   [ "$(jq -r .rid <<<"$(api query workspaces:get "{\"ref\":\"$RID\"}" "$TOKEN" | jq .value)")" = "$RID" ] || fail "$1: owner session lost"
-  note "$1" "$got"
+  # Slice 3: where things stand is the same after the restart.
+  local cont
+  cont=$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/continuity") || fail "$1: continuity view failed"
+  [ "$(jq -r '.value.decisions.counts.accepted, .value.commitments.counts.open, .value.decisions.accepted.items[0].refs[0].rid' <<<"$cont" | tr '\n' ' ')" = "1 1 $ORID " ] || fail "$1: continuity lost: $cont"
+  # ADR 016: the package reference and configuration survive; the export is format 3.
+  local pkg
+  pkg=$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/packages/$PRID") || fail "$1: package read failed"
+  [ "$(jq -r '.value.package.artifactSha256, .value.config.title' <<<"$pkg" | tr '\n' ' ')" = "$DIGEST Launch checks " ] || fail "$1: package instance lost: $pkg"
+  [ "$(curl -sf -H "authorization: Bearer $TOKEN" -H 'accept: application/json' "$BASE/v1/workspaces/$RID/export" | jq -r .value.format)" = "collab-space.workspace/3" ] || fail "$1: export format"
+  note "$1" "$(jq -n --argjson object "$got" --argjson continuity "$(jq '.value | {checkpoint, decisions: .decisions.counts, commitments: .commitments.counts}' <<<"$cont")" --argjson pkg "$(jq '.value | {rid, package: {id: .package.id, version: .package.version, artifactSha256: .package.artifactSha256}, config}' <<<"$pkg")" '{object:$object, continuity:$continuity, packageInstance:$pkg}')"
   echo "ok: $1"
 }
 check "before restart"

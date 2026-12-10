@@ -9,7 +9,7 @@
 import { fail, s } from "@feltdb/feltkit";
 import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, EXPORT_FORMATS_ACCEPTED, atLeast, initialRevisions, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
 import { type Out, capabilitiesOut, changeOut, exportOut, workspaceOut } from "./_contracts.js";
-import { app, canvases, changes, commitments, decisions, grants, objects, relationships, sessions, slugAliases, workspaces } from "./app.js";
+import { app, canvases, changes, commitments, decisions, grants, objects, packageInstances, relationships, sessions, slugAliases, workspaces } from "./app.js";
 import { actorOf, clampLimit, findWorkspace, levelOn, newRid, presentChange, record, requireWorkspace, strip, type WorkspaceDoc, insertDoc } from "./_access.js";
 
 /** The published shape of a workspace: identity, addresses (paths only; the edge adds the origin), and the caller's level. */
@@ -300,12 +300,14 @@ export const exportWorkspace = app.query({
       sessions: await all(sessions),
       decisions: await all(decisions),
       commitments: await all(commitments),
+      packageInstances: await all(packageInstances),
       history,
       notIncluded: [
         "grants and access requests (principals are local to a deployment)",
         "FeltKit sessions and accounts",
         "personal checkpoints",
         "presence and cursors (ephemeral)",
+        "package artifacts and package state (a package instance is exported as its package reference and configuration only)",
       ],
     };
   },
@@ -332,6 +334,7 @@ export const importWorkspace = app.mutation({
     for (const c of list(doc.canvases)) if (c.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A canvas belongs to another workspace.");
     for (const o of list(doc.objects)) if (o.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "An object belongs to another workspace.");
     for (const x of [...list(doc.sessions), ...list(doc.decisions), ...list(doc.commitments)]) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A session, decision or commitment belongs to another workspace.");
+    for (const x of list(doc.packageInstances)) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A package instance belongs to another workspace.");
     let slug: string | undefined;
     if (keepSlug !== false && typeof src.slug === "string") slug = (await uniqueSlug(ctx, src.slug)) === src.slug ? src.slug : undefined;
     const now = Date.now();
@@ -350,6 +353,9 @@ export const importWorkspace = app.mutation({
     for (const x of list(doc.sessions)) await ctx.db.insert(sessions, x);
     for (const x of list(doc.decisions)) await ctx.db.insert(decisions, x);
     for (const x of list(doc.commitments)) await ctx.db.insert(commitments, x);
+    // Package instances keep their package reference (artifact digest) and configuration; the package itself is
+    // installed wherever this deployment runs it, and the binding names the host it was bound to when exported.
+    for (const x of list(doc.packageInstances)) await ctx.db.insert(packageInstances, x);
     // History is carried over in its original order; new seq numbers continue after it.
     for (const h of list(doc.history)) await ctx.db.insert(changes, { ...h, subjectRid: h.resource?.rid, seq: await ctx.db.sequence(`changes:${src.rid}`) });
     await record(ctx, src.rid, "workspace.imported", { kind: "workspace", rid: src.rid }, undefined, { from: doc.exportedAt, originalOwner: ownerId });

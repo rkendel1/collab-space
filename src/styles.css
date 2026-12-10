@@ -114,6 +114,11 @@
 .app-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .app-id { font-weight: var(--stack-font-weight-semibold); font-family: var(--stack-font-family-mono); }
 .app-body, .app-caps { font-size: var(--stack-text-sm-size); }
+.app-title { font-weight: var(--stack-font-weight-semibold); margin-right: auto; }
+.app-config { margin: 0; display: grid; gap: 2px; font-size: var(--stack-text-sm-size); }
+.app-config > div { display: flex; gap: 8px; }
+.app-config dt { color: var(--stack-color-text-muted); min-width: 72px; }
+.app-config dd { margin: 0; }
 .handle { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--stack-color-border-strong) 50%); border-bottom-right-radius: var(--stack-radius-lg); }
 .editor, .card-editor textarea, .card-editor input { width: 100%; border: 0; background: transparent; resize: none; outline: none; font: inherit; color: inherit; }
 .editor { height: 100%; }

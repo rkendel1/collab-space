@@ -1,7 +1,8 @@
 # collab-space
 
 Portable collaborative workspaces. A workspace is a set of canvases holding typed objects: notes, links,
-image references, cards and application instances. Every workspace has a stable identity and a shareable
+image references, cards and package instances. Its sessions, decisions and commitments carry the work across
+meetings and visits. Every workspace has a stable identity and a shareable
 URL. People use it in the browser; agents discover and use it over HTTP from the URL alone. Access is granted
 explicitly by the owner.
 
@@ -9,8 +10,10 @@ It is a [FeltKit](https://getfeltkit.com) application (`npm create feltkit@lates
 deployment owns its workspaces, accounts, data and domain. No Boundry service is needed to run, share or
 move a workspace.
 
-**Status: Slice 2** (multiplayer collaboration, presence and conflict safety), on top of Slice 1 (addressable,
-persistent, shareable workspace). See [docs/STATUS.md](docs/STATUS.md) for
+**Status: Slice 3**: collaborative continuity (sessions, decisions, commitments, evidence and agent
+re-entry), the UI on [stack-ui](docs/STACK-UI.md), and [package composition](docs/PACKAGES.md). It builds on
+Slice 2 (multiplayer collaboration, presence and conflict safety) and Slice 1 (an addressable, persistent,
+shareable workspace). See [docs/STATUS.md](docs/STATUS.md) for
 what is implemented, incomplete and blocked, and [docs/EVIDENCE.md](docs/EVIDENCE.md) for the proof.
 
 ## Run it
@@ -28,8 +31,9 @@ to that FeltDB instead of local state.
 ## Test it
 
 ```bash
-npm test               # domain, concurrency, collaboration and model tests against an isolated FeltDB (30)
-npm run test:e2e       # build; production servers over HTTP (6); one browser session (4); two signed-in sessions (6)
+npm test               # domain, concurrency, collaboration, continuity, package and model tests on an isolated FeltDB (47)
+npm run test:e2e       # build; HTTP (7); package built in isolation (1); browser (5); two sessions (6); continuity (1)
+npm run check:stack-ui # stack-ui conformance over rendered screens, CSS and source (needs the dev server; docs/STACK-UI.md)
 npm run test:container # after building the image (docs/DEPLOYMENT.md): container restart and replacement keep state
 npm run typecheck
 ```
@@ -40,8 +44,11 @@ npm run typecheck
   use the corner handle to resize, and use Share to copy addresses, make it public, or grant and approve access.
   Owners create invitation links under Share / invite. Everyone in a workspace sees the others' avatars,
   cursors, and what they are selecting or editing. If someone else saved first, you get a dialog that keeps
-  your edit and lets you choose what to save.
-- **Agents:** `GET /.well-known/collab-space`, then `GET /w/{ref}` with `Accept: application/json`. See
+  your edit and lets you choose what to save. **Work** opens the panel beside the canvas: sessions, decisions
+  (proposed, then explicitly accepted), commitments, and My work. **App** adds a package from its artifact's
+  manifest.
+- **Agents:** `GET /.well-known/collab-space`, then `GET /w/{ref}` with `Accept: application/json`. To pick up
+  where things stand, `GET /v1/workspaces/{ref}/continuity`, then `?since=<seq>` on later visits. See
   [docs/API.md](docs/API.md).
 
 ## Layout
@@ -50,18 +57,20 @@ npm run typecheck
 |---|---|
 | `shared/model.ts` | pure domain: ids, URNs, paths, slugs, content validation, access levels, revision decisions |
 | `shared/merge.ts` | three-way text merge (notes and cards only) |
-| `feltkit/` | the application: collections (`app.ts`) and functions (workspaces, canvases, objects, relationships, sharing, presence) |
+| `shared/packages.ts`, `shared/sha256.ts` | reading a package artifact's manifest and checking instance configuration (pure) |
+| `feltkit/` | the application: collections (`app.ts`) and functions (workspaces, canvases, objects, relationships, sharing, presence, sessions, decisions, commitments, continuity, packages) |
 | `components/discovery.ts` | edge: origin and redirects, `/.well-known/collab-space`, `/w/` JSON, `/v1` REST |
-| `src/` | React UI: home, workspace, canvas, conflict dialogs, presence and cursors, share panel, invitation page |
+| `src/` | React UI on stack-ui: home, workspace, canvas, conflict dialogs, presence and cursors, share panel, invitation page, Work panel, package dialog |
+| `packages/checklist` | an example package: an independent FeltKit application built into an `appboundry.app/1` artifact |
 | `tests/` | domain and model tests (`feltkit test`); `tests/e2e/` HTTP and browser tests |
-| `scripts/` | `e2e.mjs` (one-command acceptance), `container-smoke.sh` |
-| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [API](docs/API.md), [DEPLOYMENT](docs/DEPLOYMENT.md), [STATUS](docs/STATUS.md), [EVIDENCE](docs/EVIDENCE.md), [ADRs](docs/adr/) |
+| `scripts/` | `e2e.mjs` (one-command acceptance), `container-smoke.sh`, `stack-ui-conformance.mjs` |
+| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [API](docs/API.md), [DEPLOYMENT](docs/DEPLOYMENT.md), [STATUS](docs/STATUS.md), [EVIDENCE](docs/EVIDENCE.md), [PACKAGES](docs/PACKAGES.md), [STACK-UI](docs/STACK-UI.md), [ADRs](docs/adr/) |
 
 ## Decisions
 
 1. [Identity independent of hosting](docs/adr/001-identity-independent-of-hosting.md)
 2. [The canvas is a projection](docs/adr/002-canvas-is-a-projection.md)
-3. [Applications are executable resources](docs/adr/003-applications-are-executable-resources.md)
+3. [Applications are executable resources](docs/adr/003-applications-are-executable-resources.md) (superseded by 16 for new instances)
 4. [Agent discovery independent of registration](docs/adr/004-agent-discovery-independent-of-registration.md)
 5. [Authorization independent of addressing](docs/adr/005-authorization-independent-of-addressing.md)
 6. [Hosting, storage and domain are replaceable](docs/adr/006-hosting-storage-domain-replaceable.md)
@@ -71,3 +80,8 @@ npm run typecheck
 10. [Presence leases and the cursor channel](docs/adr/010-presence-leases-and-cursor-channel.md)
 11. [Invitations](docs/adr/011-invitations.md)
 12. [History contract](docs/adr/012-history-contract.md)
+13. [Sessions, decisions and commitments are records](docs/adr/013-sessions-decisions-commitments-are-records.md)
+14. [Evidence references keep provenance](docs/adr/014-evidence-references-keep-provenance.md)
+15. [Continuity views are deterministic projections](docs/adr/015-continuity-views-are-deterministic-projections.md)
+16. [Packages are independent artifacts](docs/adr/016-packages-are-independent-artifacts.md)
+17. [UI from stack-ui](docs/adr/017-ui-from-stack-ui.md)

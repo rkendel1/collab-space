@@ -360,7 +360,7 @@ test("continuity: a new agent discovers, requests access, is granted, reads wher
   }
 });
 
-test("persistence: continuity records survive a restart; export (format 2) and import keep ids, statuses, revisions, references and history; format 1 still imports", async () => {
+test("persistence: continuity records survive a restart; export (format 3) and import keep ids, statuses, revisions, references and history; format 1 still imports", async () => {
   const dir = mkdtempSync(join(tmpdir(), "collab-continuity-"));
   const storage = { kind: "local", path: join(dir, "state") } as any;
   let doc: any;
@@ -384,7 +384,7 @@ test("persistence: continuity records survive a restart; export (format 2) and i
     assert.deepEqual([d.status, d.revision, d.sessionRid, d.refs[0]!.rid], ["accepted", 2, ids.s, ids.note]);
     await assert.rejects(ada.mutation(api.commitments.setStatus, { rid: ids.c, baseRevision: 2, status: "completed" }), { code: "INVALID_ARGUMENT" }, "revision rules survive the restart: revision 2 does not exist yet");
     doc = await ada.query(api.workspaces.exportWorkspace, { ref: ids.ws });
-    assert.equal(doc.format, "collab-space.workspace/2");
+    assert.equal(doc.format, "collab-space.workspace/3");
     assert.deepEqual([doc.sessions.length, doc.decisions.length, doc.commitments.length], [1, 1, 1]);
   } finally {
     await second.close();

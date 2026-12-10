@@ -1,3 +1,163 @@
+# Evidence (Slice 3: collaborative continuity, stack-ui, package composition)
+
+Every result below came from commands in this repository. None used Boundry services, a remote FeltDB, EVE, a
+model provider or a realtime service. The shell's `FELTDB_*` variables belong to an unrelated application:
+every command below unset them, and `scripts/e2e.mjs` strips them itself.
+
+## 1. Fresh clone of the pushed branch
+
+The pushed branch was cloned from GitHub into an empty directory at commit `28e39f8`
+(2026-12-10T03:13Z), on Node 26.15.0. The next commit changes only test names, comments, pronouns in prose
+and this file.
+
+```
+$ git clone --branch claude/slice-3-continuity <github remote> clean && cd clean
+$ npm ci
+$ npm run typecheck                      # no output, exit 0
+$ npm test
+ℹ tests 47
+ℹ pass 47
+ℹ fail 0
+$ npm run test:e2e                       # exit 0
+▶ build
+▶ HTTP / deployment e2e        ℹ tests 7  ℹ pass 7  ℹ fail 0
+▶ package composition e2e      ℹ tests 1  ℹ pass 1  ℹ fail 0
+▶ browser e2e                  ℹ tests 5  ℹ pass 5  ℹ fail 0
+▶ multiplayer browser e2e      ℹ tests 6  ℹ pass 6  ℹ fail 0
+▶ continuity browser e2e       ℹ tests 1  ℹ pass 1  ℹ fail 0
+```
+
+The package, from the same clone:
+
+```
+$ cd packages/checklist && npm ci && npm run build:artifact
+$ sha256sum checklist.app/manifest.json ../../tests/fixtures/checklist-1.0.0.manifest.json
+f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60  checklist.app/manifest.json
+f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60  ../../tests/fixtures/checklist-1.0.0.manifest.json
+$ npm test
+ℹ pass 2
+ℹ fail 0
+```
+
+The stack-ui gate, from the same clone, with a dev server on port 3200:
+
+```
+$ E2E_BASE_URL=http://localhost:3200 node scripts/stack-ui-conformance.mjs              # exit 2
+stack-ui conformance: BLOCKED. The tool at …/node_modules/@stack-ui/core/bin/conformance.mjs (@stack-ui/core 0.11.0)
+accepts only Boundry portfolio ids, and Collab Space is not one. …
+$ E2E_BASE_URL=http://localhost:3200 STACK_UI_CONFORMANCE=../stack-ui/packages/core/bin/conformance.mjs \
+    node scripts/stack-ui-conformance.mjs                                               # exit 0
+Boundry design-foundation conformance: passed
+```
+
+That run used stack-ui at `938c3f8` on branch `claude/collab-space-foundation-gaps`, with
+`stack-exceptions.json` empty.
+
+## 2. Container, from the same clone
+
+```
+$ npx feltkit deploy --target container --yes
+$ docker build --network host -t collab-space-clean .feltkit/deploy
+$ PORT=3100 IMAGE=collab-space-clean VOLUME=collab-space-clean-smoke scripts/container-smoke.sh
+ok: before restart
+ok: after container restart
+ok: after container replacement
+== PASS (evidence: docs/evidence/container/smoke.json)
+```
+
+Each check reads:
+
+- the note (revision 2);
+- a stale write, which must get `409 stale_revision`;
+- the continuity view: 1 accepted decision whose evidence is the note, and 1 open commitment;
+- the package instance: artifact SHA-256 and configuration;
+- the export format, `collab-space.workspace/3`.
+
+## 3. Package on the real AppBoundry runtime (working checkout, not the clean clone)
+
+`@appport/appboundry@1.16.0` was installed from npm into a scratch directory:
+
+```
+$ appboundry --version --json            # "version": "1.16.0", "artifact": { "format": "appboundry.app/1", … }
+$ appboundry artifact verify packages/checklist/checklist.app
+ok  …/checklist.app: manifest, module.wasm (sha256:…), program section and 0 frontend files verified
+ok  program loaded in the guest: 4 functions match the manifest
+$ APPBOUNDRY_BIN=<scratch>/node_modules/.bin/appboundry node --test tests/e2e/package.e2e.mjs
+✔ a package is built as an independent artifact, runs on its own host, and is referenced by a workspace instance without the workspace owning it
+ℹ pass 1
+```
+
+The journal is `docs/evidence/packages/composition-appboundry.json`:
+
+- **Host:** "AppBoundry 1.16.0 (real runtime, production environment, HTTP)".
+- **Binding:** the instance is bound to the runtime's `/appport` endpoint.
+- **Export:** `containsPackageState: false`.
+- **After removal:** the runtime still has both items once the workspace removed its instance.
+
+Separately, an `AppPortClient` over HTTP called `checklist.instance.create` and `checklist.item.add` on the
+same runtime, and both succeeded.
+
+## 4. Measured, not assumed
+
+- **The artifact digest depends on the dependency layout.** Built against Collab Space's `node_modules`
+  through a symlink, the package's `module.wasm` was 966 bytes longer and the manifest digest differed. The
+  bundle records module paths relative to the project. From its own install (`npm ci`), the build is
+  byte-identical in place and in an empty directory (section 1).
+- **Capabilities.** The live AppPort manifest of the dev server lists 78: 65 from Collab Space and 13
+  `appport.*`.
+
+## 5. Screenshots (Chromium 1440×900)
+
+| File | What |
+|---|---|
+| [15-session-completed.png](evidence/screenshots/15-session-completed.png) | A completed session in the Work panel beside the canvas |
+| [16-decision-accepted-with-evidence.png](evidence/screenshots/16-decision-accepted-with-evidence.png) | An accepted decision with its evidence reference and history |
+| [17-my-work.png](evidence/screenshots/17-my-work.png) | My work: assigned commitments and changes since the checkpoint |
+| [18-continuity-overview.png](evidence/screenshots/18-continuity-overview.png) | The continuity overview |
+| [19-package-introduce.png](evidence/screenshots/19-package-introduce.png) | "Add a package": identity, digest, capabilities, owned state and the configuration contract read from the manifest |
+| [20-package-instance-on-canvas.png](evidence/screenshots/20-package-instance-on-canvas.png) | The instance on the canvas: `checklist@1.0.0`, digest, configuration, "Not bound to a host" |
+
+Screenshots 01–14 were regenerated with the stack-ui interface.
+
+## 6. Test index (Slice 3)
+
+**Unit tests** (`npm test`):
+
+- `tests/continuity.test.ts`:
+  - sessions; decisions; commitments; evidence (deleted or changed source); authorization;
+  - concurrency; agent continuity; persistence and export.
+- `tests/packages.test.ts`:
+  - SHA-256 equals `node:crypto`; the manifest reader;
+  - introduced with a canvas object; configuration, revision and binding;
+  - the projection and removal; authorization; export and import.
+- `tests/model.test.ts`: continuity transitions; participant colour tokens.
+
+**HTTP and package e2e:**
+
+- `tests/e2e/http.e2e.mjs`, "continuity over HTTP": an agent re-enters after a restart through REST, the
+  function API, AppPort and MCP.
+- `tests/e2e/package.e2e.mjs`: the package is built in isolation, run on its own host, then introduced,
+  bound and removed. It also reads through REST.
+
+**Browser e2e:**
+
+- `tests/e2e/continuity.e2e.mjs`: a workshop's session, decision with evidence and commitment, picked up
+  later by people and an agent.
+- `tests/e2e/browser.e2e.mjs`, "a package is introduced through the canvas": the dialog refuses a
+  non-artifact; a required field blocks submission; the object holds only the instance id; reload.
+
+**stack-ui** (`rkendel1/stack-ui`, branch `claude/collab-space-foundation-gaps`). `pnpm test` there:
+
+| Stage | Result |
+|---|---|
+| Build, boundary, types | pass |
+| Unit | 142 pass |
+| Conformance | 30 pass |
+| Browser | 201 of 202 pass |
+
+The one browser failure, "bare-element styles cannot reshape the shared header and footer", also fails on
+stack-ui `main` in this container: Chromium here reports `flow-start` where the test expects `flex-start`.
+
 # Evidence (Slice 2: multiplayer collaboration, presence and conflict safety)
 
 Every result below came from commands in this repository, with no Boundry services, no remote FeltDB, no
@@ -38,7 +198,7 @@ $ E2E_BASE_URL=http://localhost:3300 npm run test:e2e      # exit 0
 ✔ live cursors follow each viewer's own zoom and pan; selection and editing show who is doing what
 ✔ simultaneous text edits: the second save is refused, the draft is kept, and the user merges or keeps their version
 ✔ simultaneous moves: a stale move is held, not lost; unrelated fields (move vs. text) do not conflict
-✔ deleted while editing: the text is kept and can be put back; revoking Lin ends her access and her presence
+✔ deleted while editing: the text is kept and can be put back; revoking Lin ends Lin's access and presence
 ✔ a dropped connection: the tab shows it is reconnecting, rejoins on its own, and keeps an unsaved edit
 ℹ pass 6  ℹ fail 0
 ✓ end-to-end acceptance passed
@@ -80,9 +240,9 @@ ok: after container replacement   # same checks, new container on the same volum
 |---|---|
 | [10-participants-and-invitations.png](evidence/screenshots/10-participants-and-invitations.png) | the owner's view after Lin accepted an invitation: two avatars and "2 here", Lin listed "by invitation" with a role selector and Revoke |
 | [11-cursor-and-editing-indicator.png](evidence/screenshots/11-cursor-and-editing-indicator.png) | Ada at 144% zoom sees Lin's cursor on the note's corner and "Lin Chen is editing" in Lin's colour |
-| [12-conflict-dialog-mergeable.png](evidence/screenshots/12-conflict-dialog-mergeable.png) | Ada's save after Lin's: her version, the saved version, and both combined (the edits did not overlap) |
+| [12-conflict-dialog-mergeable.png](evidence/screenshots/12-conflict-dialog-mergeable.png) | Ada's save after Lin's: Ada's version, the saved version, and both combined (the edits did not overlap) |
 | [13-conflict-dialog-overlap.png](evidence/screenshots/13-conflict-dialog-overlap.png) | overlapping edits: no combination offered; use saved / keep mine / reconcile manually |
-| [14-move-conflict.png](evidence/screenshots/14-move-conflict.png) | Lin moved the note while Ada was dragging it: Ada's draft is still where she dropped it, with "Apply my change" or "Keep theirs" |
+| [14-move-conflict.png](evidence/screenshots/14-move-conflict.png) | Lin moved the note while Ada was dragging it: Ada's draft is still where Ada dropped it, with "Apply my change" or "Keep theirs" |
 
 ## 6. Test index (Slice 2)
 

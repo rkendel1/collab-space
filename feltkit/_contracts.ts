@@ -140,6 +140,7 @@ export const exportOut = s.object({
   sessions: s.array(record),
   decisions: s.array(record),
   commitments: s.array(record),
+  packageInstances: s.array(record),
   history: s.array(record),
   notIncluded: s.array(s.string()),
 });
@@ -232,3 +233,36 @@ export const commitmentOut = s.object({
 });
 
 export const pageOf = <S extends Schema<any>>(item: S) => s.object({ items: s.array(item), cursor: s.nullable(s.string()) });
+
+export const packageInstanceOut = s.object({
+  id: s.string(),
+  rid: s.string(),
+  workspaceRid: s.string(),
+  title: s.string(),
+  package: s.object({
+    format: s.literal("appboundry.app/1"),
+    id: s.string(),
+    version: s.string(),
+    name: s.string(),
+    description: s.nullable(s.string()),
+    artifactSha256: s.string(),
+    moduleSha256: s.string(),
+    capabilities: s.array(s.string()),
+    requires: s.array(s.string()),
+    owns: s.array(s.string()),
+    permissions: s.object({ network: s.string(), filesystem: s.string(), services: s.array(s.string()) }),
+    instanceCapability: s.nullable(s.string()),
+  }),
+  configSchema: s.object({ type: s.literal("object"), properties: s.record(s.record(s.unknown())), required: s.array(s.string()) }),
+  config: s.record(s.unknown()),
+  binding: s.nullable(s.object({ endpoint: s.string(), instanceRef: s.string(), boundAt: s.number(), boundBy: actorOut })),
+  /** Canvas objects that show this instance (projections; removing one leaves the instance). */
+  shownOn: s.array(s.object({ object: s.string(), canvas: s.string() })),
+  revision: s.number(),
+  createdAt: s.number(),
+  createdBy: actorOut,
+  updatedAt: s.number(),
+  updatedBy: actorOut,
+  /** What the workspace does not hold, stated on every read. */
+  notHeld: s.array(s.string()),
+});

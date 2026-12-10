@@ -161,16 +161,93 @@ Codes:
 
 ## 5. AppPort and MCP
 
-FeltKit publishes 34 capabilities (`workspace.*`, `canvas.*`, `object.*`, `relationship.*`, `presence.*`) from the same
-functions. Agents get the same revision checks, grant scoping and revocation through every interface. There
-is no separate agent endpoint: manifest at `/appport/manifest`, discovery at `/.well-known/appport`. MCP at `/mcp` with a bearer
-token. Tools are named by capability, for example `object_list`, `object_create`.
+FeltKit publishes Collab Space's **65 capabilities** from the same functions, counted in the live manifest
+(2026-12-10):
 
-## 6. Export format `collab-space.workspace/1`
+| Namespace | Count |
+|---|---|
+| `workspace.*` | 21 |
+| `commitment.*` | 7 |
+| `decision.*` | 7 |
+| `object.*` | 6 |
+| `package.*` | 6 |
+| `session.*` | 6 |
+| `canvas.*` | 4 |
+| `presence.*` | 4 |
+| `relationship.*` | 3 |
+| `record.history` | 1 |
 
-`GET /v1/workspaces/{ref}/export` (owner). The document holds `format`, `exportedAt`, `identity` (urn, rid, slug,
-aliases), the workspace, canvases, objects, relationships and history, and `notIncluded` (grants and access
-requests, accounts and sessions: principals are local to a deployment). `workspaces:importWorkspace`
-on any deployment restores it with the same rids. The importer becomes the owner, grants are not carried, and
-`importedFrom` records the source. The whole document is one function argument, so FeltKit's request size
-limit bounds an import (not measured in Slice 1).
+The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 78 in all. Agents get the same
+revision checks, grant scoping and revocation through every interface. There is no separate agent endpoint:
+
+- the manifest is at `/appport/manifest`, and discovery at `/.well-known/appport`;
+- MCP is at `/mcp`, with a bearer token. Tools are named by capability, for example `object_list`,
+  `object_create`.
+
+## 6. Export format `collab-space.workspace/3`
+
+`GET /v1/workspaces/{ref}/export` (owner only). The document holds:
+
+- `format` and `exportedAt`;
+- `identity`: the urn, rid, slug and aliases;
+- the workspace, canvases, objects and relationships;
+- `sessions`, `decisions` and `commitments` (format 2, Slice 3);
+- `packageInstances` (format 3: package reference and configuration only, ADR 016);
+- history;
+- `notIncluded`. Not included: grants and access requests, accounts and sessions (principals are local to a
+  deployment), personal checkpoints, presence, and package artifacts and package state.
+
+`workspaces:importWorkspace` on any deployment restores the document with the same rids. Formats 1, 2 and 3
+are accepted. The importer becomes the owner, grants are not carried, and `importedFrom` records the source.
+The whole document is one function argument, so FeltKit's request size limit bounds an import. That limit
+was not measured.
+
+## 7. Continuity: sessions, decisions, commitments (Slice 3, ADR 013–015)
+
+| REST | Function | What |
+|---|---|---|
+| `GET /v1/workspaces/{ref}/continuity[?since=<seq>&limit=]` | `continuity:view` | Where things stand: sessions (active, planned, completed), accepted and proposed decisions, outstanding commitments, counts, the current checkpoint seq; with `since`, the changes after it |
+| `GET /v1/workspaces/{ref}/my-work[?since=]` | `continuity:mine` | The caller's commitments (and overdue), created, sessions, decisions, changes since their checkpoint |
+| `PUT /v1/workspaces/{ref}/checkpoint {seq?}` | `continuity:checkpoint` | "Seen up to seq N" (the caller's own record) |
+| `GET /v1/workspaces/{ref}/assignees` | `continuity:assignees` | Who can be named: the owner and active grants (write access) |
+| `GET/POST /v1/workspaces/{ref}/sessions`, `GET/PATCH …/sessions/{rid}`, `POST …/{rid}/start`, `POST …/{rid}/complete` | `sessions:*` | planned → active → completed |
+| `GET/POST /v1/workspaces/{ref}/decisions`, `GET/PATCH …/decisions/{rid}`, `POST …/{rid}/accept`, `/reject`, `/supersede` | `decisions:*` | Propose; accept or reject is a separate explicit call; supersede links two accepted decisions |
+| `GET/POST /v1/workspaces/{ref}/commitments`, `GET/PATCH …/commitments/{rid}`, `POST …/{rid}/status`, `POST …/{rid}/assign` | `commitments:*` | The assignee must hold access; reassignment is explicit |
+| `GET …/{sessions\|decisions\|commitments}/{rid}/history` | `sessions:history` | Every committed change to the record |
+| `GET /v1/my/commitments` | `continuity:assignedToMe` | Outstanding commitments across workspaces the caller can read |
+
+Every update takes `baseRevision`. A stale one gets `409 CONFLICT` with `details.reason = "stale_revision"`
+and the current record.
+
+References (`refs`) are `{ kind, rid, seq?, relation?, note? }`:
+
+- `kind` is one of `object`, `canvas`, `session`, `decision`, `commitment`, `change`;
+- `relation` is one of `supports`, `source`, `related`.
+
+The server adds the target's revision, `addedBy` and `addedAt`. A read reports each reference's `state`
+(`current`, `changed`, `deleted` or `missing`).
+
+Agent re-entry:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" "$ORIGIN/v1/workspaces/$WS/continuity"
+```
+
+The response's `checkpoint.seq` is the resume point for the next visit:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" "$ORIGIN/v1/workspaces/$WS/continuity?since=$SEQ"
+```
+
+## 8. Packages (ADR 016, docs/PACKAGES.md)
+
+| REST | Function | What |
+|---|---|---|
+| `GET /v1/workspaces/{ref}/packages` | `packages:list` | The workspace's package instances |
+| `POST /v1/workspaces/{ref}/packages {manifest, config?, title?, canvas?, x?, y?}` | `packages:introduce` | `manifest` is the exact text of an `appboundry.app/1` artifact's `manifest.json`; config is checked against the package's contract |
+| `GET /v1/workspaces/{ref}/packages/{rid}` | `packages:get` | One instance: `package` reference, `config`, `binding`, `shownOn`, `notHeld` |
+| `PATCH /v1/workspaces/{ref}/packages/{rid} {config, title?, revision}` | `packages:configure` | |
+| `PUT /v1/workspaces/{ref}/packages/{rid}/binding {endpoint, instanceRef, revision}` | `packages:bind` | Records where the package's host runs it |
+| `DELETE /v1/workspaces/{ref}/packages/{rid}` | `packages:remove` | Refused while a canvas object shows it |
+
+A canvas object of type `app` that shows an instance has content `{ "instance": "pi_…" }` and nothing else.

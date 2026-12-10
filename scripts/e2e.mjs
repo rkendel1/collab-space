@@ -9,6 +9,10 @@
  *                                       presence, live cursors, simultaneous edits and conflict resolution
  *   5. tests/e2e/continuity.e2e.mjs   — sessions, decisions with evidence, commitments, My work, and an
  *                                       agent's contribution seen by people (Slice 3)
+ *   +  tests/e2e/package.e2e.mjs      — a package built in isolation (npm ci from the registry), run on its own
+ *                                       host, introduced into and removed from a workspace (ADR 016); runs
+ *                                       right after the HTTP e2e. APPBOUNDRY_BIN=<appboundry CLI> uses the
+ *                                       real AppBoundry runtime as the package's host
  *
  * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
  * other application is never followed. FeltKit allows one development server per project: if one is
@@ -47,6 +51,7 @@ async function up(url) {
 
 step("build", FELTKIT, ["build"]);
 step("HTTP / deployment e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/http.e2e.mjs"]);
+step("package composition e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/package.e2e.mjs"]);
 
 let dev;
 if (await up(BASE)) {

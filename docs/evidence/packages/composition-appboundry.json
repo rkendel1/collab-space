@@ -1,0 +1,143 @@
+[
+  {
+    "step": "package built in isolation",
+    "directory": "(temporary, no Collab Space sources)",
+    "format": "appboundry.app/1",
+    "id": "checklist",
+    "version": "1.0.0",
+    "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
+    "moduleSha256": "86e1e3ede85d323ee964fdd27f3ee574b718c7ce6071c60269c88f67112fb152",
+    "owns": [
+      "checklists",
+      "items"
+    ],
+    "permissions": {
+      "collections": {
+        "read": [
+          "checklists",
+          "items"
+        ],
+        "write": [
+          "checklists",
+          "items"
+        ]
+      },
+      "services": [],
+      "network": "none",
+      "filesystem": "none"
+    }
+  },
+  {
+    "step": "package's own tests pass against its artifact"
+  },
+  {
+    "step": "introduced into a workspace and shown on its canvas",
+    "request": "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }",
+    "instance": "pi_RvaaG2zlaB-sVC1XaZl--g",
+    "package": {
+      "format": "appboundry.app/1",
+      "id": "checklist",
+      "version": "1.0.0",
+      "name": "checklist",
+      "description": "Checklists with items that can be checked off. Each instance is one checklist, configured with a title and an optional item limit.",
+      "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
+      "moduleSha256": "86e1e3ede85d323ee964fdd27f3ee574b718c7ce6071c60269c88f67112fb152",
+      "capabilities": [
+        "checklist.item.add@1",
+        "checklist.instance.create@1",
+        "checklist.instance.get@1",
+        "checklist.item.set@1"
+      ],
+      "requires": [],
+      "owns": [
+        "checklists",
+        "items"
+      ],
+      "permissions": {
+        "network": "none",
+        "filesystem": "none",
+        "services": []
+      },
+      "instanceCapability": "checklist.instance.create"
+    },
+    "config": {
+      "title": "Launch checks",
+      "maxItems": 5
+    },
+    "shownOn": [
+      {
+        "object": "ob_YzpnovJE206zL3ZFt5fsWg",
+        "canvas": "cv_hqsOEyfMLVJiGr5jxjIptg"
+      }
+    ],
+    "notHeld": [
+      "the package's artifact and code (identified by package.artifactSha256; distributed and installed independently)",
+      "the package's state (its collections, listed in package.owns, live in the host that runs it)",
+      "credentials for the package's host"
+    ]
+  },
+  {
+    "step": "the package host created and used the instance",
+    "host": "AppBoundry 1.16.0 (real runtime, production environment, HTTP)",
+    "instanceRef": "mxgz3eb1dafa6c202765",
+    "items": [
+      "Pricing page",
+      "Status page"
+    ]
+  },
+  {
+    "step": "bound: the workspace records where the package host runs the instance",
+    "binding": {
+      "endpoint": "http://127.0.0.1:33999/appport",
+      "instanceRef": "mxgz3eb1dafa6c202765",
+      "boundAt": 1796871831127,
+      "boundBy": {
+        "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "type": "user",
+        "displayName": "Owner"
+      }
+    }
+  },
+  {
+    "step": "workspace export",
+    "format": "collab-space.workspace/3",
+    "packageInstances": [
+      {
+        "rid": "pi_RvaaG2zlaB-sVC1XaZl--g",
+        "package": "checklist@1.0.0",
+        "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
+        "config": {
+          "title": "Launch checks",
+          "maxItems": 5
+        },
+        "binding": {
+          "endpoint": "http://127.0.0.1:33999/appport",
+          "instanceRef": "mxgz3eb1dafa6c202765",
+          "boundAt": 1796871831127,
+          "boundBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Owner"
+          }
+        }
+      }
+    ],
+    "notIncluded": [
+      "grants and access requests (principals are local to a deployment)",
+      "FeltKit sessions and accounts",
+      "personal checkpoints",
+      "presence and cursors (ephemeral)",
+      "package artifacts and package state (a package instance is exported as its package reference and configuration only)"
+    ],
+    "containsPackageState": false
+  },
+  {
+    "step": "removed from the workspace; the package host's instance and state are untouched",
+    "canvasObjectRemoved": "ob_YzpnovJE206zL3ZFt5fsWg",
+    "instanceRemoved": "pi_RvaaG2zlaB-sVC1XaZl--g",
+    "packageHostStillHas": [
+      "Pricing page",
+      "Status page"
+    ]
+  }
+]

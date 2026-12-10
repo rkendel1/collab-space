@@ -64,7 +64,7 @@ test("two clients read the same revision: the first update commits, the second i
     const h = await ada.query(api.objects.history, { rid: note.rid });
     assert.deepEqual(h.items.map((c) => c.op), ["object.created", "object.updated"], "a refused update is not in history");
 
-    // Lin resolves explicitly ("keep mine") by re-basing on the revision she has now seen.
+    // Lin resolves explicitly ("keep mine") by re-basing on the revision Lin has now seen.
     const kept = await lin.mutation(api.objects.update, { rid: note.rid, content: { text: "Lin's text", color: "yellow" }, baseRevision: r.details.revision });
     assert.deepEqual([kept.content.text, kept.revision], ["Lin's text", 3]);
   } finally {
