@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-10T14:09:44.869Z",
+  "recordedAt": "2026-12-10T15:58:18.265Z",
   "node": "26.15.0",
   "runtime": "AppBoundry 1.16.0",
   "meetings": {
@@ -10,18 +10,18 @@
   "performance": {
     "checkSourceMs": {
       "runs": [
-        91,
-        107,
-        107,
-        106,
+        90,
+        93,
         87,
-        121,
         99,
-        93
+        90,
+        92,
+        81,
+        104
       ],
-      "median": 106
+      "median": 92
     },
-    "previewMs": 346,
+    "previewMs": 293,
     "promoteMs": 132
   },
   "journal": [
@@ -129,12 +129,12 @@
         "version": "0.1.0",
         "description": "Video meetings that people and agents attend together: chat, reactions, live captions, recaps."
       },
-      "meeting": "ndx-xvcm-spa",
+      "meeting": "dge-matr-epf",
       "decisions": [
-        "mxhmuqgt056b18e8dec3",
-        "mxhmuqhbfe4458941049"
+        "mxhqqfiz4867b9e84cb7",
+        "mxhqqfj6122f429d8264"
       ],
-      "unrelatedMeeting": "tos-ggfw-pys"
+      "unrelatedMeeting": "yuk-qhov-cmk"
     },
     {
       "step": "A: installation with Meetings bound and granted (operator bindings; the credential is held by the host)",
@@ -167,14 +167,14 @@
     },
     {
       "step": "A: native domain on the artifact",
-      "workspace": "ws_IdHAzvoNy8VdwyQbdPtpBg",
+      "workspace": "ws_0hTDpgtwWzfQwMjRq9pZXw",
       "object": {
-        "rid": "ob_i18IDs38_0gP215vnaObCw",
+        "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
         "revision": 2
       },
       "staleWrite": {
         "reason": "stale_revision",
-        "rid": "ob_i18IDs38_0gP215vnaObCw",
+        "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
         "baseRevision": 1,
         "revision": 2,
         "conflictingFields": [
@@ -186,10 +186,10 @@
           "displayName": "Ada Lovelace"
         },
         "current": {
-          "id": "urn:collab-space:object:ob_i18IDs38_0gP215vnaObCw",
-          "rid": "ob_i18IDs38_0gP215vnaObCw",
-          "workspaceRid": "ws_IdHAzvoNy8VdwyQbdPtpBg",
-          "canvasRid": "cv_Tv2YYI3zQ6AQXOfJsM6KTQ",
+          "id": "urn:collab-space:object:ob_sj7OCY86XY9cnYfAj9dJHg",
+          "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
+          "workspaceRid": "ws_0hTDpgtwWzfQwMjRq9pZXw",
+          "canvasRid": "cv_JysM_nmLSW_Az4_AR53Pxw",
           "type": "note",
           "x": 10,
           "y": 20,
@@ -200,13 +200,13 @@
             "text": "Launch checklist v2"
           },
           "revision": 2,
-          "createdAt": 1796911743309,
+          "createdAt": 1796918260989,
           "createdBy": {
             "id": "ada",
             "type": "user",
             "displayName": "Ada Lovelace"
           },
-          "updatedAt": 1796911743338,
+          "updatedAt": 1796918261012,
           "updatedBy": {
             "id": "ada",
             "type": "user",
@@ -219,20 +219,20 @@
             "content": 2
           },
           "summary": "Launch checklist v2",
-          "path": "/w/beta-launch/o/ob_i18IDs38_0gP215vnaObCw"
+          "path": "/w/beta-launch/o/ob_sj7OCY86XY9cnYfAj9dJHg"
         }
       },
       "viewerWrite": {
         "code": "FORBIDDEN",
         "message": "This needs write access to the workspace; you have read.",
         "details": {
-          "workspace": "ws_IdHAzvoNy8VdwyQbdPtpBg",
+          "workspace": "ws_0hTDpgtwWzfQwMjRq9pZXw",
           "level": "read",
           "needed": "write",
           "requestAccess": {
             "capability": "workspace.requestaccess",
             "function": "sharing:requestAccess",
-            "rest": "POST /v1/workspaces/ws_IdHAzvoNy8VdwyQbdPtpBg/access-requests"
+            "rest": "POST /v1/workspaces/ws_0hTDpgtwWzfQwMjRq9pZXw/access-requests"
           }
         }
       },
@@ -243,10 +243,10 @@
     },
     {
       "step": "A: promotion through the operator-bound capability; a person decides",
-      "previewMs": 346,
+      "previewMs": 293,
       "promoteMs": 132,
       "promoted": {
-        "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+        "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
         "by": {
           "id": "scout",
           "type": "agent",
@@ -260,8 +260,8 @@
           },
           "resource": {
             "type": "meetings.decision",
-            "id": "mxhmuqgt056b18e8dec3",
-            "within": "ndx-xvcm-spa"
+            "id": "mxhqqfiz4867b9e84cb7",
+            "within": "dge-matr-epf"
           },
           "capability": {
             "name": "decisions.list",
@@ -269,14 +269,14 @@
           },
           "revision": {
             "native": null,
-            "observed": "sha256:acb4531442a942e6e343ba772638279ade8d053fb3716d0168880f6c0618c170"
+            "observed": "sha256:324677e2bb6f89beb7fbda19435766988c97be765b89cbe3bd1e7445ea01b90e"
           },
           "owner": {
             "id": "notetaker",
             "name": "Notetaker",
             "kind": "agent"
           },
-          "sourceCreatedAt": 1796911737725,
+          "sourceCreatedAt": 1796918255387,
           "access": {
             "decidedBy": "meetings",
             "readAs": "collab-space",
@@ -285,15 +285,15 @@
         },
         "readAs": {
           "provenance": "provider-reported",
-          "decisionId": "dec_trace_01M9G4JGY0ZF2B5FY29793JV1F",
+          "decisionId": "dec_trace_01M9GASDRSMNXJB40VJF0EE8RG",
           "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
           "principalId": "collab-space",
           "via": "capability",
           "provider": {
             "applicationId": "meetings",
-            "requestId": "req_01M9G4JGXWHFVKX5TGHZXV8NNQ"
+            "requestId": "req_01M9GASDRPS9JFGBMHZ0R7KHSQ"
           },
-          "outboundId": "out.775ab2a3af04952890ed527eefe421c692684bc01d7b9fda1701d0f2b549fe24"
+          "outboundId": "out.1b2d660088e2c8eb71841c3de36aae3f9fbd7a1f9761a5e1af1f9e5af1a3062c"
         },
         "sourceStatus": "proposed"
       },
@@ -315,13 +315,13 @@
           "code": "FORBIDDEN",
           "message": "This needs write access to the workspace; you have read.",
           "details": {
-            "workspace": "ws_IdHAzvoNy8VdwyQbdPtpBg",
+            "workspace": "ws_0hTDpgtwWzfQwMjRq9pZXw",
             "level": "read",
             "needed": "write",
             "requestAccess": {
               "capability": "workspace.requestaccess",
               "function": "sharing:requestAccess",
-              "rest": "POST /v1/workspaces/ws_IdHAzvoNy8VdwyQbdPtpBg/access-requests"
+              "rest": "POST /v1/workspaces/ws_0hTDpgtwWzfQwMjRq9pZXw/access-requests"
             }
           }
         },
@@ -332,7 +332,7 @@
         "viewerAccept": "FORBIDDEN",
         "staleAccept": {
           "reason": "stale_revision",
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "baseRevision": 1,
           "revision": 2,
           "lastChangedBy": {
@@ -341,9 +341,9 @@
             "displayName": "Ada Lovelace"
           },
           "current": {
-            "id": "urn:collab-space:decision:dc_kUYMwCpkqVMJTjDOtLdaWA",
-            "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
-            "workspaceRid": "ws_IdHAzvoNy8VdwyQbdPtpBg",
+            "id": "urn:collab-space:decision:dc_7L6QrkjRYKMTn33dlDslGw",
+            "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
+            "workspaceRid": "ws_0hTDpgtwWzfQwMjRq9pZXw",
             "title": "Ship the beta to design partners on Friday",
             "statement": "Ship the beta to design partners on Friday",
             "status": "accepted",
@@ -358,8 +358,8 @@
                 },
                 "resource": {
                   "type": "meetings.decision",
-                  "id": "mxhmuqgt056b18e8dec3",
-                  "within": "ndx-xvcm-spa"
+                  "id": "mxhqqfiz4867b9e84cb7",
+                  "within": "dge-matr-epf"
                 },
                 "capability": {
                   "name": "decisions.list",
@@ -367,14 +367,14 @@
                 },
                 "revision": {
                   "native": null,
-                  "observed": "sha256:acb4531442a942e6e343ba772638279ade8d053fb3716d0168880f6c0618c170"
+                  "observed": "sha256:324677e2bb6f89beb7fbda19435766988c97be765b89cbe3bd1e7445ea01b90e"
                 },
                 "owner": {
                   "id": "notetaker",
                   "name": "Notetaker",
                   "kind": "agent"
                 },
-                "sourceCreatedAt": 1796911737725,
+                "sourceCreatedAt": 1796918255387,
                 "access": {
                   "decidedBy": "meetings",
                   "readAs": "collab-space",
@@ -385,44 +385,44 @@
               "evidence": [],
               "readAs": {
                 "provenance": "provider-reported",
-                "decisionId": "dec_trace_01M9G4JGY0ZF2B5FY29793JV1F",
+                "decisionId": "dec_trace_01M9GASDRSMNXJB40VJF0EE8RG",
                 "authorizer": "combined(feltkit-policy+observe,agent-changed,delegated-authority)",
                 "principalId": "collab-space",
                 "via": "capability",
                 "provider": {
                   "applicationId": "meetings",
-                  "requestId": "req_01M9G4JGXWHFVKX5TGHZXV8NNQ"
+                  "requestId": "req_01M9GASDRPS9JFGBMHZ0R7KHSQ"
                 },
-                "outboundId": "out.775ab2a3af04952890ed527eefe421c692684bc01d7b9fda1701d0f2b549fe24"
+                "outboundId": "out.1b2d660088e2c8eb71841c3de36aae3f9fbd7a1f9761a5e1af1f9e5af1a3062c"
               },
               "promotedBy": {
                 "id": "scout",
                 "type": "agent",
                 "displayName": "Scout"
               },
-              "promotedAt": 1796911743969
+              "promotedAt": 1796918261566
             },
             "revision": 2,
-            "createdAt": 1796911743969,
+            "createdAt": 1796918261566,
             "createdBy": {
               "id": "scout",
               "type": "agent",
               "displayName": "Scout"
             },
-            "updatedAt": 1796911744240,
+            "updatedAt": 1796918261818,
             "updatedBy": {
               "id": "ada",
               "type": "user",
               "displayName": "Ada Lovelace"
             },
-            "decidedAt": 1796911744240,
+            "decidedAt": 1796918261818,
             "decidedBy": {
               "id": "ada",
               "type": "user",
               "displayName": "Ada Lovelace"
             },
             "decisionNote": "Agreed in the launch review",
-            "path": "/w/beta-launch/d/dc_kUYMwCpkqVMJTjDOtLdaWA",
+            "path": "/w/beta-launch/d/dc_7L6QrkjRYKMTn33dlDslGw",
             "standing": "current"
           }
         }
@@ -437,7 +437,7 @@
         }
       },
       "rejected": {
-        "rid": "dc_Tyzuy2mrVfYgnihBJuBiEA",
+        "rid": "dc_T4jQiL3iK-q5iuFW9LMiFw",
         "status": "rejected"
       }
     },
@@ -460,15 +460,15 @@
         },
         "observedRevision": 2,
         "observedStatus": "accepted",
-        "lastAt": 1796911744382,
-        "firstAt": 1796911744382,
+        "lastAt": 1796918261977,
+        "firstAt": 1796918261977,
         "reports": 1,
         "stale": true
       },
       "superseded": {
         "status": "superseded",
         "revision": 3,
-        "supersededBy": "dc_LKc2Fw6KZBxD6Elje9eD9A"
+        "supersededBy": "dc_C9MvagMXzTGvRxB43l1XLw"
       },
       "agentSupersede": {
         "reason": "person_required",
@@ -479,9 +479,9 @@
       "step": "A: source changed, revoked by Meetings, unavailable, recovered: distinct standings; the decision never moved",
       "changed": {
         "standing": "changed",
-        "observed": "sha256:5b98aab74b5ce3c06bdfd17b9c6e24fc303d71b85625ba5f8bca1bc5e16badd3",
+        "observed": "sha256:f18753a5541cb11fe3407c08165eda4ddcad4912b68a8631d4f46099c6404237",
         "sourceStatus": "decided",
-        "at": 1796911744656,
+        "at": 1796918262238,
         "by": {
           "id": "ada",
           "type": "user",
@@ -494,7 +494,7 @@
           "code": "FORBIDDEN",
           "message": "This agent is not one of this organization's active agents. An administrator registers it (orgagents.register)."
         },
-        "at": 1796911744747,
+        "at": 1796918262313,
         "by": {
           "id": "ada",
           "type": "user",
@@ -507,7 +507,7 @@
           "code": "UNAVAILABLE",
           "message": "meetings is not reachable (ECONNREFUSED); the request was not delivered."
         },
-        "at": 1796911744807,
+        "at": 1796918262386,
         "by": {
           "id": "ada",
           "type": "user",
@@ -526,13 +526,13 @@
         "code": "FORBIDDEN",
         "message": "You do not have access to this workspace. You can request it.",
         "details": {
-          "workspace": "ws_IdHAzvoNy8VdwyQbdPtpBg",
+          "workspace": "ws_0hTDpgtwWzfQwMjRq9pZXw",
           "level": "none",
           "needed": "read",
           "requestAccess": {
             "capability": "workspace.requestaccess",
             "function": "sharing:requestAccess",
-            "rest": "POST /v1/workspaces/ws_IdHAzvoNy8VdwyQbdPtpBg/access-requests"
+            "rest": "POST /v1/workspaces/ws_0hTDpgtwWzfQwMjRq9pZXw/access-requests"
           }
         }
       },
@@ -546,14 +546,14 @@
       "step": "R: restart (same state, new process): nothing lost; the binding works again",
       "atStop": {
         "decision": {
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "status": "superseded",
           "revision": 3,
-          "origin": "mxhmuqgt056b18e8dec3",
+          "origin": "mxhqqfiz4867b9e84cb7",
           "lastCheck": "changed"
         },
         "object": {
-          "rid": "ob_i18IDs38_0gP215vnaObCw",
+          "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
           "revision": 2,
           "text": "Launch checklist v2"
         },
@@ -566,14 +566,14 @@
       },
       "afterRestart": {
         "decision": {
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "status": "superseded",
           "revision": 3,
-          "origin": "mxhmuqgt056b18e8dec3",
+          "origin": "mxhqqfiz4867b9e84cb7",
           "lastCheck": "changed"
         },
         "object": {
-          "rid": "ob_i18IDs38_0gP215vnaObCw",
+          "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
           "revision": 2,
           "text": "Launch checklist v2"
         },
@@ -609,9 +609,9 @@
       ],
       "outboundCalls": 49,
       "outboundSample": {
-        "id": "out.012107940a32b3f21be91ee44a28ed9d2e90a223461df4caeaed5f11005ea9df",
+        "id": "out.03077063c0eecff1ba785ea2e2596efa033e20ec6ef16d97cbdb937ad53a9b9c",
         "capability": {
-          "name": "decisions.list",
+          "name": "appport.manifest",
           "version": 1
         },
         "grantId": "grant:collab-space→meetings:decisions",
@@ -620,18 +620,18 @@
       },
       "restore": [
         "  Sessions are never in a backup. Issue a local operator token before anything else:",
-        "  appboundry admin bootstrap --recover --operator <id> --state /tmp/cs-A-replacement-QGsUQi"
+        "  appboundry admin bootstrap --recover --operator <id> --state /tmp/cs-A-replacement-nlMlsN"
       ],
       "onReplacement": {
         "decision": {
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "status": "superseded",
           "revision": 3,
-          "origin": "mxhmuqgt056b18e8dec3",
+          "origin": "mxhqqfiz4867b9e84cb7",
           "lastCheck": "changed"
         },
         "object": {
-          "rid": "ob_i18IDs38_0gP215vnaObCw",
+          "rid": "ob_sj7OCY86XY9cnYfAj9dJHg",
           "revision": 2,
           "text": "Launch checklist v2"
         },
@@ -670,9 +670,9 @@
           }
         ]
       },
-      "workspace": "ws_V1d0LZ0F2CWfIdb9F0mwQg",
+      "workspace": "ws_HaqOYTIyMYGqS0JmvjX7RA",
       "decision": {
-        "rid": "dc_qwdUZ7nVNdBgtHTiiowlNw",
+        "rid": "dc_S-ASPoh4zK8Ugt6BqEK5lQ",
         "status": "accepted"
       },
       "promotion": {
@@ -691,16 +691,16 @@
       "step": "B: A's workspace imported: same identities and provenance; its source is not configured here; A unaffected",
       "format": "collab-space.workspace/4",
       "imported": {
-        "rid": "ws_IdHAzvoNy8VdwyQbdPtpBg"
+        "rid": "ws_0hTDpgtwWzfQwMjRq9pZXw"
       },
       "decisionInB": {
-        "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+        "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
         "status": "superseded",
         "revision": 3,
         "origin": {
           "type": "meetings.decision",
-          "id": "mxhmuqgt056b18e8dec3",
-          "within": "ndx-xvcm-spa"
+          "id": "mxhqqfiz4867b9e84cb7",
+          "within": "dge-matr-epf"
         }
       },
       "checkInB": {
@@ -709,7 +709,7 @@
           "code": "NOT_CONFIGURED",
           "message": "CAPABILITY_UNAVAILABLE: No provider is bound for appport.manifest (1). Bind appport.manifest, decisions.list and meetings.context to Meetings (FELTKIT_CAPABILITY_BINDINGS on FeltKit, --capabilities on AppBoundry); MEETINGS_URL and FELTKIT_CREDENTIAL_MEETINGS are no longer read (docs/MIGRATION-SLICE-6.md)."
         },
-        "at": 1796911762234,
+        "at": 1796918277494,
         "by": {
           "id": "ada",
           "type": "user",
@@ -746,7 +746,7 @@
           "applicationId": "collab-space",
           "incarnation": 1,
           "environment": "production",
-          "createdAt": "2026-12-10T14:08:58.782Z"
+          "createdAt": "2026-12-10T15:57:36.842Z"
         }
       },
       "B": {
@@ -759,7 +759,7 @@
           "applicationId": "collab-space",
           "incarnation": 1,
           "environment": "production",
-          "createdAt": "2026-12-10T14:09:17.504Z"
+          "createdAt": "2026-12-10T15:57:53.616Z"
         }
       },
       "sharedFiles": "none: each --state is its own FeltDB directory"
@@ -769,18 +769,18 @@
       "upgrade": {
         "version": "0.1.1",
         "data": {
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "status": "superseded",
           "revision": 3,
-          "origin": "mxhmuqgt056b18e8dec3",
+          "origin": "mxhqqfiz4867b9e84cb7",
           "lastCheck": "changed"
         },
         "status": [
-          "Application  collab-space 0.1.1  (running, pid 22089, up 1s)",
-          "  Artifact     /tmp/cs-variant-upgrade-i1wgwQ/out/collab-space.app  feltkit/0.6.3, module sha256:2a3b5d70a003fae2…",
-          "  State        /tmp/cs-A-IjTSxn  environment production, FeltDB 0.26.0, local",
+          "Application  collab-space 0.1.1  (running, pid 539, up 1s)",
+          "  Artifact     /tmp/cs-variant-upgrade-s3lVdr/out/collab-space.app  feltkit/0.6.3, module sha256:2a3b5d70a003fae2…",
+          "  State        /tmp/cs-A-lHG9oz  environment production, FeltDB 0.26.0, local",
           "  Outbound     0 capability calls in flight, 0 with an unknown outcome (never resent)",
-          "  Identity     1 operators, 2 users (1 disabled); sessions: 2 user, 1 operator, 0 dev",
+          "  Identity     1 operators, 2 users (1 disabled); sessions: 2 user, 1 operator, 0 dev, 1 browser",
           "  Execution    3 calls (0 failed); 1 instances (1 idle); 0 execution limits hit"
         ]
       },
@@ -788,25 +788,25 @@
         "version": "0.2.0",
         "change": "workspaces.region: required string",
         "refusal": [
-          "ok  /tmp/cs-variant-incompatible-P9CYzM/out/collab-space.app: manifest, module.wasm (sha256:49d7daf152ea3cbf…), program section and 6 frontend files verified",
+          "ok  /tmp/cs-variant-incompatible-0LlNRY/out/collab-space.app: manifest, module.wasm (sha256:49d7daf152ea3cbf…), program section and 6 frontend files verified",
           "error SCHEMA_INCOMPATIBLE: This artifact's contract (added collections.workspaces.fields.region) cannot be installed: missing required field region. FeltDB checked the stored records and refused; nothing was changed, the previous contract and data are intact."
         ]
       },
       "rollback": {
         "version": "0.1.0",
         "data": {
-          "rid": "dc_kUYMwCpkqVMJTjDOtLdaWA",
+          "rid": "dc_7L6QrkjRYKMTn33dlDslGw",
           "status": "superseded",
           "revision": 3,
-          "origin": "mxhmuqgt056b18e8dec3",
+          "origin": "mxhqqfiz4867b9e84cb7",
           "lastCheck": "changed"
         },
         "status": [
-          "Application  collab-space 0.1.0  (running, pid 22120, up 1s)",
+          "Application  collab-space 0.1.0  (running, pid 570, up 1s)",
           "  Artifact     /home/user/collab-space/artifact/dist-app/collab-space.app  feltkit/0.6.3, module sha256:5f72b66bb4643862…",
-          "  State        /tmp/cs-A-IjTSxn  environment production, FeltDB 0.26.0, local",
+          "  State        /tmp/cs-A-lHG9oz  environment production, FeltDB 0.26.0, local",
           "  Outbound     0 capability calls in flight, 0 with an unknown outcome (never resent)",
-          "  Identity     1 operators, 2 users (1 disabled); sessions: 2 user, 1 operator, 0 dev",
+          "  Identity     1 operators, 2 users (1 disabled); sessions: 2 user, 1 operator, 0 dev, 1 browser",
           "  Execution    3 calls (0 failed); 1 instances (1 idle); 0 execution limits hit"
         ]
       }
@@ -814,13 +814,13 @@
     {
       "step": "L: removal of installation A (its state directory): Meetings' records are untouched",
       "meetingsDecisions": [
-        "mxhmuqgt056b18e8dec3:decided",
-        "mxhmuqhbfe4458941049:decided",
-        "mxhmuz1x05e5c86d321b:proposed"
+        "mxhqqfiz4867b9e84cb7:decided",
+        "mxhqqfj6122f429d8264:decided",
+        "mxhqqnw166f133cd98e9:proposed"
       ]
     },
     {
-      "step": "Browser sessions on the AppBoundry host (Slice 6, P9)",
+      "step": "Browser sessions on the AppBoundry host (Slice 6 P9; distinct browser session, Slice 7)",
       "ran": true,
       "cookie": {
         "name": "__Host-ab_<h>",
@@ -828,8 +828,10 @@
         "sameSite": "Lax",
         "secure": true,
         "path": "/",
-        "carriesThePastedSession": true
+        "carriesThePastedSession": false,
+        "kind": "browser session (abb_)"
       },
+      "cookieAsBearer": "UNAUTHORIZED",
       "tokenInScriptReadableState": false,
       "mutation": {
         "withCsrf": 200,
@@ -846,7 +848,8 @@
         "replay": {
           "status": 200,
           "principal": null
-        }
+        },
+        "pastedSessionAfter": "still valid (the operator's credential; revoked by the operator)"
       },
       "revocation": {
         "nextRequest": 200,
@@ -860,14 +863,14 @@
       "ran": true,
       "installationA": {
         "promotedAndAcceptedViaUi": {
-          "rid": "dc_SuooUX4R5OqeE1gUIFDcpg",
+          "rid": "dc_aATKfbadg2z8XmwRx45JtA",
           "status": "accepted",
           "decidedBy": {
             "id": "ada",
             "type": "user",
             "displayName": "Ada Lovelace"
           },
-          "source": "mxhmuz1x05e5c86d321b"
+          "source": "mxhqqnw166f133cd98e9"
         },
         "presence": "not available (indicator)",
         "screenshots": [

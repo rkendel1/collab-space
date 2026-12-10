@@ -1,3 +1,80 @@
+# Evidence (Slice 7: capability transport and browser session trust)
+
+Recorded on 2026-12-10, Node 26.15.0. Branches `claude/slice-7-transport-session-trust` of FeltKit (`b4d9d7d`, packed
+as `@feltdb/feltkit` / `create-feltkit` 0.6.3), AppBoundry (`862d958` for the e2e runs, `897d638` with a test fix; CLI 1.16.0) and Collab Space. AppPort as
+published (below). Meetings `meetings@0.1.0` (FeltKit 0.5.3, `feltkit dev`, own state) behind a TLS front. Nothing
+was deployed, published or merged.
+
+## 1. The defect, reproduced on the Slice 6 code
+
+A FeltKit (Slice 6) runtime in production with a binding to `http://127.0.0.1:<port>` and a dummy credential: the
+recorder received 1 connection carrying `Authorization: Bearer fks_REPRO…`, and the outcome was `failed UNAVAILABLE`.
+On the Slice 7 code the same binding is `refused INSECURE_TRANSPORT` and the recorder receives 0 bytes.
+
+## 2. Unit tests in the runtimes (each fails on the old code and passes on the new)
+
+| Suite | Result |
+|---|---|
+| FeltKit `test/capabilities-transport.test.ts` | 7/7 (HTTPS succeeds, mismatch over HTTPS, plain refused with 0 bytes, the development opt-in, parse narrowness, redirects to plain / other host with 0 bytes at the destination, split redirect is unknown, unreachable and timeout) |
+| AppBoundry `test/capabilities-transport.test.ts` | 7/7; 5 failed on `2727c9d` |
+| FeltKit `test/session-cookies.test.ts` | 12/12; the exchange, separation, sign-out/revocation and cookie-clearing assertions fail on the Slice 6 code |
+| AppBoundry `test/browser-sessions.test.ts` | 13/13; 6 failed on the old code |
+
+## 3. Runtime parity (FeltKit `tests/e2e/capabilities-parity.test.mjs`)
+
+```bash
+APPBOUNDRY_SOURCE_BIN=<appboundry>/packages/appboundry/dist/bin.js node --test tests/e2e/capabilities-parity.test.mjs
+APPPORT_TARBALLS=<client-1.3.0>,<transport-http-1.2.0>,<protocol-1.9.0> APPBOUNDRY_SOURCE_BIN=… node --test …   # mixed
+```
+
+| Run | Result |
+|---|---|
+| Both runtimes on the AppPort their lockfiles pin (client 1.2.0, transport-http 1.1.11) | 2/2: 16 capabilities cases plus replay, key reuse, undeclared, query refusal, and every web@1 step identical; 0 bytes at the plain endpoint and both redirect destinations; exit 0 |
+| Mixed: FeltKit's runtime on client 1.3.0 / transport-http 1.2.0, AppBoundry on 1.2.0 / 1.1.11 | web@1 identical. Capabilities: every refusal, the identity check, the four transport cases and the listing identical; differences only in `receipt` / `provider` (read by 1.3 only) and the revoked-credential code (`UNAUTHORIZED` vs `UNAVAILABLE`), classified *Unsupported in the older client* |
+
+The first browser-session run failed and found a FeltKit defect (cookie not cleared on an ended session's 401;
+no `expiresAt` from the exchange), fixed in `06392cb`. Logs: FeltKit `docs/evidence/capabilities-parity-slice7/`.
+
+## 4. Collab Space, full regression twice
+
+```bash
+MEETINGS_DIR=… FELTKIT_TARBALLS=<feltdb-feltkit-0.6.3.tgz>,<create-feltkit-0.6.3.tgz> APPBOUNDRY_BIN=<Slice 7 AppBoundry CLI> \
+  npm run test:e2e                                   # run 1: AppPort as pinned (client 1.2.0)
+… APPBOUNDRY_BIN=<Slice 7 AppBoundry packed, installed with AppPort 1.3.0 overrides> \
+  APPPORT_TARBALLS=<client-1.3.0>,<transport-http-1.2.0>,<protocol-1.9.0> npm run test:e2e   # run 2
+```
+
+| Step | Run 1 | Run 2 |
+|---|---|---|
+| HTTP / deployment | 7/7 | 7/7 |
+| Package composition | 1/1 | 1/1 |
+| Cross-product (Meetings → Collab Space → checklist on AppBoundry, every hop over HTTPS) | 1/1 | 1/1 |
+| AppBoundry artifact (A with Meetings over HTTPS, B standalone, lifecycle, browser sessions) | 1/1 | 1/1 |
+| Cross-runtime interop (both runtimes, production, Meetings over HTTPS, field by field) | 1/1, provenance `receipt-unreadable` on both | 1/1, provenance `provider-reported` on both |
+| Browser / multiplayer / continuity | 5/5, 6/6, 1/1 | 5/5, 6/6, 1/1 |
+| Skipped | 0 | 0 |
+
+Logs: `docs/evidence/slice7/e2e-run1-locked-appport.log`, `e2e-run2-newer-appport.log`. The committed journals are
+run 2's. Browser sessions (artifact journal): `carriesThePastedSession: false`, kind `abb_`, `cookieAsBearer:
+UNAUTHORIZED`, CSRF 200/403/403, `/appport` and `/mcp` by cookie `UNAUTHORIZED`, sign-out clears the cookie and leaves
+the pasted operator session valid, revocation ends the cookie at the next request.
+
+What changed in the e2e and why: every provider binding moved behind a TLS front (`tests/e2e/_tls.mjs`), because both
+runtimes now refuse plain HTTP in production. The first run failed exactly there: the cross-product checklist's
+binding to Collab Space over `http://localhost` was `INSECURE_TRANSPORT`. The outage steps now close the front with
+Meetings: with the front left up, the outage read as `CONNECTION_LOST` (unknown), since the front accepted the
+connection and then dropped it.
+
+## 5. Unit, typecheck, clean clone, credential scan
+
+| Check | Result |
+|---|---|
+| Collab Space `npm test`, `tsc --noEmit` | 52/52; clean |
+| Clean clone of `29d478f`: `npm ci`, `tsc`, `npm test`, `npm run build`, `npm run build:artifact` | all exit 0; 52/52; `artifact/dist-app/collab-space.app` built |
+| FeltKit full unit suite (`packages/sdk`, final branch) | 1171 of 1174 pass; the one failure is `generation.test.ts` "real provider", an external AI gateway answering HTTP 402 (the same failure on the Slice 6 baseline) |
+| AppBoundry full vitest (final branch) | 8 failed files out of 250, exactly the 8 that failed in the Slice 6 run (all also failing on the base commit): cloud-portal invocation-ledger and platform-origin, agent security and shared-installer, runtime pr86/pr87/pr88, cli external-owned-fastapi. A ninth, `agents-restart.test.ts`, was caused by this slice (its out-of-process host's loopback binding lacked the development opt-in) and is fixed in `897d638`: 3/3 |
+| Token-pattern scan (`fks_`, `fkb_`, `abs_`, `abb_`, `fka_`, `Bearer …`) of `docs/evidence`, both e2e logs, both parity logs | 0 matches |
+
 # Evidence (Slice 6: unified application interoperability and trust)
 
 Recorded on 2026-12-10, Node 26.15.0, on these branches:

@@ -33,7 +33,7 @@
   {
     "step": "introduced into a workspace and shown on its canvas",
     "request": "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }",
-    "instance": "pi_6QTGLNHjB0sLB4RbpaSMNA",
+    "instance": "pi_KSd9EwfeZuUIDeZbASVrUA",
     "package": {
       "format": "appboundry.app/1",
       "id": "checklist",
@@ -70,8 +70,8 @@
     },
     "shownOn": [
       {
-        "object": "ob_mLTdFHH1AmZMuS9bbzH_eQ",
-        "canvas": "cv_TCcxcZRb17yz18moAABdfw"
+        "object": "ob_1W_AKq-fuOO7ntH9iXaHRg",
+        "canvas": "cv_slwW9nkEoeyrKuhXKhuv1g"
       }
     ],
     "notHeld": [
@@ -83,7 +83,7 @@
   {
     "step": "the package host created and used the instance",
     "host": "AppBoundry 1.16.0 (real runtime, production environment, HTTP)",
-    "instanceRef": "mxhmyfj4d66132482233",
+    "instanceRef": "mxhqprpue569b36a8934",
     "items": [
       "Pricing page",
       "Status page"
@@ -92,9 +92,9 @@
   {
     "step": "bound: the workspace records where the package host runs the instance",
     "binding": {
-      "endpoint": "http://127.0.0.1:44955/appport",
-      "instanceRef": "mxhmyfj4d66132482233",
-      "boundAt": 1796911910212,
+      "endpoint": "http://127.0.0.1:41397/appport",
+      "instanceRef": "mxhqprpue569b36a8934",
+      "boundAt": 1796918224564,
       "boundBy": {
         "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
         "type": "user",
@@ -107,7 +107,7 @@
     "format": "collab-space.workspace/4",
     "packageInstances": [
       {
-        "rid": "pi_6QTGLNHjB0sLB4RbpaSMNA",
+        "rid": "pi_KSd9EwfeZuUIDeZbASVrUA",
         "package": "checklist@1.1.0",
         "artifactSha256": "a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd",
         "config": {
@@ -115,9 +115,9 @@
           "maxItems": 5
         },
         "binding": {
-          "endpoint": "http://127.0.0.1:44955/appport",
-          "instanceRef": "mxhmyfj4d66132482233",
-          "boundAt": 1796911910212,
+          "endpoint": "http://127.0.0.1:41397/appport",
+          "instanceRef": "mxhqprpue569b36a8934",
+          "boundAt": 1796918224564,
           "boundBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
@@ -138,8 +138,8 @@
   },
   {
     "step": "removed from the workspace; the package host's instance and state are untouched",
-    "canvasObjectRemoved": "ob_mLTdFHH1AmZMuS9bbzH_eQ",
-    "instanceRemoved": "pi_6QTGLNHjB0sLB4RbpaSMNA",
+    "canvasObjectRemoved": "ob_1W_AKq-fuOO7ntH9iXaHRg",
+    "instanceRemoved": "pi_KSd9EwfeZuUIDeZbASVrUA",
     "packageHostStillHas": [
       "Pricing page",
       "Status page"

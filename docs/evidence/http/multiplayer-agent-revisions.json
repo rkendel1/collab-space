@@ -3,16 +3,16 @@
     "label": "agent creates a note",
     "request": {
       "method": "POST",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/objects"
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/objects"
     },
     "status": 201,
     "response": {
       "ok": true,
       "value": {
-        "id": "urn:collab-space:object:ob_usXXfBNF9QSdXfj4XikOOw",
-        "rid": "ob_usXXfBNF9QSdXfj4XikOOw",
-        "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
-        "canvasRid": "cv_vtRS1LUqM9FfH-O8pVgxWA",
+        "id": "urn:collab-space:object:ob_O_G-2Ab56CbYZJzQqUIn2w",
+        "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
+        "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
+        "canvasRid": "cv_NQoEpFv-fF9ffEcoN_xnaw",
         "type": "note",
         "x": 0,
         "y": 0,
@@ -23,12 +23,12 @@
           "text": "draft"
         },
         "revision": 1,
-        "createdAt": 1796911889640,
+        "createdAt": 1796918205370,
         "createdBy": {
           "id": "agent:scout",
           "type": "agent"
         },
-        "updatedAt": 1796911889640,
+        "updatedAt": 1796918205370,
         "updatedBy": {
           "id": "agent:scout",
           "type": "agent"
@@ -40,7 +40,7 @@
           "content": 1
         },
         "summary": "draft",
-        "path": "/w/shared-board/o/ob_usXXfBNF9QSdXfj4XikOOw"
+        "path": "/w/shared-board/o/ob_O_G-2Ab56CbYZJzQqUIn2w"
       }
     }
   },
@@ -48,7 +48,7 @@
     "label": "agent's stale text change (If-Match: \"1\")",
     "request": {
       "method": "PATCH",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/objects/ob_usXXfBNF9QSdXfj4XikOOw",
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/objects/ob_O_G-2Ab56CbYZJzQqUIn2w",
       "headers": {
         "if-match": "\"1\""
       },
@@ -66,7 +66,7 @@
         "message": "This object changed after revision 1 (content): it is at revision 2. Nothing was written.",
         "details": {
           "reason": "stale_revision",
-          "rid": "ob_usXXfBNF9QSdXfj4XikOOw",
+          "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
           "baseRevision": 1,
           "revision": 2,
           "conflictingFields": [
@@ -78,10 +78,10 @@
             "displayName": "Owner"
           },
           "current": {
-            "id": "urn:collab-space:object:ob_usXXfBNF9QSdXfj4XikOOw",
-            "rid": "ob_usXXfBNF9QSdXfj4XikOOw",
-            "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
-            "canvasRid": "cv_vtRS1LUqM9FfH-O8pVgxWA",
+            "id": "urn:collab-space:object:ob_O_G-2Ab56CbYZJzQqUIn2w",
+            "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
+            "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
+            "canvasRid": "cv_NQoEpFv-fF9ffEcoN_xnaw",
             "type": "note",
             "x": 0,
             "y": 0,
@@ -92,12 +92,12 @@
               "text": "owner's text"
             },
             "revision": 2,
-            "createdAt": 1796911889640,
+            "createdAt": 1796918205370,
             "createdBy": {
               "id": "agent:scout",
               "type": "agent"
             },
-            "updatedAt": 1796911889663,
+            "updatedAt": 1796918205389,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -110,18 +110,18 @@
               "content": 2
             },
             "summary": "owner's text",
-            "path": "/w/shared-board/o/ob_usXXfBNF9QSdXfj4XikOOw"
+            "path": "/w/shared-board/o/ob_O_G-2Ab56CbYZJzQqUIn2w"
           }
         }
       },
-      "requestId": "req_84fdf5ba-941b-489e-b458-43271626bb6f"
+      "requestId": "req_452005d6-ffee-4281-a11d-c0093083d15e"
     }
   },
   {
     "label": "agent moves it, based on revision 1 (no conflict: geometry unchanged since)",
     "request": {
       "method": "PATCH",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/objects/ob_usXXfBNF9QSdXfj4XikOOw",
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/objects/ob_O_G-2Ab56CbYZJzQqUIn2w",
       "body": {
         "x": 40,
         "baseRevision": 1
@@ -131,10 +131,10 @@
     "response": {
       "ok": true,
       "value": {
-        "id": "urn:collab-space:object:ob_usXXfBNF9QSdXfj4XikOOw",
-        "rid": "ob_usXXfBNF9QSdXfj4XikOOw",
-        "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
-        "canvasRid": "cv_vtRS1LUqM9FfH-O8pVgxWA",
+        "id": "urn:collab-space:object:ob_O_G-2Ab56CbYZJzQqUIn2w",
+        "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
+        "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
+        "canvasRid": "cv_NQoEpFv-fF9ffEcoN_xnaw",
         "type": "note",
         "x": 40,
         "y": 0,
@@ -145,12 +145,12 @@
           "text": "owner's text"
         },
         "revision": 3,
-        "createdAt": 1796911889640,
+        "createdAt": 1796918205370,
         "createdBy": {
           "id": "agent:scout",
           "type": "agent"
         },
-        "updatedAt": 1796911889680,
+        "updatedAt": 1796918205406,
         "updatedBy": {
           "id": "agent:scout",
           "type": "agent"
@@ -162,7 +162,7 @@
           "content": 2
         },
         "summary": "owner's text",
-        "path": "/w/shared-board/o/ob_usXXfBNF9QSdXfj4XikOOw"
+        "path": "/w/shared-board/o/ob_O_G-2Ab56CbYZJzQqUIn2w"
       }
     }
   },
@@ -170,16 +170,16 @@
     "label": "agent joins presence",
     "request": {
       "method": "POST",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/presence"
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/presence"
     },
     "status": 201,
     "response": {
       "ok": true,
       "value": {
-        "lease": "mxhmxzq87d36db2573c8",
-        "workspace": "ws_Swb0QGzHTmttMFikaSXzig",
+        "lease": "mxhqpcz44da377e68486",
+        "workspace": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
         "ttlMs": 30000,
-        "expiresAt": 1796911919695,
+        "expiresAt": 1796918235424,
         "heartbeatMs": 10000,
         "color": "#12a594"
       }
@@ -189,16 +189,16 @@
     "label": "who is here",
     "request": {
       "method": "GET",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/presence"
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/presence"
     },
     "status": 200,
     "response": {
       "ok": true,
       "value": {
-        "workspace": "ws_Swb0QGzHTmttMFikaSXzig",
+        "workspace": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
         "participants": [
           {
-            "lease": "mxhmxzq87d36db2573c8",
+            "lease": "mxhqpcz44da377e68486",
             "principalId": "agent:scout",
             "type": "agent",
             "displayName": "agent:scout",
@@ -207,14 +207,14 @@
             "client": "agent",
             "canvasRid": null,
             "activity": "editing",
-            "objectRid": "ob_usXXfBNF9QSdXfj4XikOOw",
-            "since": 1796911889695,
-            "lastSeenAt": 1796911889695,
-            "activeAt": 1796911889695,
-            "expiresAt": 1796911919695
+            "objectRid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
+            "since": 1796918205424,
+            "lastSeenAt": 1796918205424,
+            "activeAt": 1796918205423,
+            "expiresAt": 1796918235424
           },
           {
-            "lease": "mxhmxzqh3d98ecc38c11",
+            "lease": "mxhqpczefddc4219dff1",
             "principalId": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Owner",
@@ -224,10 +224,10 @@
             "canvasRid": null,
             "activity": "viewing",
             "objectRid": null,
-            "since": 1796911889705,
-            "lastSeenAt": 1796911889705,
-            "activeAt": 1796911889704,
-            "expiresAt": 1796911919705
+            "since": 1796918205434,
+            "lastSeenAt": 1796918205434,
+            "activeAt": 1796918205434,
+            "expiresAt": 1796918235434
           }
         ]
       }
@@ -237,7 +237,7 @@
     "label": "object history",
     "request": {
       "method": "GET",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/objects/ob_usXXfBNF9QSdXfj4XikOOw/history"
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/objects/ob_O_G-2Ab56CbYZJzQqUIn2w/history"
     },
     "status": 200,
     "response": {
@@ -245,24 +245,24 @@
       "value": {
         "items": [
           {
-            "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
+            "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
             "seq": 4,
             "op": "object.created",
             "resource": {
               "kind": "object",
-              "rid": "ob_usXXfBNF9QSdXfj4XikOOw"
+              "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w"
             },
             "actor": {
               "id": "agent:scout",
               "type": "agent"
             },
-            "at": 1796911889641,
+            "at": 1796918205370,
             "toRevision": 1,
-            "requestId": "req_248ba442-d644-4cfd-9134-0b9ccc4abc89",
+            "requestId": "req_60e2c219-1405-46a2-8bf0-a69780fc0dd0",
             "after": {
-              "rid": "ob_usXXfBNF9QSdXfj4XikOOw",
-              "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
-              "canvasRid": "cv_vtRS1LUqM9FfH-O8pVgxWA",
+              "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w",
+              "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
+              "canvasRid": "cv_NQoEpFv-fF9ffEcoN_xnaw",
               "type": "note",
               "x": 0,
               "y": 0,
@@ -279,12 +279,12 @@
                 "canvas": 1,
                 "content": 1
               },
-              "createdAt": 1796911889640,
+              "createdAt": 1796918205370,
               "createdBy": {
                 "id": "agent:scout",
                 "type": "agent"
               },
-              "updatedAt": 1796911889640,
+              "updatedAt": 1796918205370,
               "updatedBy": {
                 "id": "agent:scout",
                 "type": "agent"
@@ -292,25 +292,25 @@
             }
           },
           {
-            "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
+            "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
             "seq": 5,
             "op": "object.updated",
             "resource": {
               "kind": "object",
-              "rid": "ob_usXXfBNF9QSdXfj4XikOOw"
+              "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w"
             },
             "actor": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "at": 1796911889663,
+            "at": 1796918205390,
             "fromRevision": 1,
             "toRevision": 2,
             "fields": [
               "content"
             ],
-            "requestId": "req_ac024154-6f27-44c7-858b-2920a83e2749",
+            "requestId": "req_495dcea8-df54-48b4-9f01-69ff05c66221",
             "before": {
               "content": {
                 "text": "draft"
@@ -323,24 +323,24 @@
             }
           },
           {
-            "workspaceRid": "ws_Swb0QGzHTmttMFikaSXzig",
+            "workspaceRid": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
             "seq": 6,
             "op": "object.updated",
             "resource": {
               "kind": "object",
-              "rid": "ob_usXXfBNF9QSdXfj4XikOOw"
+              "rid": "ob_O_G-2Ab56CbYZJzQqUIn2w"
             },
             "actor": {
               "id": "agent:scout",
               "type": "agent"
             },
-            "at": 1796911889680,
+            "at": 1796918205406,
             "fromRevision": 2,
             "toRevision": 3,
             "fields": [
               "x"
             ],
-            "requestId": "req_3c4bc287-a14e-440e-b6b3-e1439cbdf1bc",
+            "requestId": "req_be7480ef-9fbf-4272-9a6d-ad6ad31503ab",
             "before": {
               "x": 0
             },
@@ -357,7 +357,7 @@
     "label": "revoked agent writes",
     "request": {
       "method": "PATCH",
-      "path": "/v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/objects/ob_usXXfBNF9QSdXfj4XikOOw"
+      "path": "/v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/objects/ob_O_G-2Ab56CbYZJzQqUIn2w"
     },
     "status": 403,
     "response": {
@@ -366,17 +366,17 @@
         "code": "FORBIDDEN",
         "message": "This needs write access to the workspace; you have none.",
         "details": {
-          "workspace": "ws_Swb0QGzHTmttMFikaSXzig",
+          "workspace": "ws_Vd6dCRmYHwG07hCdFCoLNQ",
           "level": "none",
           "needed": "write",
           "requestAccess": {
             "capability": "workspace.requestaccess",
             "function": "sharing:requestAccess",
-            "rest": "POST /v1/workspaces/ws_Swb0QGzHTmttMFikaSXzig/access-requests"
+            "rest": "POST /v1/workspaces/ws_Vd6dCRmYHwG07hCdFCoLNQ/access-requests"
           }
         }
       },
-      "requestId": "req_ddccd634-a9d5-4e85-bf0b-b6056a097590"
+      "requestId": "req_01cab042-b1bd-4149-9746-6b43fb6c3ca8"
     }
   }
 ]
