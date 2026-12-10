@@ -6,7 +6,7 @@
  */
 
 /** Resource identifier prefixes. A resource id (rid) is global, immutable and survives export/import. */
-export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_", invitation: "iv_" } as const;
+export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_", invitation: "iv_", session: "se_", decision: "dc_", commitment: "cm_" } as const;
 export type ResourceKind = keyof typeof RID_PREFIX;
 
 /** urn:collab-space:<kind>:<rid> — the hosting-independent name of a resource. */
@@ -38,16 +38,19 @@ export const paths = {
   canvas: (ref: string, canvasRid: string) => `/w/${encodeURIComponent(ref)}/c/${encodeURIComponent(canvasRid)}`,
   object: (ref: string, objectRid: string) => `/w/${encodeURIComponent(ref)}/o/${encodeURIComponent(objectRid)}`,
   api: (ref: string) => `/v1/workspaces/${encodeURIComponent(ref)}`,
+  session: (ref: string, rid: string) => `/w/${encodeURIComponent(ref)}/s/${encodeURIComponent(rid)}`,
+  decision: (ref: string, rid: string) => `/w/${encodeURIComponent(ref)}/d/${encodeURIComponent(rid)}`,
+  commitment: (ref: string, rid: string) => `/w/${encodeURIComponent(ref)}/m/${encodeURIComponent(rid)}`,
 };
 
-/** Parses /w/<ref>[/c/<canvas>|/o/<object>] (optionally with a trailing ".json"). */
-export function parseWorkspacePath(pathname: string): { ref: string; canvas?: string; object?: string; json: boolean } | null {
-  const m = /^\/w\/([^/]+?)(?:\/(c|o)\/([^/]+?))?(\.json)?\/?$/.exec(pathname);
+/** Parses /w/<ref>[/c/<canvas>|/o/<object>|/s/<session>|/d/<decision>|/m/<commitment>] (optionally with ".json"). */
+export function parseWorkspacePath(pathname: string): { ref: string; canvas?: string; object?: string; session?: string; decision?: string; commitment?: string; json: boolean } | null {
+  const m = /^\/w\/([^/]+?)(?:\/(c|o|s|d|m)\/([^/]+?))?(\.json)?\/?$/.exec(pathname);
   if (!m) return null;
   const ref = decodeURIComponent(m[1]!);
-  const out: { ref: string; canvas?: string; object?: string; json: boolean } = { ref, json: Boolean(m[4]) };
-  if (m[2] === "c") out.canvas = decodeURIComponent(m[3]!);
-  if (m[2] === "o") out.object = decodeURIComponent(m[3]!);
+  const out: { ref: string; canvas?: string; object?: string; session?: string; decision?: string; commitment?: string; json: boolean } = { ref, json: Boolean(m[4]) };
+  const key = ({ c: "canvas", o: "object", s: "session", d: "decision", m: "commitment" } as const)[m[2] as "c"];
+  if (key) out[key] = decodeURIComponent(m[3]!);
   return out;
 }
 
@@ -221,7 +224,9 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
 
 /* ------------------------------------------------------------------ export format */
 
-export const EXPORT_FORMAT = "collab-space.workspace/1";
+/** Version 2 adds sessions, decisions and commitments (Slice 3). Imports accept both. */
+export const EXPORT_FORMAT = "collab-space.workspace/2";
+export const EXPORT_FORMATS_ACCEPTED = ["collab-space.workspace/1", "collab-space.workspace/2"] as const;
 export const DISCOVERY_PROTOCOL = "collab-space.discovery/1";
 export const API_VERSION = "v1";
 
@@ -289,8 +294,73 @@ export function colorFor(principalId: string): string {
   for (let i = 0; i < principalId.length; i++) h = Math.imul(h ^ principalId.charCodeAt(i), 16777619);
   return PARTICIPANT_COLORS[(h >>> 0) % PARTICIPANT_COLORS.length]!;
 }
+/** The browser paints a participant colour through the product token of the same value
+ *  (--collab-space-participant-N in src/styles.css), never as a literal; the API keeps the value. */
+export function participantPaint(color: string | null | undefined): string {
+  const i = PARTICIPANT_COLORS.indexOf(color as (typeof PARTICIPANT_COLORS)[number]);
+  return i < 0 ? "var(--stack-color-text-muted)" : `var(--collab-space-participant-${i})`;
+}
 
 /** Invitations: what an invitation may grant, and for how long at most. */
 export const INVITATION_ROLES = ["viewer", "editor"] as const;
 export const INVITATION_MAX_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const INVITATION_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+// ── Continuity: sessions, decisions, commitments (Slice 3, ADR 013–015) ─────────────────────────────
+//
+// Explicit records with explicit lifecycles. Nothing here infers a decision or an owner: every state change
+// is a call by an authorized principal, recorded with its actor in the workspace history.
+
+export const SESSION_STATUSES = ["planned", "active", "completed"] as const;
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+export const DECISION_STATUSES = ["proposed", "accepted", "rejected", "superseded"] as const;
+export type DecisionStatus = (typeof DECISION_STATUSES)[number];
+export const COMMITMENT_STATUSES = ["open", "in_progress", "blocked", "completed", "cancelled"] as const;
+export type CommitmentStatus = (typeof COMMITMENT_STATUSES)[number];
+/** Commitments still to be done. */
+export const OUTSTANDING: readonly CommitmentStatus[] = ["open", "in_progress", "blocked"];
+
+/** What an evidence reference may point at, and how it relates to the record holding it. */
+export const REF_KINDS = ["object", "canvas", "session", "decision", "commitment", "change"] as const;
+export type RefKind = (typeof REF_KINDS)[number];
+export const REF_RELATIONS = ["supports", "source", "related"] as const;
+export type RefRelation = (typeof REF_RELATIONS)[number];
+export const MAX_REFS = 50;
+
+/** Session lifecycle: planned → active → completed. Returns a problem, or null when allowed. */
+export function sessionTransition(from: SessionStatus, to: SessionStatus): string | null {
+  if (from === "planned" && to === "active") return null;
+  if (from === "active" && to === "completed") return null;
+  return `A ${from} session cannot become ${to} (planned → active → completed).`;
+}
+
+/** Decision lifecycle: proposed → accepted | rejected; accepted → superseded (by another accepted decision). */
+export function decisionTransition(from: DecisionStatus, to: DecisionStatus): string | null {
+  if (from === "proposed" && (to === "accepted" || to === "rejected")) return null;
+  if (from === "accepted" && to === "superseded") return null;
+  return `A ${from} decision cannot become ${to}.`;
+}
+
+/** Commitment status: any change among open, in_progress, blocked, completed, cancelled; a finished one only reopens. */
+export function commitmentTransition(from: CommitmentStatus, to: CommitmentStatus): string | null {
+  if (from === to) return `The commitment is already ${to}.`;
+  if ((from === "completed" || from === "cancelled") && to !== "open") return `A ${from} commitment can only be reopened (status "open").`;
+  return null;
+}
+
+/** A due date is a calendar date, YYYY-MM-DD (no time zone is implied). */
+export function dueDateProblem(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "dueDate is a calendar date, YYYY-MM-DD.";
+  const d = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? `${value} is not a calendar date.` : null;
+}
+
+/**
+ * Whole-record revision check for continuity records (one revision per record, no field groups: they are
+ * small forms edited deliberately, not dragged). base must be the current revision.
+ */
+export function revisionProblem(current: number, base: number): { kind: "invalid"; problem: string } | { kind: "stale" } | null {
+  if (!Number.isInteger(base) || base < 1) return { kind: "invalid", problem: "baseRevision is a positive integer: the revision you read." };
+  if (base > current) return { kind: "invalid", problem: `baseRevision ${base} is ahead of the record (revision ${current}).` };
+  return base < current ? { kind: "stale" } : null;
+}

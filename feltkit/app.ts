@@ -7,7 +7,7 @@
  * the `rid` field, which survives export and import into any other deployment.
  */
 import { feltkit, s } from "@feltdb/feltkit";
-import { OBJECT_TYPES, effectiveLevel, initialRevisions } from "../shared/model.js";
+import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, effectiveLevel, initialRevisions } from "../shared/model.js";
 
 export const app = feltkit({
   name: "collab-space",
@@ -205,6 +205,117 @@ export const changes = app.collection(
     after: s.optional(s.unknown()),
   },
   { indexes: [{ fields: ["workspaceRid", "seq"] }, { fields: ["subjectRid", "seq"] }] },
+);
+
+/* ------------------------------------------------------------------ continuity (Slice 3, ADR 013–015) */
+
+/**
+ * A reference from a continuity record to what supports it: an object (at the revision seen), a canvas,
+ * another session, decision or commitment, or one history entry (seq). A pointer, never a copy: the referenced
+ * content stays where it is, and its history stays readable if it is later changed or deleted.
+ */
+const evidenceRef = s.object({
+  kind: s.enum(REF_KINDS),
+  rid: s.string(),
+  /** The referenced record's revision when the reference was made (objects, sessions, decisions, commitments). */
+  revision: s.optional(s.number()),
+  /** For kind "change": the history entry (seq) referenced; rid is then that change's resource. */
+  seq: s.optional(s.number()),
+  relation: s.enum(REF_RELATIONS),
+  note: s.optional(s.string()),
+  addedBy: actor,
+  addedAt: s.number(),
+});
+/** A principal named on a record (assignee, owner, participant): checked to hold access when it was named. */
+const principalRef = s.object({ id: s.string(), type: s.string(), displayName: s.optional(s.string()) });
+
+export const sessions = app.collection(
+  "sessions",
+  {
+    rid: s.string(),
+    workspaceRid: s.string(),
+    title: s.string(),
+    description: s.string(),
+    status: s.enum(SESSION_STATUSES),
+    scheduledStart: s.optional(s.number()),
+    scheduledEnd: s.optional(s.number()),
+    startedAt: s.optional(s.number()),
+    startedBy: s.optional(actor),
+    endedAt: s.optional(s.number()),
+    endedBy: s.optional(actor),
+    canvasRids: s.array(s.string()),
+    participants: s.array(principalRef),
+    refs: s.array(evidenceRef),
+    revision: s.number(),
+    createdAt: s.number(),
+    createdBy: actor,
+    updatedAt: s.number(),
+    updatedBy: actor,
+  },
+  { unique: [["rid"]], indexes: [{ fields: ["workspaceRid", "createdAt"] }] },
+);
+
+export const decisions = app.collection(
+  "decisions",
+  {
+    rid: s.string(),
+    workspaceRid: s.string(),
+    sessionRid: s.optional(s.string()),
+    title: s.string(),
+    statement: s.string(),
+    status: s.enum(DECISION_STATUSES),
+    owner: s.optional(principalRef),
+    refs: s.array(evidenceRef),
+    /** Who accepted or rejected it, when, and why (the explicit act that made it so). */
+    decidedAt: s.optional(s.number()),
+    decidedBy: s.optional(actor),
+    decisionNote: s.optional(s.string()),
+    supersedes: s.optional(s.string()),
+    supersededBy: s.optional(s.string()),
+    supersededAt: s.optional(s.number()),
+    revision: s.number(),
+    createdAt: s.number(),
+    createdBy: actor,
+    updatedAt: s.number(),
+    updatedBy: actor,
+  },
+  { unique: [["rid"]], indexes: [{ fields: ["workspaceRid", "createdAt"] }, { fields: ["sessionRid"] }] },
+);
+
+export const commitments = app.collection(
+  "commitments",
+  {
+    rid: s.string(),
+    workspaceRid: s.string(),
+    sessionRid: s.optional(s.string()),
+    title: s.string(),
+    description: s.string(),
+    status: s.enum(COMMITMENT_STATUSES),
+    assignee: s.optional(principalRef),
+    /** assignee.id, indexed: "assigned to me" across workspaces. */
+    assigneeId: s.optional(s.string()),
+    dueDate: s.optional(s.string()),
+    refs: s.array(evidenceRef),
+    statusChangedAt: s.number(),
+    statusChangedBy: actor,
+    statusNote: s.optional(s.string()),
+    revision: s.number(),
+    createdAt: s.number(),
+    createdBy: actor,
+    updatedAt: s.number(),
+    updatedBy: actor,
+  },
+  { unique: [["rid"]], indexes: [{ fields: ["workspaceRid", "createdAt"] }, { fields: ["sessionRid"] }, { fields: ["assigneeId"] }] },
+);
+
+/**
+ * A principal's own "seen up to" mark in a workspace: the history seq they last marked as seen. Personal
+ * state, set only by its principal; not workspace content (not in the history, not exported).
+ */
+export const checkpoints = app.collection(
+  "checkpoints",
+  { workspaceRid: s.string(), principalId: s.string(), seq: s.number(), at: s.number() },
+  { unique: [["workspaceRid", "principalId"]] },
 );
 
 /**

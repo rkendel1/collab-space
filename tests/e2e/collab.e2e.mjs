@@ -23,9 +23,15 @@ after(async () => {
   await browser?.close();
 });
 
-const viewport = { width: 1280, height: 800 };
+const viewport = { width: 1440, height: 900 };
+/** A point on the canvas background whatever the layout: the top-right corner, clear of the toolbars and of new objects. */
+async function blankAt(page) {
+  const canvas = page.locator('[data-testid="canvas"]');
+  const b = await canvas.boundingBox();
+  await canvas.click({ position: { x: Math.round(b.width - 30), y: 30 } });
+}
 const obj = (page, text) => page.locator('[data-testid="object"]', { hasText: text });
-const blank = (page) => page.locator('[data-testid="canvas"]').click({ position: { x: 1200, y: 600 } });
+const blank = (page) => blankAt(page);
 
 async function session(user) {
   const ctx = await browser.newContext({ viewport });
@@ -62,7 +68,7 @@ async function pair(name) {
   await ada.page.getByRole("button", { name: "Share / invite" }).click();
   await ada.page.getByLabel("Invitation role").selectOption("editor");
   await ada.page.getByRole("button", { name: "Create invite link" }).click();
-  const link = await ada.page.getByTestId("invite-link").inputValue();
+  const link = await ada.page.getByLabel("Invite link").inputValue();
   await ada.page.getByRole("button", { name: "Close" }).click();
   await lin.page.goto(link);
   await lin.page.getByRole("button", { name: "Accept invitation" }).click();
@@ -109,7 +115,7 @@ test("invitation link: Lin accepts once; presence shows both people; the link ca
 
     // A revoked invitation does not work.
     await ada.page.getByRole("button", { name: "Create invite link" }).click();
-    const second = await ada.page.getByTestId("invite-link").inputValue();
+    const second = await ada.page.getByLabel("Invite link").inputValue();
     assert.notEqual(second, link);
     await ada.page.getByTestId("invitations").getByRole("button", { name: "Revoke" }).click();
     await ada.page.getByTestId("invitations").locator("li").waitFor({ state: "detached" });

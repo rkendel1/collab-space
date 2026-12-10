@@ -490,3 +490,137 @@ test("invitations over HTTP: the token is shown once, accepted once, never liste
   assert.ok((heartbeatWrites.presence ?? 0) >= 10, "each heartbeat renews the lease record");
   await srv.stop();
 });
+
+/* ------------------------------------------------------------------ Slice 3: continuity over HTTP */
+
+const appport = (base, token, name, input) =>
+  call(base, "POST", "/appport", { token, body: { protocol: "appport/1", type: "request", requestId: `req_${Math.random().toString(36).slice(2)}`, capability: { name, version: 1 }, input } });
+const mcpCall = async (base, token, name, args) => {
+  const r = await fetch(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) });
+  return { status: r.status, text: await r.text() };
+};
+
+test("continuity over HTTP: days after a workshop (and a restart), a new agent discovers, is granted, reads where things stand, catches up from a checkpoint and contributes under the same rules (REST, function API, AppPort, MCP)", async () => {
+  const state = mkdtempSync(join(tmpdir(), "collab-c-"));
+  const agent = issueAgentSession(state, "agent:archivist");
+  const outsider = issueAgentSession(state, "agent:outsider");
+  const port = await freePort();
+  const origin = `http://localhost:${port}`;
+  let srv = await startServer({ state, port, origin });
+  const log = [];
+  const rec = (label, req, res) => log.push({ label, request: req, status: res.status, response: res.json ?? res.text.slice(0, 600) });
+
+  // The workshop: a session, an accepted decision with evidence, a commitment.
+  const owner = await signUp(srv.base, "owner@example.org", "Owner");
+  const ws = (await fn(srv.base, "mutation", "workspaces:create", { name: "Export Workshop" }, owner.token)).json.value;
+  const api = `/v1/workspaces/${ws.rid}`;
+  const note = (await call(srv.base, "POST", `${api}/objects`, { token: owner.token, body: { canvas: ws.config.defaultCanvas, type: "note", x: 0, y: 0, content: { text: "Customers asked for CSV twice" } } })).json.value;
+  const session = await call(srv.base, "POST", `${api}/sessions`, { token: owner.token, body: { title: "Export workshop", canvases: [ws.config.defaultCanvas] } });
+  assert.equal(session.status, 201, session.text);
+  assert.equal(session.headers.get("etag"), '"1"');
+  const started = await call(srv.base, "POST", `${api}/sessions/${session.json.value.rid}/start`, { token: owner.token, headers: { "if-match": '"1"' }, body: {} });
+  assert.equal(started.json.value.status, "active", started.text);
+  const proposed = await call(srv.base, "POST", `${api}/decisions`, { token: owner.token, body: { title: "Ship CSV export first", statement: "CSV in January; XLSX later.", session: session.json.value.rid, refs: [{ kind: "object", rid: note.rid, relation: "supports" }] } });
+  assert.equal(proposed.json.value.status, "proposed");
+  const accepted = await call(srv.base, "POST", `${api}/decisions/${proposed.json.value.rid}/accept`, { token: owner.token, headers: { "if-match": '"1"' }, body: { note: "Agreed by the room" } });
+  assert.equal(accepted.json.value.status, "accepted", accepted.text);
+  const commitment = await call(srv.base, "POST", `${api}/commitments`, { token: owner.token, body: { title: "Write the CSV spec", assignee: owner.id, dueDate: "2027-01-15", session: session.json.value.rid, refs: [{ kind: "decision", rid: proposed.json.value.rid, relation: "source" }] } });
+  assert.equal(commitment.status, 201, commitment.text);
+  await call(srv.base, "POST", `${api}/sessions/${session.json.value.rid}/complete`, { token: owner.token, body: { baseRevision: 2 } });
+
+  // Days later: the deployment has restarted.
+  await srv.stop();
+  srv = await startServer({ state, port, origin });
+
+  // 1. Discovery says where continuity lives; the URL alone and the agent's credential grant nothing.
+  const wk = await call(srv.base, "GET", "/.well-known/collab-space");
+  assert.equal(wk.json.continuity.continuity, `${origin}/v1/workspaces/{ref}/continuity`);
+  const blind = await call(srv.base, "GET", `${api}/continuity`, { token: agent });
+  rec("GET continuity (agent, no grant)", {}, blind);
+  assert.equal(blind.status, 403);
+  assert.equal(blind.text.includes("CSV"), false, "nothing leaks before access");
+  for (const path of [`${api}/sessions`, `${api}/decisions`, `${api}/commitments`, `${api}/decisions/${proposed.json.value.rid}`]) assert.equal((await call(srv.base, "GET", path, { token: agent })).status, 403, path);
+  assert.equal((await call(srv.base, "GET", `${api}/continuity`)).status, 401, "anonymous");
+  const caps = await call(srv.base, "GET", `${api}/capabilities`, { token: agent });
+  assert.equal(caps.json.value.operations.find((o) => o.name === "continuity.get").allowed, false);
+
+  // 2. It asks; the owner grants editor.
+  const asked = await call(srv.base, "POST", `${api}/access-requests`, { token: agent, body: { role: "editor", message: "I keep export work moving." } });
+  await fn(srv.base, "mutation", "sharing:decide", { ref: ws.rid, requestId: asked.json.value.requestId, approve: true }, owner.token);
+
+  // 3. Where things stand: structured, attributed, bounded.
+  const view = await call(srv.base, "GET", `${api}/continuity?limit=10`, { token: agent });
+  rec("GET continuity (granted)", {}, view);
+  assert.equal(view.status, 200, view.text);
+  const v = view.json.value;
+  assert.equal(v.workspace.level, "write");
+  assert.deepEqual(v.sessions.completed.items.map((x) => [x.rid, x.status]), [[session.json.value.rid, "completed"]]);
+  assert.deepEqual(v.decisions.accepted.items.map((x) => [x.title, x.decidedBy.id, x.refs[0].rid]), [["Ship CSV export first", owner.id, note.rid]]);
+  assert.deepEqual(v.commitments.outstanding.items.map((x) => [x.title, x.assignee.id, x.dueDate]), [["Write the CSV spec", owner.id, "2027-01-15"]]);
+  assert.equal(v.commitments.outstanding.more, false);
+  const evidenceObj = await call(srv.base, "GET", `${api}/objects/${note.rid}`, { token: agent });
+  assert.equal(evidenceObj.json.value.content.text, "Customers asked for CSV twice", "evidence resolves through the ordinary API");
+  const cp = await call(srv.base, "PUT", `${api}/checkpoint`, { token: agent, body: {} });
+  assert.equal(cp.json.value.seq, v.checkpoint.seq);
+
+  // 4. The same view through every interface, under the same authority.
+  const viaFn = await fn(srv.base, "query", "continuity:view", { ref: ws.rid }, agent);
+  assert.deepEqual(viaFn.json.value.decisions.accepted.items.map((x) => x.rid), [proposed.json.value.rid]);
+  const viaPort = await appport(srv.base, agent, "workspace.continuity", { ref: ws.rid });
+  rec("POST /appport workspace.continuity", { capability: "workspace.continuity" }, viaPort);
+  assert.equal(viaPort.status, 200, viaPort.text);
+  assert.match(viaPort.text, /Ship CSV export first/);
+  const viaMcp = await mcpCall(srv.base, agent, "workspace_continuity", { ref: ws.rid });
+  assert.equal(viaMcp.status, 200);
+  assert.match(viaMcp.text, /Write the CSV spec/);
+  const outsiderPort = await appport(srv.base, outsider, "workspace.continuity", { ref: ws.rid });
+  assert.doesNotMatch(outsiderPort.text, /Ship CSV/, "no grant, no data, through AppPort either");
+  assert.equal(outsiderPort.json.ok, false, outsiderPort.text);
+  assert.equal(outsiderPort.json.error.code, "FORBIDDEN", outsiderPort.text);
+  const outsiderMcp = await mcpCall(srv.base, outsider, "workspace_continuity", { ref: ws.rid });
+  assert.doesNotMatch(outsiderMcp.text, /Ship CSV/, "nor MCP");
+  assert.match(outsiderMcp.text, /"isError":true/, outsiderMcp.text);
+  assert.match(outsiderMcp.text, /do not have access/, outsiderMcp.text);
+
+  // 5. People keep working; the agent catches up from its checkpoint.
+  const c = commitment.json.value;
+  const moved = await call(srv.base, "POST", `${api}/commitments/${c.rid}/status`, { token: owner.token, body: { status: "in_progress", baseRevision: 1 } });
+  assert.equal(moved.json.value.status, "in_progress", moved.text);
+  const mine = await call(srv.base, "GET", `${api}/my-work`, { token: agent });
+  rec("GET my-work (agent)", {}, mine);
+  assert.deepEqual(mine.json.value.changesSince.items.map((x) => [x.op, x.actor.id]), [["commitment.status_changed", owner.id]]);
+  const since = await call(srv.base, "GET", `${api}/continuity?since=${v.checkpoint.seq}`, { token: agent });
+  assert.deepEqual(since.json.value.changes.items.map((x) => x.op), ["commitment.status_changed"]);
+
+  // 6. It contributes, attributed to itself, under the revision rules.
+  const stale = await call(srv.base, "POST", `${api}/commitments/${c.rid}/status`, { token: agent, headers: { "if-match": '"1"' }, body: { status: "completed" } });
+  rec("POST commitment status (agent, stale If-Match)", { "if-match": '"1"' }, stale);
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json.error.details.reason, "stale_revision");
+  assert.equal(stale.json.error.details.current.status, "in_progress");
+  const proposal = await call(srv.base, "POST", `${api}/decisions`, { token: agent, body: { title: "Offer JSON export next", refs: [{ kind: "decision", rid: proposed.json.value.rid, relation: "related" }] } });
+  rec("POST decisions (agent proposal)", {}, proposal);
+  assert.equal(proposal.status, 201);
+  assert.equal(proposal.json.value.status, "proposed");
+  const task = await call(srv.base, "POST", `${api}/commitments`, { token: agent, body: { title: "Draft the JSON schema", assignee: "agent:archivist", refs: [{ kind: "decision", rid: proposal.json.value.rid, relation: "source" }] } });
+  assert.deepEqual(task.json.value.assignee, { id: "agent:archivist", type: "agent" });
+  const invented = await call(srv.base, "POST", `${api}/commitments`, { token: agent, body: { title: "x", assignee: "the design team" } });
+  assert.equal(invented.status, 400);
+  assert.equal(invented.json.error.details.reason, "not_a_participant");
+
+  // 7. People see it, attributed, and decide explicitly.
+  const forOwner = await call(srv.base, "GET", `${api}/decisions?status=proposed`, { token: owner.token });
+  assert.deepEqual(forOwner.json.value.items.map((x) => [x.title, x.createdBy.id, x.createdBy.type]), [["Offer JSON export next", "agent:archivist", "agent"]]);
+  const hist = await call(srv.base, "GET", `${api}/decisions/${proposal.json.value.rid}/history`, { token: owner.token });
+  assert.deepEqual(hist.json.value.items.map((x) => [x.op, x.actor.id]), [["decision.proposed", "agent:archivist"]]);
+
+  // 8. Revocation applies at once, everywhere.
+  const grants = await fn(srv.base, "query", "sharing:list", { ref: ws.rid }, owner.token);
+  const g = grants.json.value.grants.find((x) => x.principalId === "agent:archivist" && !x.revokedAt);
+  await fn(srv.base, "mutation", "sharing:revoke", { ref: ws.rid, grantId: g.grantId }, owner.token);
+  assert.equal((await call(srv.base, "GET", `${api}/continuity`, { token: agent })).status, 403);
+  assert.equal((await call(srv.base, "POST", `${api}/decisions/${proposal.json.value.rid}/accept`, { token: agent, body: { baseRevision: 1 } })).status, 403);
+  assert.doesNotMatch((await mcpCall(srv.base, agent, "workspace_continuity", { ref: ws.rid })).text, /Ship CSV/);
+  evidence("continuity-reentry", log);
+  await srv.stop();
+});

@@ -23,7 +23,13 @@ after(async () => {
   await browser?.close();
 });
 
-const viewport = { width: 1280, height: 800 };
+const viewport = { width: 1440, height: 900 };
+/** A point on the canvas background whatever the layout: the top-right corner, clear of the toolbars and of new objects. */
+async function blankAt(page) {
+  const canvas = page.locator('[data-testid="canvas"]');
+  const b = await canvas.boundingBox();
+  await canvas.click({ position: { x: Math.round(b.width - 30), y: 30 } });
+}
 const obj = (page, text) => page.locator('[data-testid="object"]', { hasText: text });
 const boxOf = async (locator) => {
   const style = await locator.evaluate((el) => ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) }));
@@ -51,7 +57,7 @@ async function addNote(page, text) {
   const editor = page.getByLabel("Note text");
   await editor.waitFor();
   await editor.fill(text);
-  await page.locator('[data-testid="canvas"]').click({ position: { x: 1200, y: 600 } }); // background: blur → save
+  await blankAt(page); // background: blur → save
   await obj(page, text).waitFor();
 }
 
@@ -72,7 +78,7 @@ test("create a workspace, add/edit/move/resize/delete objects, and restore exact
     await page.getByRole("toolbar").getByRole("button", { name: "Card" }).click();
     await page.getByLabel("Card title").fill("Card A");
     await page.getByLabel("Card body").fill("Details of A");
-    await page.locator('[data-testid="canvas"]').click({ position: { x: 1200, y: 600 } });
+    await blankAt(page);
     await obj(page, "Card A").waitFor();
 
     // A link, through the dialog.
@@ -108,10 +114,12 @@ test("create a workspace, add/edit/move/resize/delete objects, and restore exact
     // Edit the note's text in place.
     await obj(page, "First note").dblclick({ position: { x: 10, y: 10 } });
     await page.getByLabel("Note text").fill("First note, edited");
-    await page.locator('[data-testid="canvas"]').click({ position: { x: 1200, y: 600 } });
+    await blankAt(page);
     await obj(page, "First note, edited").waitFor();
 
-    // Delete the card with the keyboard.
+    // Delete the card with the keyboard. (Clear the selection first: a selected object is drawn on top, and the
+    // edited note, moved and enlarged above, now overlaps the card.)
+    await blankAt(page);
     await obj(page, "Card A").click();
     await page.keyboard.press("Delete");
     await obj(page, "Card A").waitFor({ state: "detached" });
@@ -124,11 +132,14 @@ test("create a workspace, add/edit/move/resize/delete objects, and restore exact
     await page.screenshot({ path: `${SHOTS}/01-canvas-after-refresh.png` });
 
     // A second canvas, and switching between them.
-    page.once("dialog", (d) => d.accept("Research"));
+    // A stack-ui Dialog asks for the name (no browser prompt).
     await page.getByRole("button", { name: "New canvas" }).click();
-    await page.locator(".tab.on", { hasText: "Research" }).waitFor();
+    const named = page.getByRole("dialog", { name: "New canvas" });
+    await named.getByLabel("Canvas name").fill("Research");
+    await named.getByRole("button", { name: "Create canvas" }).click();
+    await page.getByRole("tab", { name: "Research", selected: true }).waitFor();
     await addNote(page, "On the research canvas");
-    await page.getByRole("button", { name: "Main", exact: true }).click();
+    await page.getByRole("tab", { name: "Main", exact: true }).click();
     await obj(page, "First note, edited").waitFor();
     assert.equal(await obj(page, "On the research canvas").count(), 0);
     assert.deepEqual(errors, []);
@@ -146,9 +157,9 @@ test("share the URL: a second browser session requests access, is approved, coll
     const path = await newWorkspace(a, `Shared ${Date.now()}`);
     await addNote(a, "Owner's note");
     await a.getByRole("button", { name: "Share" }).click();
-    const url = await a.getByTestId("canonical-url").inputValue();
+    const url = await a.getByLabel("Workspace URL").inputValue();
     assert.equal(new URL(url).pathname, path);
-    assert.match(await a.getByTestId("urn").inputValue(), /^urn:collab-space:workspace:ws_/);
+    assert.match(await a.getByLabel("Identity (independent of any host)").inputValue(), /^urn:collab-space:workspace:ws_/);
     await a.screenshot({ path: `${SHOTS}/02-share-panel.png` });
 
     // Another session opens the URL: private, nothing shown.
@@ -157,7 +168,7 @@ test("share the URL: a second browser session requests access, is approved, coll
     await b.getByTestId("access-screen").getByText("This workspace is private").waitFor();
     assert.equal(await b.locator('[data-testid="object"]').count(), 0);
     // Signs in as Lin: still no access; a URL grants nothing.
-    await b.selectOption('select[aria-label="Signed in as"]', "lin");
+    await b.getByLabel("Signed in as").selectOption("lin");
     await b.getByText("You don’t have access yet").waitFor();
     await b.getByPlaceholder("A note for the owner (optional)").fill("Can I help?");
     await b.getByRole("button", { name: "Request access" }).click();
@@ -179,15 +190,15 @@ test("share the URL: a second browser session requests access, is approved, coll
     await a.screenshot({ path: `${SHOTS}/04-live-collaboration.png` });
 
     // Public read-only: an anonymous session can read but has no editing tools.
-    await a.getByTestId("public-toggle").click(); // server-controlled: wait for the server's answer, not the checkbox
-    await a.locator(".badge.public").waitFor();
+    await a.getByLabel("Anyone with the address can read (public, read-only)").click(); // server-controlled: wait for the server's answer, not the checkbox
+    await a.locator('[data-testid="visibility"][data-visibility="public"]').waitFor();
     const c = await anon.newPage();
     await c.goto(url);
     await obj(c, "Lin's note").waitFor();
     await c.getByTestId("access-level").getByText("Read only").waitFor();
     assert.equal(await c.getByRole("toolbar").count(), 0);
-    await a.getByTestId("public-toggle").click();
-    await a.locator(".badge.private").waitFor();
+    await a.getByLabel("Anyone with the address can read (public, read-only)").click();
+    await a.locator('[data-testid="visibility"][data-visibility="private"]').waitFor();
     await c.reload();
     await c.getByTestId("access-screen").waitFor();
 
@@ -224,7 +235,7 @@ test("zoom and pan change only the view; signing out and back in restores the sa
     const path = await newWorkspace(page, `View ${Date.now()}`);
     await addNote(page, "Stays put");
     const before = await boxOf(obj(page, "Stays put"));
-    const layer = page.locator('[data-testid="canvas"] .layer');
+    const layer = page.locator('[data-testid="canvas"] .collab-space-layer');
     const transform = () => layer.evaluate((el) => el.style.transform);
 
     // Zoom in twice and out once: 100% → 120% → 144% → 120%.

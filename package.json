@@ -12,10 +12,14 @@
     "deploy": "feltkit deploy",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node scripts/e2e.mjs",
-    "test:container": "scripts/container-smoke.sh"
+    "test:container": "scripts/container-smoke.sh",
+    "check:stack-ui": "node scripts/stack-ui-conformance.mjs"
   },
   "dependencies": {
     "@feltdb/feltkit": "^0.6.3",
+    "@stack-ui/core": "0.11.0",
+    "@stack-ui/react": "0.11.0",
+    "@stack-ui/tokens": "0.11.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

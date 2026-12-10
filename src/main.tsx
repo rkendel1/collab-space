@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@feltdb/feltkit/client";
 import { FeltKitProvider } from "@feltdb/feltkit/react";
 import { App } from "./App";
+// The design foundation first (tokens, then components), then this product's own stylesheet.
+import "@stack-ui/tokens/tokens.css";
+import "@stack-ui/core/core.css";
 import "./styles.css";
 
 // Same origin as the page: `feltkit dev` serves the app, its functions, and AppPort together.

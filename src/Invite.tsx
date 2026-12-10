@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
+import { Alert, Button, Loading, PageHeader } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
 import { navigate } from "./util";
 
@@ -36,29 +37,35 @@ export function Invite({ signedIn, onError }: { signedIn: boolean; onError: (e: 
     const reason = (info.error.details as { reason?: string } | undefined)?.reason;
     return <Box title="This invitation cannot be used">{REASONS[reason ?? ""] ?? info.error.message}</Box>;
   }
-  if (!info.data) return <div className="center muted">Opening invitation…</div>;
+  if (!info.data) return <Loading what="invitation" />;
   const i = info.data;
   const enough = i.yourLevel === "admin" || i.yourLevel === "write" || (i.yourLevel === "read" && i.role === "viewer");
   return (
-    <div className="center">
-      <div className="card narrow stack" data-testid="invitation">
-        <h1>{i.workspace.name}</h1>
-        <p>
-          {i.invitedBy.displayName ?? i.invitedBy.id} invited you to {i.role === "editor" ? "edit" : "view"} this workspace.
-        </p>
-        <p className="muted small">Expires {new Date(i.expiresAt).toLocaleString()}.</p>
-        {!i.usable && (
-          <p className="error-text" data-testid="invitation-state">
-            {REASONS[i.reason ?? ""] ?? i.reason}
-          </p>
-        )}
-        {i.usable && enough && <p data-testid="invitation-state">You already have this access.</p>}
+    <div className="collab-space-narrow" data-testid="invitation">
+      <PageHeader
+        title={i.workspace.name}
+        description={`${i.invitedBy.displayName ?? i.invitedBy.id} invited you to ${i.role === "editor" ? "edit" : "view"} this workspace.`}
+        meta={`Expires ${new Date(i.expiresAt).toLocaleString()}.`}
+      />
+      {!i.usable && (
+        <Alert tone="attention" attrs={{ "data-testid": "invitation-state" }}>
+          {REASONS[i.reason ?? ""] ?? i.reason}
+        </Alert>
+      )}
+      {i.usable && enough && (
+        <Alert tone="info" attrs={{ "data-testid": "invitation-state" }}>
+          You already have this access.
+        </Alert>
+      )}
+      <div className="collab-space-row">
         {enough ? (
-          <button onClick={() => (history.replaceState(null, "", "/invite"), navigate(i.workspace.path))}>Open the workspace</button>
+          <Button variant="primary" label="Open the workspace" onClick={() => (history.replaceState(null, "", "/invite"), navigate(i.workspace.path))} />
         ) : (
           i.usable && (
-            <button
-              disabled={busy}
+            <Button
+              variant="primary"
+              label="Accept invitation"
+              busy={busy}
               onClick={async () => {
                 setBusy(true);
                 try {
@@ -70,9 +77,7 @@ export function Invite({ signedIn, onError }: { signedIn: boolean; onError: (e: 
                   setBusy(false);
                 }
               }}
-            >
-              Accept invitation
-            </button>
+            />
           )
         )}
       </div>
@@ -82,13 +87,11 @@ export function Invite({ signedIn, onError }: { signedIn: boolean; onError: (e: 
 
 function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="center">
-      <div className="card narrow stack" data-testid="invitation">
-        <h1>{title}</h1>
-        <p className="muted" data-testid="invitation-state">
-          {children}
-        </p>
-      </div>
+    <div className="collab-space-narrow" data-testid="invitation">
+      <PageHeader title={title} />
+      <p className="collab-space-muted" data-testid="invitation-state">
+        {children}
+      </p>
     </div>
   );
 }

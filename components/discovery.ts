@@ -48,7 +48,7 @@ export function discoveryDocument(origin: string) {
     origin,
     resolve: {
       workspaceUrl: `${origin}/w/{ref}`,
-      note: "{ref} is a workspace rid (ws_…), its slug, or a former slug (redirected). GET it with Accept: application/json for its description. /w/{ref}/c/{canvasRid} and /w/{ref}/o/{objectRid} address a canvas and an object.",
+      note: "{ref} is a workspace rid (ws_…), its slug, or a former slug (redirected). GET it with Accept: application/json for its description. /w/{ref}/c/{canvasRid}, /w/{ref}/o/{objectRid}, /w/{ref}/s/{sessionRid}, /w/{ref}/d/{decisionRid} and /w/{ref}/m/{commitmentRid} address a canvas, an object, a session, a decision and a commitment.",
       identity: "urn:collab-space:workspace:{rid} names a workspace independently of any origin. The rid is kept when a workspace is exported and imported elsewhere.",
     },
     authentication: {
@@ -68,6 +68,11 @@ export function discoveryDocument(origin: string) {
       mcp: { endpoint: `${origin}/mcp`, note: "Needs a bearer token." },
     },
     objectTypes: OBJECT_TYPES,
+    continuity: {
+      note: "To pick up a workspace: GET /v1/workspaces/{ref}/continuity (sessions, accepted and proposed decisions, outstanding commitments, the current checkpoint seq), later ?since=<seq> for what changed after it. Needs read access; proposing decisions and recording commitments need write access, and accepting a decision is always a separate explicit call.",
+      continuity: `${origin}/v1/workspaces/{ref}/continuity`,
+      myWork: `${origin}/v1/workspaces/{ref}/my-work`,
+    },
     exportFormat: EXPORT_FORMAT,
   };
 }
@@ -100,6 +105,34 @@ const REST = [
   { method: "GET", path: "/v1/workspaces/{ref}/invitations", kind: "query", fn: "sharing:invitationList" },
   { method: "POST", path: "/v1/workspaces/{ref}/invitations", kind: "mutation", fn: "sharing:invite", body: ["role", "ttlMs", "intendedFor", "note"] },
   { method: "DELETE", path: "/v1/workspaces/{ref}/invitations/{invitation}", kind: "mutation", fn: "sharing:revokeInvitation", args: { ref: "ref", invitation: "invitation" } },
+  // Continuity (Slice 3)
+  { method: "GET", path: "/v1/workspaces/{ref}/continuity", kind: "query", fn: "continuity:view", query: ["since", "limit"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/my-work", kind: "query", fn: "continuity:mine", query: ["since"] },
+  { method: "PUT", path: "/v1/workspaces/{ref}/checkpoint", kind: "mutation", fn: "continuity:checkpoint", body: ["seq"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/assignees", kind: "query", fn: "continuity:assignees" },
+  { method: "GET", path: "/v1/workspaces/{ref}/sessions", kind: "query", fn: "sessions:list", query: ["status", "cursor", "limit"] },
+  { method: "POST", path: "/v1/workspaces/{ref}/sessions", kind: "mutation", fn: "sessions:create", body: ["title", "description", "scheduledStart", "scheduledEnd", "canvases", "participants", "refs"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/sessions/{rid}", kind: "query", fn: "sessions:get", args: { rid: "rid" } },
+  { method: "PATCH", path: "/v1/workspaces/{ref}/sessions/{rid}", kind: "mutation", fn: "sessions:update", body: ["title", "description", "scheduledStart", "scheduledEnd", "canvases", "participants", "refs", "baseRevision"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/sessions/{rid}/start", kind: "mutation", fn: "sessions:start", body: ["baseRevision"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/sessions/{rid}/complete", kind: "mutation", fn: "sessions:complete", body: ["baseRevision"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/workspaces/{ref}/sessions/{rid}/history", kind: "query", fn: "sessions:history", query: ["after", "limit"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/workspaces/{ref}/decisions", kind: "query", fn: "decisions:list", query: ["status", "session", "cursor", "limit"] },
+  { method: "POST", path: "/v1/workspaces/{ref}/decisions", kind: "mutation", fn: "decisions:propose", body: ["title", "statement", "session", "owner", "refs"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/decisions/{rid}", kind: "query", fn: "decisions:get", args: { rid: "rid" } },
+  { method: "PATCH", path: "/v1/workspaces/{ref}/decisions/{rid}", kind: "mutation", fn: "decisions:update", body: ["title", "statement", "session", "owner", "refs", "baseRevision"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/decisions/{rid}/accept", kind: "mutation", fn: "decisions:accept", body: ["baseRevision", "note"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/decisions/{rid}/reject", kind: "mutation", fn: "decisions:reject", body: ["baseRevision", "note"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/decisions/{rid}/supersede", kind: "mutation", fn: "decisions:supersede", body: ["baseRevision", "by"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/workspaces/{ref}/decisions/{rid}/history", kind: "query", fn: "sessions:history", query: ["after", "limit"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/workspaces/{ref}/commitments", kind: "query", fn: "commitments:list", query: ["status", "outstanding", "assignee", "session", "cursor", "limit"] },
+  { method: "POST", path: "/v1/workspaces/{ref}/commitments", kind: "mutation", fn: "commitments:create", body: ["title", "description", "session", "assignee", "dueDate", "refs"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/commitments/{rid}", kind: "query", fn: "commitments:get", args: { rid: "rid" } },
+  { method: "PATCH", path: "/v1/workspaces/{ref}/commitments/{rid}", kind: "mutation", fn: "commitments:update", body: ["title", "description", "dueDate", "session", "refs", "baseRevision"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/commitments/{rid}/status", kind: "mutation", fn: "commitments:setStatus", body: ["status", "note", "baseRevision"], args: { rid: "rid" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/commitments/{rid}/assign", kind: "mutation", fn: "commitments:assign", body: ["assignee", "baseRevision"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/workspaces/{ref}/commitments/{rid}/history", kind: "query", fn: "sessions:history", query: ["after", "limit"], args: { rid: "rid" } },
+  { method: "GET", path: "/v1/my/commitments", kind: "query", fn: "continuity:assignedToMe", query: ["limit"], args: {} },
   { method: "POST", path: "/v1/invitations/accept", kind: "mutation", fn: "sharing:acceptInvitation", body: ["token"], args: {} },
 ] as const;
 
@@ -176,7 +209,7 @@ export default defineComponent((ctx) => {
 
   async function handleWorkspaceUrl(request: IncomingMessage, response: ServerResponse, url: URL) {
     const parsed = parseWorkspacePath(url.pathname);
-    if (!parsed) return send(response, 404, { error: { code: "NOT_FOUND", message: "Workspace addresses are /w/<ref>, /w/<ref>/c/<canvasRid> or /w/<ref>/o/<objectRid>." } });
+    if (!parsed) return send(response, 404, { error: { code: "NOT_FOUND", message: "Workspace addresses are /w/<ref>, optionally followed by /c/<canvasRid>, /o/<objectRid>, /s/<sessionRid>, /d/<decisionRid> or /m/<commitmentRid>." } });
     const origin = originFor(request);
     const described = await callAsCaller(request, "query", "workspaces:describe", { ref: parsed.ref });
     if (!described.body?.ok) return send(response, described.status, described.body);
@@ -210,6 +243,10 @@ export default defineComponent((ctx) => {
     };
     // A canvas or object address: say what it names (the content itself is behind the API).
     if (parsed.canvas) body.target = { kind: "canvas", id: `urn:collab-space:canvas:${parsed.canvas}`, objects: `${origin}/v1/workspaces/${d.identity.rid}/objects?canvas=${encodeURIComponent(parsed.canvas)}` };
+    for (const [key, kind, plural] of [["session", "session", "sessions"], ["decision", "decision", "decisions"], ["commitment", "commitment", "commitments"]] as const) {
+      const rid = parsed[key];
+      if (rid) body.target = { kind, id: `urn:collab-space:${kind}:${rid}`, url: `${origin}/v1/workspaces/${d.identity.rid}/${plural}/${encodeURIComponent(rid)}` };
+    }
     if (parsed.object) body.target = { kind: "object", id: `urn:collab-space:object:${parsed.object}`, url: `${origin}/v1/workspaces/${d.identity.rid}/objects/${encodeURIComponent(parsed.object)}` };
     return send(response, 200, body, { link: `<${identity.canonicalUrl}>; rel="canonical"` });
   }
@@ -249,7 +286,7 @@ export default defineComponent((ctx) => {
       for (const q of route.query) {
         const v = url.searchParams.get(q);
         if (v === null) continue;
-        args[q] = q === "limit" || q === "after" || q === "baseRevision" ? Number(v) : v;
+        args[q] = q === "limit" || q === "after" || q === "since" || q === "baseRevision" ? Number(v) : q === "outstanding" ? v === "true" : v;
       }
     }
     if ("fixed" in route) Object.assign(args, route.fixed);
@@ -263,7 +300,7 @@ export default defineComponent((ctx) => {
       for (const k of route.body) if (body[k] !== undefined) args[k] = body[k];
     }
     const ifMatch = /^(?:W\/)?"?(\d+)"?$/.exec(String(request.headers["if-match"] ?? "").trim());
-    if (ifMatch && args.baseRevision === undefined && (route.fn === "objects:update" || route.fn === "objects:remove")) args.baseRevision = Number(ifMatch[1]);
+    if (ifMatch && args.baseRevision === undefined && (route.fn === "objects:update" || route.fn === "objects:remove" || /^(sessions|decisions|commitments):(update|start|complete|accept|reject|supersede|setStatus|assign)$/.test(route.fn))) args.baseRevision = Number(ifMatch[1]);
     let result = await callAsCaller(request, route.kind, route.fn, args);
     // A commit-time race (someone committed between this call's read and its commit) is a CONFLICT that wrote
     // nothing and is safe to retry. Running it again gives the real answer: applied (the other change touched
@@ -271,7 +308,7 @@ export default defineComponent((ctx) => {
     for (let attempt = 0; attempt < 3 && route.kind === "mutation" && isCommitRace(result.body); attempt++) result = await callAsCaller(request, route.kind, route.fn, args);
     if (!result.body?.ok) return send(response, result.status, result.body);
     const value = result.body.value;
-    const etag = route.fn.startsWith("objects:") && typeof value?.revision === "number" && typeof value?.rid === "string" ? { etag: `"${value.revision}"` } : {};
+    const etag = /^(objects|sessions|decisions|commitments):/.test(route.fn) && typeof value?.revision === "number" && typeof value?.rid === "string" ? { etag: `"${value.revision}"` } : {};
     return send(response, method === "POST" ? 201 : 200, { ok: true, value }, etag);
   }
 

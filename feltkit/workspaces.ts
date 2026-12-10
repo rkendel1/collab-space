@@ -7,9 +7,9 @@
  * workspace's own grant.
  */
 import { fail, s } from "@feltdb/feltkit";
-import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, atLeast, initialRevisions, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
+import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, EXPORT_FORMATS_ACCEPTED, atLeast, initialRevisions, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
 import { type Out, capabilitiesOut, changeOut, exportOut, workspaceOut } from "./_contracts.js";
-import { app, canvases, changes, grants, objects, relationships, slugAliases, workspaces } from "./app.js";
+import { app, canvases, changes, commitments, decisions, grants, objects, relationships, sessions, slugAliases, workspaces } from "./app.js";
 import { actorOf, clampLimit, findWorkspace, levelOn, newRid, presentChange, record, requireWorkspace, strip, type WorkspaceDoc, insertDoc } from "./_access.js";
 
 /** The published shape of a workspace: identity, addresses (paths only; the edge adds the origin), and the caller's level. */
@@ -219,6 +219,31 @@ function operationsFor(rid: string, level: AccessLevel) {
     op("invitations.list", "GET", `${base}/invitations`, "admin", "workspace.invitations", "sharing:invitationList"),
     op("invitations.create", "POST", `${base}/invitations`, "admin", "workspace.invite", "sharing:invite"),
     op("invitations.revoke", "DELETE", `${base}/invitations/{invitationRid}`, "admin", "workspace.revokeinvitation", "sharing:revokeInvitation"),
+    // Continuity (Slice 3): sessions, decisions, commitments, and the views built from them.
+    op("continuity.get", "GET", `${base}/continuity?since={seq}&limit={limit}`, "read", "workspace.continuity", "continuity:view"),
+    op("mywork.get", "GET", `${base}/my-work?since={seq}`, "read", "workspace.mywork", "continuity:mine"),
+    op("checkpoint.set", "PUT", `${base}/checkpoint`, "read", "workspace.checkpoint", "continuity:checkpoint"),
+    op("assignees.list", "GET", `${base}/assignees`, "write", "workspace.assignees", "continuity:assignees"),
+    op("sessions.list", "GET", `${base}/sessions?status={status}&cursor={cursor}&limit={limit}`, "read", "session.list", "sessions:list"),
+    op("sessions.get", "GET", `${base}/sessions/{sessionRid}`, "read", "session.get", "sessions:get"),
+    op("sessions.create", "POST", `${base}/sessions`, "write", "session.create", "sessions:create"),
+    op("sessions.update", "PATCH", `${base}/sessions/{sessionRid}`, "write", "session.update", "sessions:update"),
+    op("sessions.start", "POST", `${base}/sessions/{sessionRid}/start`, "write", "session.start", "sessions:start"),
+    op("sessions.complete", "POST", `${base}/sessions/{sessionRid}/complete`, "write", "session.complete", "sessions:complete"),
+    op("decisions.list", "GET", `${base}/decisions?status={status}&session={sessionRid}&cursor={cursor}&limit={limit}`, "read", "decision.list", "decisions:list"),
+    op("decisions.get", "GET", `${base}/decisions/{decisionRid}`, "read", "decision.get", "decisions:get"),
+    op("decisions.propose", "POST", `${base}/decisions`, "write", "decision.propose", "decisions:propose"),
+    op("decisions.update", "PATCH", `${base}/decisions/{decisionRid}`, "write", "decision.update", "decisions:update"),
+    op("decisions.accept", "POST", `${base}/decisions/{decisionRid}/accept`, "write", "decision.accept", "decisions:accept"),
+    op("decisions.reject", "POST", `${base}/decisions/{decisionRid}/reject`, "write", "decision.reject", "decisions:reject"),
+    op("decisions.supersede", "POST", `${base}/decisions/{decisionRid}/supersede`, "write", "decision.supersede", "decisions:supersede"),
+    op("commitments.list", "GET", `${base}/commitments?status={status}&outstanding={bool}&assignee={principalId}&session={sessionRid}&cursor={cursor}&limit={limit}`, "read", "commitment.list", "commitments:list"),
+    op("commitments.get", "GET", `${base}/commitments/{commitmentRid}`, "read", "commitment.get", "commitments:get"),
+    op("commitments.create", "POST", `${base}/commitments`, "write", "commitment.create", "commitments:create"),
+    op("commitments.update", "PATCH", `${base}/commitments/{commitmentRid}`, "write", "commitment.update", "commitments:update"),
+    op("commitments.status", "POST", `${base}/commitments/{commitmentRid}/status`, "write", "commitment.status", "commitments:setStatus"),
+    op("commitments.assign", "POST", `${base}/commitments/{commitmentRid}/assign`, "write", "commitment.assign", "commitments:assign"),
+    op("records.history", "GET", `${base}/{sessions|decisions|commitments}/{rid}/history?after={seq}`, "read", "record.history", "sessions:history"),
   ];
 }
 
@@ -259,7 +284,7 @@ export const exportWorkspace = app.query({
   access: "public",
   args: { ref: s.string() },
   returns: exportOut,
-  capability: { name: "workspace.export", description: `The whole workspace as one portable document (${EXPORT_FORMAT}): identity, canvases, objects, relationships, slug aliases and history. Owner only.` },
+  capability: { name: "workspace.export", description: `The whole workspace as one portable document (${EXPORT_FORMAT}): identity, canvases, objects, relationships, sessions, decisions, commitments, slug aliases and history. Owner only.` },
   handler: async (ctx, { ref }) => {
     const { workspace: w } = await requireWorkspace(ctx, ref, "admin");
     const all = async (collection: any) => (await ctx.db.find(collection, { workspaceRid: w.rid })).map((r: any) => strip(r));
@@ -272,8 +297,16 @@ export const exportWorkspace = app.query({
       canvases: await all(canvases),
       objects: await all(objects),
       relationships: await all(relationships),
+      sessions: await all(sessions),
+      decisions: await all(decisions),
+      commitments: await all(commitments),
       history,
-      notIncluded: ["grants and access requests (principals are local to a deployment)", "FeltKit sessions and accounts"],
+      notIncluded: [
+        "grants and access requests (principals are local to a deployment)",
+        "FeltKit sessions and accounts",
+        "personal checkpoints",
+        "presence and cursors (ephemeral)",
+      ],
     };
   },
 });
@@ -286,24 +319,25 @@ export const importWorkspace = app.mutation({
   access: "workspaces.create",
   args: { document: s.record(s.unknown()), keepSlug: s.optional(s.boolean()) },
   returns: workspaceOut,
-  capability: { name: "workspace.import", description: `Restore a ${EXPORT_FORMAT} export, preserving resource ids. The caller becomes the owner.` },
+  capability: { name: "workspace.import", description: `Restore a ${EXPORT_FORMATS_ACCEPTED.join(" or ")} export, preserving resource ids. The caller becomes the owner.` },
   handler: async (ctx, { document, keepSlug }) => {
     const me = ctx.auth.requirePrincipal();
     if (me.type !== "user") fail("FORBIDDEN", "Workspaces are owned by people.");
     const doc = document as any;
-    if (doc.format !== EXPORT_FORMAT) fail("INVALID_ARGUMENT", `Not a ${EXPORT_FORMAT} document.`);
+    if (!(EXPORT_FORMATS_ACCEPTED as readonly string[]).includes(doc.format)) fail("INVALID_ARGUMENT", `Not a ${EXPORT_FORMATS_ACCEPTED.join(" or ")} document.`);
     const src = doc.workspace;
     if (!src || typeof src.rid !== "string" || src.rid !== doc.identity?.rid) fail("INVALID_ARGUMENT", "The document's identity and workspace disagree.");
     if ((await findWorkspace(ctx, src.rid)) !== null) fail("CONFLICT", `Workspace ${src.rid} already exists in this deployment.`);
     const list = (v: unknown) => (Array.isArray(v) ? v : []);
     for (const c of list(doc.canvases)) if (c.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A canvas belongs to another workspace.");
     for (const o of list(doc.objects)) if (o.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "An object belongs to another workspace.");
+    for (const x of [...list(doc.sessions), ...list(doc.decisions), ...list(doc.commitments)]) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A session, decision or commitment belongs to another workspace.");
     let slug: string | undefined;
     if (keepSlug !== false && typeof src.slug === "string") slug = (await uniqueSlug(ctx, src.slug)) === src.slug ? src.slug : undefined;
     const now = Date.now();
     const by = actorOf(ctx);
     const { slug: _s, importedFrom: _i, ownerId, ...fields } = src;
-    const w = await insertDoc(ctx, workspaces, { ...fields, ...(slug ? { slug } : {}), ownerId: me.id, updatedAt: now, updatedBy: by, importedFrom: { exportedAt: String(doc.exportedAt), originalOwner: String(ownerId), format: EXPORT_FORMAT } });
+    const w = await insertDoc(ctx, workspaces, { ...fields, ...(slug ? { slug } : {}), ownerId: me.id, updatedAt: now, updatedBy: by, importedFrom: { exportedAt: String(doc.exportedAt), originalOwner: String(ownerId), format: String(doc.format) } });
     for (const alias of list(doc.identity.aliases)) {
       if (typeof alias === "string" && (await uniqueSlug(ctx, alias)) === alias) await ctx.db.insert(slugAliases, { slug: alias, workspaceRid: src.rid, createdAt: now });
     }
@@ -311,6 +345,11 @@ export const importWorkspace = app.mutation({
     // Exports made before revisions existed (Slice 1) start at revision 1.
     for (const o of list(doc.objects)) await ctx.db.insert(objects, typeof o.revision === "number" ? o : { ...o, revision: 1, revs: initialRevisions(1) });
     for (const r of list(doc.relationships)) await ctx.db.insert(relationships, r);
+    // Continuity records keep their rids, statuses, revisions, references and attribution. Named principals
+    // (assignees, owners, participants) are kept as recorded: they may not exist in this deployment until granted.
+    for (const x of list(doc.sessions)) await ctx.db.insert(sessions, x);
+    for (const x of list(doc.decisions)) await ctx.db.insert(decisions, x);
+    for (const x of list(doc.commitments)) await ctx.db.insert(commitments, x);
     // History is carried over in its original order; new seq numbers continue after it.
     for (const h of list(doc.history)) await ctx.db.insert(changes, { ...h, subjectRid: h.resource?.rid, seq: await ctx.db.sequence(`changes:${src.rid}`) });
     await record(ctx, src.rid, "workspace.imported", { kind: "workspace", rid: src.rid }, undefined, { from: doc.exportedAt, originalOwner: ownerId });
