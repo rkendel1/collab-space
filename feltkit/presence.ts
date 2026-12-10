@@ -5,11 +5,84 @@
  *
  * Nothing here is workspace content: no revision, no history record, no export. Identity comes from the
  * verified principal only; no session reference or credential is ever returned.
+ *
+ * FeltKit's runtime only (ADR 019): leases and channels have no AppBoundry host interface, so this module, and the
+ * presence collection and cursor channel it declares, are not part of the artifact (artifact/feltkit has no
+ * presence.ts). It registers itself in feltkit/_host.ts so that sharing.ts ends a revoked principal's presence and
+ * workspace capabilities list presence operations only where presence exists.
  */
 import { fail, s } from "@feltdb/feltkit";
-import { GEOMETRY, colorFor } from "../shared/model.js";
-import { PRESENCE_TTL_MS, app, cursors, presence } from "./app.js";
+import { GEOMETRY, colorFor, effectiveLevel } from "../shared/model.js";
+import { app, grants, workspaces } from "./app.js";
 import { requireWorkspace } from "./_access.js";
+import { hostFeatures } from "./_host.js";
+
+/**
+ * Presence (Slice 2, ADR 010): who is in a workspace now, as FeltKit leases. One lease per browser tab or
+ * agent connection (key: workspace + connection), held by the verified principal, bound to its session,
+ * ending when not renewed within ttlMs, when its session ends, or when the holder's access is revoked.
+ * Ended leases are deleted (history: false): presence is never workspace content.
+ */
+export const PRESENCE_TTL_MS = 30_000;
+export const presence = app.presence(
+  "presence",
+  {
+    workspaceRid: s.string(),
+    connection: s.string({ minLength: 8, maxLength: 64 }),
+    displayName: s.string({ maxLength: 120 }),
+    client: s.enum(["browser", "agent", "api"]),
+    canvasRid: s.optional(s.string()),
+    activity: s.enum(["viewing", "selecting", "editing", "moving", "idle"]),
+    objectRid: s.optional(s.string()),
+    /** Server time of the last non-idle report. */
+    activeAt: s.number(),
+  },
+  { ttlMs: PRESENCE_TTL_MS, history: false, indexes: [{ fields: ["workspaceRid"] }] },
+);
+
+/**
+ * Live cursors (ADR 010): transient messages scoped to one workspace, never written to FeltDB. Receiving one
+ * needs read access to that workspace, checked when subscribing and again before every delivery, so a
+ * revoked participant receives nothing more. The sender's identity is set by the server, never the client.
+ */
+export const cursors = app.channel("workspace.cursor", {
+  message: s.object({
+    connection: s.string(),
+    principalId: s.string(),
+    principalType: s.string(),
+    displayName: s.string(),
+    canvasRid: s.string(),
+    x: s.number(),
+    y: s.number(),
+  }),
+  access: { send: "workspaces.read", receive: "workspaces.read" },
+  authorize: { receive: async ({ principal, scope, db }) => (principal ? canRead(db, principal.id, scope) : false) },
+  maxBytes: 1024,
+  // A browser sends at most ~12 per second; this bounds a misbehaving sender, per principal.
+  quota: { per: "principal", limit: 2400, windowMs: 60_000 },
+  description: "Cursor positions in a workspace, in canvas coordinates.",
+});
+
+async function canRead(db: any, principalId: string, workspaceRid: string): Promise<boolean> {
+  const [w] = await db.find(workspaces, { rid: workspaceRid }, { limit: 1 });
+  if (!w) return false;
+  const mine = await db.find(grants, { workspaceRid, principalId });
+  return effectiveLevel(w, mine, principalId, Date.now()) !== "none";
+}
+
+/**
+ * Ends the presence of a principal in a workspace they can no longer read (after a revocation), in the revoking
+ * transaction. A public workspace stays readable, so presence there is left alone.
+ */
+hostFeatures.presence = {
+  endIfNoAccess: async (ctx, w, principalId) => {
+    const remaining = (await ctx.db.find(grants, { workspaceRid: w.rid, principalId })) as any[];
+    if (effectiveLevel(w as any, remaining, principalId, Date.now()) !== "none") return 0;
+    const leases = (await ctx.db.find(presence, { workspaceRid: w.rid }, { limit: 500 })).filter((l: any) => l.holder === principalId);
+    for (const l of leases) await ctx.presence.end(presence, l.id);
+    return leases.length;
+  },
+};
 
 const ACTIVITIES = ["viewing", "selecting", "editing", "moving", "idle"] as const;
 const connection = s.string({ minLength: 8, maxLength: 64 });

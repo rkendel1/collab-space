@@ -269,3 +269,21 @@ Every decision now carries `standing` (`proposed`, `current`, `historical`, `rej
 (`FORBIDDEN`, `details.reason: "person_required"`). Promotion needs the deployment to be configured with
 `MEETINGS_URL` and `FELTKIT_CREDENTIAL_MEETINGS` (docs/DEPLOYMENT.md).
 
+
+## 10. Host features and the AppBoundry artifact (Slice 5, ADR 019)
+
+- `host:features {}` (capability `host.features`) → `{host: "feltkit"|"appboundry", presence, edge, sources: [{id:
+  "meetings", via: "integration"|"capability", status: "available"|"not_granted"|"not_configured", detail}]}`.
+  Clients use it instead of guessing what an installation offers.
+- On AppBoundry there are no `presence:*` functions and no discovery/REST edge; `workspaces:describe` and
+  `workspaces:capabilities` then list operations without `method`/`path` and without presence operations.
+- `promotions:preview`, `promotions:promote` and `promotions:checkSource` keep their names, arguments and results
+  on both hosts. When Meetings is not bound or not granted they are refused with `FAILED_PRECONDITION`,
+  `details.reason: "source_not_configured"`, `details.code: "NOT_CONFIGURED"`; a source check records
+  `standing: "unavailable"` with that code.
+- A decision promoted on AppBoundry carries `origin.readAs: {principalId: "unreported", via: "capability",
+  outboundId}`: the host's outbound ledger id. capabilities@1 does not report which principal Meetings acted as,
+  and none is claimed (P2). On FeltKit, `via: "integration"` with the principal and authorization decision.
+- Actions are answered once on AppBoundry; do not request `text/event-stream`.
+- Sessions on AppBoundry are operator-issued (`appboundry admin sessions issue`) and sent as `Authorization:
+  Bearer abs_…`.

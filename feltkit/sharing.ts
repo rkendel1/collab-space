@@ -6,20 +6,9 @@
 import { fail, s } from "@feltdb/feltkit";
 import { INVITATION_DEFAULT_TTL_MS, INVITATION_MAX_TTL_MS, ROLE_LEVEL, atLeast, colorFor, effectiveLevel, urnFor, type GrantRole } from "../shared/model.js";
 import { grantOut, invitationOut } from "./_contracts.js";
-import { accessRequests, app, grants, invitations, presence, workspaces } from "./app.js";
+import { accessRequests, app, grants, invitations, workspaces } from "./app.js";
+import { hostFeatures } from "./_host.js";
 import { actorOf, newRid, record, requireWorkspace, strip, insertDoc, type WorkspaceDoc } from "./_access.js";
-
-/**
- * Ends the presence of a principal in a workspace they can no longer read (after a revocation). A public
- * workspace stays readable, so presence there is left alone.
- */
-async function endPresenceIfNoAccess(ctx: any, w: WorkspaceDoc, principalId: string): Promise<number> {
-  const remaining = (await ctx.db.find(grants, { workspaceRid: w.rid, principalId })) as any[];
-  if (effectiveLevel(w, remaining, principalId, Date.now()) !== "none") return 0;
-  const leases = (await ctx.db.find(presence, { workspaceRid: w.rid }, { limit: 500 })).filter((l: any) => l.holder === principalId);
-  for (const l of leases) await ctx.presence.end(presence, l.id);
-  return leases.length;
-}
 
 /** SHA-256 of an invitation token, hex. Only this is stored. */
 async function hashToken(token: string): Promise<string> {
@@ -82,8 +71,8 @@ export const revoke = app.mutation({
     if (g.revokedAt !== undefined) return { grantId, ...strip(g) };
     const next = await ctx.db.patch(grants, g.id, { revokedAt: Date.now(), revokedBy: me.id });
     await record(ctx, w.rid, "grant.revoked", { kind: "workspace", rid: w.rid }, g, next);
-    // Their presence ends now (not at lease expiry), in this same transaction.
-    await endPresenceIfNoAccess(ctx, w, g.principalId);
+    // Where this host has presence (FeltKit), their presence ends now (not at lease expiry), in this same transaction.
+    await hostFeatures.presence?.endIfNoAccess(ctx, w, g.principalId);
     return { grantId, ...strip(next) };
   },
 });

@@ -5,6 +5,7 @@ import { api } from "../feltkit/_generated/api";
 import { atLeast, participantPaint, paths, type AccessLevel } from "../shared/model";
 import { Canvas } from "./Canvas";
 import { usePresence, useParticipants, type PresenceState } from "./presence";
+import { useHostFeatures } from "./host";
 import { WorkPanel, useWorkPanelState, type Detail } from "./Work";
 import { absolute, errorCode, navigate } from "./util";
 
@@ -83,7 +84,10 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
   const [activity, setActivity] = useState<PresenceState>({ activity: "viewing" });
   const onActivity = useCallback((s: PresenceState) => setActivity((p) => (p.canvas === s.canvas && p.activity === s.activity && p.object === s.object ? p : s)), []);
   const wsRid = ws.data?.rid ?? "";
-  const presenceOn = signedIn && Boolean(ws.data);
+  // Presence exists where the host provides it (FeltKit); an AppBoundry host has none (host:features, ADR 019).
+  const features = useHostFeatures();
+  const hasPresence = Boolean(features?.presence);
+  const presenceOn = signedIn && Boolean(ws.data) && hasPresence;
   const { connection, lease, live } = usePresence(wsRid, presenceOn, activity);
   const people = useParticipants(wsRid, presenceOn);
   const participants = people.data?.participants ?? [];
@@ -136,12 +140,12 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
             {list.length > 1 && <Button variant="ghost" size="sm" label="Delete canvas" onClick={() => setAsking("delete-canvas")} />}
           </div>
         )}
-        <Avatars participants={participants} principalId={principalId} connected={live && Boolean(lease)} signedIn={signedIn} />
+        <Avatars participants={participants} principalId={principalId} connected={live && Boolean(lease)} signedIn={signedIn} available={features ? hasPresence : null} />
         <Button label="Work" attrs={{ "data-testid": "work-toggle", "aria-expanded": work.open ? "true" : "false" }} onClick={() => setWork((s) => ({ ...s, open: !s.open }))} />
         <Button label={level === "admin" ? "Share / invite" : "Share"} attrs={{ "aria-expanded": shareOpen ? "true" : "false" }} onClick={() => setShareOpen((v) => !v)} />
       </div>
       <div className="collab-space-workspace__body">
-        <Canvas key={current.rid} workspace={w} canvas={current} canWrite={canWrite} signedIn={signedIn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
+        <Canvas key={current.rid} workspace={w} canvas={current} canWrite={canWrite} signedIn={signedIn} presence={presenceOn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
         {work.open && (
           <WorkPanel
             workspace={w}
@@ -209,7 +213,14 @@ type Person = { principalId: string; displayName: string; color: string; type: s
  * Who is here now, one avatar per principal (several tabs count once), with the connection state of this tab.
  * The avatars are this product's own presence visualization; the connection state is a stack-ui StatusIndicator.
  */
-function Avatars({ participants, principalId, connected, signedIn }: { participants: Person[]; principalId: string | null; connected: boolean; signedIn: boolean }) {
+function Avatars({ participants, principalId, connected, signedIn, available }: { participants: Person[]; principalId: string | null; connected: boolean; signedIn: boolean; available: boolean | null }) {
+  // This host has no presence (an AppBoundry installation): say so, rather than "Reconnecting…".
+  if (available === false)
+    return (
+      <div className="collab-space-presence" data-testid="participants" aria-label="People here now">
+        <StatusIndicator label="Presence not available here" attrs={{ "data-testid": "presence-status", "data-connected": "false", "data-available": "false", title: "This installation's host does not provide live presence or cursors. Everything else is shared as usual." }} />
+      </div>
+    );
   const byPrincipal = new Map<string, { p: Person; tabs: number; active: boolean }>();
   for (const p of participants) {
     const e = byPrincipal.get(p.principalId);

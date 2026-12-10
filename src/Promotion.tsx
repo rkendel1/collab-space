@@ -5,7 +5,8 @@
  * principal there, and the browser shows what that read returned and when. No status is inferred or cached here.
  */
 import { useState } from "react";
-import { useAction, useQueryState } from "@feltdb/feltkit/react";
+import { useQueryState } from "@feltdb/feltkit/react";
+import { useActionCall } from "./useCall";
 import { Alert, Button, Checkbox, Dialog, FieldGroup, Form, FreshnessLabel, MetadataList, ResourceIdentity, Select, StatusIndicator, TextField, type MetadataItem } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
 import { describeError } from "./util";
@@ -35,13 +36,13 @@ type Origin = {
   evidence: { kind: string; id: string; sha256?: string; by?: string; at?: number }[];
   promotedBy: Actor;
   promotedAt: number;
-  readAs: { principalId: string; decisionId?: string };
+  readAs: { principalId: string; decisionId?: string; via?: "integration" | "capability"; outboundId?: string };
   lastCheck?: { at: number; by: Actor; standing: string; sourceStatus?: string; error?: { code: string; message: string } };
 };
 
 /** The provenance of a promoted decision: whose resource it refers to, read as whom, and what the source says now. */
 export function OriginPanel({ rid, origin, onError }: { rid: string; origin: Origin; onError: (e: unknown) => void }) {
-  const check = useAction(api.promotions.checkSource);
+  const check = useActionCall(api.promotions.checkSource);
   const ref = origin.reference;
   const name = SOURCE_NAME[origin.source] ?? ref.application.id;
   const last = origin.lastCheck;
@@ -52,7 +53,15 @@ export function OriginPanel({ rid, origin, onError }: { rid: string; origin: Ori
     ...(ref.resource.within ? [{ label: "Meeting", value: <code>{ref.resource.within}</code> }] : []),
     { label: "Made in the source by", value: `${ref.owner.name} (${ref.owner.kind})` },
     { label: "Status in the source when promoted", value: origin.sourceStatus },
-    { label: "Read through", value: `${ref.capability.name}@${ref.capability.version}, as “${origin.readAs.principalId}” in ${name}${origin.readAs.decisionId ? ` (authorization ${origin.readAs.decisionId})` : ""}` },
+    {
+      label: "Read through",
+      value:
+        origin.readAs.via === "capability"
+          ? // AppBoundry capabilities@1: the operator's binding names the credential; the outcome does not report
+            // which principal Meetings resolved it to, so none is claimed here (docs/SLICE-5-INSPECTION.md, P2).
+            `${ref.capability.name}@${ref.capability.version}, through the operator's capability binding (${name} does not report the principal to this host; outbound ${origin.readAs.outboundId ?? "unrecorded"})`
+          : `${ref.capability.name}@${ref.capability.version}, as “${origin.readAs.principalId}” in ${name}${origin.readAs.decisionId ? ` (authorization ${origin.readAs.decisionId})` : ""}`,
+    },
     { label: "Observed revision", value: <code title={ref.revision.observed}>{ref.revision.observed.slice(0, 19)}…</code> },
     { label: "Promoted", value: `${when(origin.promotedAt)} by ${who(origin.promotedBy)}` },
     { label: "Access to the source", value: ref.access.requirement },
@@ -115,8 +124,8 @@ type Preview = { application: { id: string; version: string }; meeting: { code: 
 
 /** Choose a decision from a meeting in Meetings and bring it in as a proposal, with the evidence the person picks. */
 export function PromoteDialog({ workspaceRid, onClose, onDone }: { workspaceRid: string; onClose: () => void; onDone: (rid: string) => void }) {
-  const preview = useAction(api.promotions.preview);
-  const promote = useAction(api.promotions.promote);
+  const preview = useActionCall(api.promotions.preview);
+  const promote = useActionCall(api.promotions.promote);
   const [meeting, setMeeting] = useState("");
   const [read, setRead] = useState<Preview | null>(null);
   const [decision, setDecision] = useState("");

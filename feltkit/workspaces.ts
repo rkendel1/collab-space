@@ -9,6 +9,7 @@
 import { fail, s } from "@feltdb/feltkit";
 import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, EXPORT_FORMATS_ACCEPTED, atLeast, initialRevisions, paths, slugProblem, slugify, urnFor, type AccessLevel } from "../shared/model.js";
 import { type Out, capabilitiesOut, changeOut, exportOut, workspaceOut } from "./_contracts.js";
+import { hostFeatures } from "./_host.js";
 import { app, canvases, changes, commitments, decisionConsumers, decisions, grants, objects, packageInstances, relationships, sessions, slugAliases, workspaces } from "./app.js";
 import { actorOf, clampLimit, findWorkspace, levelOn, newRid, presentChange, record, requireWorkspace, strip, type WorkspaceDoc, insertDoc } from "./_access.js";
 
@@ -175,7 +176,7 @@ export const describe = app.query({
       level,
       visibility: atLeast(level, "read") ? w.visibility : undefined,
       authentication: { schemes: ["bearer"], note: "Send Authorization: Bearer <FeltKit session token or API key>. A URL is never a credential." },
-      request: { method: "POST", path: `${paths.api(w.rid)}/access-requests`, body: { role: "viewer | editor", message: "string" }, capability: "workspace.requestaccess", requires: "an authenticated principal" },
+      request: { ...(hostFeatures.edge ? { method: "POST", path: `${paths.api(w.rid)}/access-requests` } : {}), body: { role: "viewer | editor", message: "string" }, capability: "workspace.requestaccess", requires: "an authenticated principal" },
     };
     const identity = { id: urnFor("workspace", w.rid), rid: w.rid, canonicalPath: paths.workspace(w.slug ?? w.rid), permalinkPath: paths.workspace(w.rid), resolvedFromAlias: found.viaAlias };
     if (!atLeast(level, "read")) return { status: "access_required" as const, protocol: DISCOVERY_PROTOCOL, identity, access };
@@ -193,9 +194,17 @@ export const describe = app.query({
   },
 });
 
+/**
+ * Every operation on a workspace: its function (/api, AppPort capability) and, where this host runs the REST edge, its
+ * /v1 route. Presence operations only where this host has presence (feltkit/_host.ts).
+ */
 function operationsFor(rid: string, level: AccessLevel) {
   const base = paths.api(rid);
-  const op = (name: string, method: string, path: string, needs: AccessLevel, capability: string, fn: string) => ({ name, method, path, needs, allowed: atLeast(level, needs), capability, function: fn });
+  const op = (name: string, method: string, path: string, needs: AccessLevel, capability: string, fn: string) => ({ name, ...(hostFeatures.edge ? { method, path } : {}), needs, allowed: atLeast(level, needs), capability, function: fn });
+  return operationList(op, base).filter((o) => hostFeatures.presence || !o.function.startsWith("presence:"));
+}
+
+function operationList<T extends { function: string }>(op: (name: string, method: string, path: string, needs: AccessLevel, capability: string, fn: string) => T, base: string): T[] {
   return [
     op("workspace.get", "GET", base, "read", "workspace.get", "workspaces:get"),
     op("canvases.list", "GET", `${base}/canvases`, "read", "canvas.list", "canvases:list"),
@@ -307,7 +316,7 @@ export const exportWorkspace = app.query({
         "grants and access requests (principals are local to a deployment)",
         "FeltKit sessions and accounts",
         "personal checkpoints",
-        "presence and cursors (ephemeral)",
+        "presence and cursors (ephemeral; FeltKit hosts only)",
         "package artifacts and package state (a package instance is exported as its package reference and configuration only)",
         "other products' resources (a promoted decision is exported with its reference to the source, never the source record)",
       ],

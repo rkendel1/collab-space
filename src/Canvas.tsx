@@ -58,6 +58,8 @@ interface CanvasProps {
   canvas: { rid: string; viewport: View; name: string };
   canWrite: boolean;
   signedIn: boolean;
+  /** Whether live presence and cursors run here (the host provides them, and the viewer is signed in). */
+  presence: boolean;
   focusObject?: string;
   connection: string;
   participants: Participant[];
@@ -65,7 +67,7 @@ interface CanvasProps {
   onError: (e: unknown) => void;
 }
 
-export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, connection, participants, onActivity, onError }: CanvasProps) {
+export function Canvas({ workspace, canvas, canWrite, signedIn, presence, focusObject, connection, participants, onActivity, onError }: CanvasProps) {
   const state = useQueryState(api.objects.onCanvas, { ref: workspace.rid, canvas: canvas.rid });
   const createObj = useMutation(api.objects.create);
   const updateObj = useMutation(api.objects.update);
@@ -116,9 +118,9 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
   const activeObject = editing ?? moving ?? selected;
   useEffect(() => onActivity({ canvas: canvas.rid, activity, object: activeObject }), [canvas.rid, activity, activeObject, onActivity]);
 
-  const sendCursor = useCursorSender(workspace.rid, connection, canvas.rid, signedIn);
+  const sendCursor = useCursorSender(workspace.rid, connection, canvas.rid, presence);
   const live = new Set(participants.map((p) => p.connection));
-  const cursors = useRemoteCursors(workspace.rid, connection, canvas.rid, signedIn).filter((c) => live.has(c.connection));
+  const cursors = useRemoteCursors(workspace.rid, connection, canvas.rid, presence).filter((c) => live.has(c.connection));
   // Who else is selecting, moving or editing what, on this canvas.
   const remoteOn = useMemo(() => {
     const m: Record<string, { name: string; color: string; activity: string }[]> = {};

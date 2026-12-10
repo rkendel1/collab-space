@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-10T04:54:04.040Z",
+  "recordedAt": "2026-12-10T06:59:58.376Z",
   "node": "26.15.0",
   "applications": {
     "A": {
@@ -18,18 +18,18 @@
     }
   },
   "performance": {
-    "promoteMs": 84,
-    "bAddItemWithBasisMs": 71,
-    "bCheckBasisAfterRestartMs": 125,
+    "promoteMs": 66,
+    "bAddItemWithBasisMs": 54,
+    "bCheckBasisAfterRestartMs": 143,
     "checkSourceMs": {
       "runs": 10,
-      "median": 53,
-      "max": 75
+      "median": 57,
+      "max": 62
     },
     "bCheckBasisMs": {
       "runs": 10,
-      "median": 46,
-      "max": 70
+      "median": 45,
+      "max": 59
     }
   },
   "journal": [
@@ -42,22 +42,22 @@
         "description": "Video meetings that people and agents attend together: chat, reactions, live captions, recaps."
       },
       "capabilities": 38,
-      "url": "http://127.0.0.1:32769",
+      "url": "http://127.0.0.1:36127",
       "state": "(temporary)"
     },
     {
       "step": "1. A created an outcome and evidence",
-      "meeting": "pgp-obgv-ydi",
+      "meeting": "ove-crqq-frt",
       "decisions": [
         {
-          "id": "mxh30smg859a994a8539",
+          "id": "mxh7ion315f6ac3e6987",
           "text": "Ship the beta to design partners on Friday",
           "status": "proposed",
           "madeBy": "Notetaker",
           "source": "agent"
         },
         {
-          "id": "mxh30smod4676a56be6e",
+          "id": "mxh7ionc98441015987c",
           "text": "Freeze the public API on Thursday",
           "status": "decided",
           "madeBy": "Ada Lovelace",
@@ -65,7 +65,7 @@
         }
       ],
       "evidence": {
-        "actionItem": "mxh30smwc28ff6a3e05f",
+        "actionItem": "mxh7ionme9bf0e92fa9b",
         "kind": "pull_request",
         "ref": "rkendel1/beta#12"
       },
@@ -76,9 +76,9 @@
     },
     {
       "step": "CS: Collab Space running (production) on its own state",
-      "url": "http://localhost:42859",
-      "workspace": "ws_0iL-jw5YK3_do38HFv79qw",
-      "otherWorkspace": "ws_XBHi9n8lOhE-FntLaTC5Hw",
+      "url": "http://localhost:42943",
+      "workspace": "ws_fK28mFfV9hyYjczqDvK_cA",
+      "otherWorkspace": "ws_CSZbtLD8Wa-ESCYLKbPg7A",
       "grants": {
         "lin": "viewer",
         "sam": "editor",
@@ -89,7 +89,7 @@
     {
       "step": "2–3. Collab Space read A's decision through Meetings' AppPort and recorded a proposal",
       "promoted": {
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
         "status": "proposed",
         "origin": {
           "source": "meetings",
@@ -101,8 +101,8 @@
             },
             "resource": {
               "type": "meetings.decision",
-              "id": "mxh30smg859a994a8539",
-              "within": "pgp-obgv-ydi"
+              "id": "mxh7ion315f6ac3e6987",
+              "within": "ove-crqq-frt"
             },
             "capability": {
               "name": "decisions.list",
@@ -110,14 +110,14 @@
             },
             "revision": {
               "native": null,
-              "observed": "sha256:0b3934bbe5da5e5f6f77bb58d15b70763835a8c4d86e4f51524c11d5093c3164"
+              "observed": "sha256:9b6c1c187c1f5c133ff192012368e38f32843480375e82ce99880e2c0b18bb4d"
             },
             "owner": {
               "id": "notetaker",
               "name": "Notetaker",
               "kind": "agent"
             },
-            "sourceCreatedAt": 1796878428136,
+            "sourceCreatedAt": 1796885981247,
             "access": {
               "decidedBy": "meetings",
               "readAs": "collab-space",
@@ -128,35 +128,36 @@
           "evidence": [
             {
               "kind": "meetings.pull_request",
-              "id": "mxh30smwc28ff6a3e05f/pull_request/rkendel1/beta#12",
+              "id": "mxh7ionme9bf0e92fa9b/pull_request/rkendel1/beta#12",
               "by": "Ada Lovelace",
-              "at": 1796878428167
+              "at": 1796885981280
             }
           ],
           "readAs": {
             "principalId": "collab-space",
-            "decisionId": "dec_trace_01M9F4SWXMJ0M65BCE13CWNF5C"
+            "decisionId": "dec_trace_01M9FC0D7G0X3AG7SS0EWXVF4F",
+            "via": "integration"
           },
           "promotedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Olu Owner"
           },
-          "promotedAt": 1796878431181
+          "promotedAt": 1796885984516
         }
       },
       "decidedInMeetingsStillProposedHere": {
-        "rid": "dc_fPXiJ1TiiW8G_EcFJuSIOQ",
+        "rid": "dc_pOHK_iWW-zEI5_AfXMcG6w",
         "sourceStatus": "decided",
         "status": "proposed"
       },
       "samePromotionTwice": {
         "created": false,
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw"
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w"
       },
       "forgedResource": {
         "code": "NOT_FOUND",
-        "message": "Meetings lists no decision mx_not_a_real_decision in meeting pgp-obgv-ydi for this deployment.",
+        "message": "Meetings lists no decision mx_not_a_real_decision in meeting ove-crqq-frt for this deployment.",
         "details": {
           "reason": "source_not_listed"
         }
@@ -181,7 +182,7 @@
     {
       "step": "5–6. an authorized person accepted; one of two simultaneous acceptances won",
       "accepted": {
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
         "status": "accepted",
         "revision": 2,
         "decidedBy": {
@@ -189,11 +190,11 @@
           "type": "user",
           "displayName": "Olu Owner"
         },
-        "decidedAt": 1796878431552
+        "decidedAt": 1796885984858
       },
       "loser": {
         "reason": "stale_revision",
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
         "baseRevision": 1,
         "revision": 2,
         "lastChangedBy": {
@@ -202,9 +203,9 @@
           "displayName": "Olu Owner"
         },
         "current": {
-          "id": "urn:collab-space:decision:dc_kK-KyZl4hvIIxdc4k2AsTw",
-          "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
-          "workspaceRid": "ws_0iL-jw5YK3_do38HFv79qw",
+          "id": "urn:collab-space:decision:dc_bGtCq0-mYPgQxPrk5aus2w",
+          "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
+          "workspaceRid": "ws_fK28mFfV9hyYjczqDvK_cA",
           "title": "Ship the beta to design partners on Friday",
           "statement": "Ship the beta to design partners on Friday",
           "status": "accepted",
@@ -219,8 +220,8 @@
               },
               "resource": {
                 "type": "meetings.decision",
-                "id": "mxh30smg859a994a8539",
-                "within": "pgp-obgv-ydi"
+                "id": "mxh7ion315f6ac3e6987",
+                "within": "ove-crqq-frt"
               },
               "capability": {
                 "name": "decisions.list",
@@ -228,14 +229,14 @@
               },
               "revision": {
                 "native": null,
-                "observed": "sha256:0b3934bbe5da5e5f6f77bb58d15b70763835a8c4d86e4f51524c11d5093c3164"
+                "observed": "sha256:9b6c1c187c1f5c133ff192012368e38f32843480375e82ce99880e2c0b18bb4d"
               },
               "owner": {
                 "id": "notetaker",
                 "name": "Notetaker",
                 "kind": "agent"
               },
-              "sourceCreatedAt": 1796878428136,
+              "sourceCreatedAt": 1796885981247,
               "access": {
                 "decidedBy": "meetings",
                 "readAs": "collab-space",
@@ -246,43 +247,44 @@
             "evidence": [
               {
                 "kind": "meetings.pull_request",
-                "id": "mxh30smwc28ff6a3e05f/pull_request/rkendel1/beta#12",
+                "id": "mxh7ionme9bf0e92fa9b/pull_request/rkendel1/beta#12",
                 "by": "Ada Lovelace",
-                "at": 1796878428167
+                "at": 1796885981280
               }
             ],
             "readAs": {
               "principalId": "collab-space",
-              "decisionId": "dec_trace_01M9F4SWXMJ0M65BCE13CWNF5C"
+              "decisionId": "dec_trace_01M9FC0D7G0X3AG7SS0EWXVF4F",
+              "via": "integration"
             },
             "promotedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Olu Owner"
             },
-            "promotedAt": 1796878431181
+            "promotedAt": 1796885984516
           },
           "revision": 2,
-          "createdAt": 1796878431181,
+          "createdAt": 1796885984516,
           "createdBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Olu Owner"
           },
-          "updatedAt": 1796878431552,
+          "updatedAt": 1796885984858,
           "updatedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Olu Owner"
           },
-          "decidedAt": 1796878431552,
+          "decidedAt": 1796885984858,
           "decidedBy": {
             "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
             "type": "user",
             "displayName": "Olu Owner"
           },
           "decisionNote": "Agreed in review",
-          "path": "/w/beta-launch/d/dc_kK-KyZl4hvIIxdc4k2AsTw",
+          "path": "/w/beta-launch/d/dc_bGtCq0-mYPgQxPrk5aus2w",
           "standing": "current"
         }
       },
@@ -348,7 +350,7 @@
     },
     {
       "step": "7a. rejected in Collab Space: B reads it as rejected and refuses to rest on it; Meetings' own record is untouched",
-      "rid": "dc_fPXiJ1TiiW8G_EcFJuSIOQ",
+      "rid": "dc_pOHK_iWW-zEI5_AfXMcG6w",
       "status": "rejected",
       "decidedBy": {
         "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
@@ -361,19 +363,19 @@
     {
       "step": "7–8. B read the accepted decision through capabilities@1 and created its own item resting on it",
       "item": {
-        "id": "mxh30xzg625bccf5bd6a",
+        "id": "mxh7iu6z7a29bc72f1cf",
         "text": "Email the design partners",
         "done": false,
         "createdBy": "ada",
         "basis": {
           "provider": "collab-space",
-          "decision": "dc_kK-KyZl4hvIIxdc4k2AsTw",
-          "within": "ws_0iL-jw5YK3_do38HFv79qw",
+          "decision": "dc_bGtCq0-mYPgQxPrk5aus2w",
+          "within": "ws_fK28mFfV9hyYjczqDvK_cA",
           "label": "Ship the beta to design partners on Friday",
           "revision": 2,
           "status": "accepted",
           "standing": "current",
-          "readAt": 1796878435064,
+          "readAt": 1796885988426,
           "reported": true
         }
       },
@@ -388,14 +390,14 @@
         },
         "resource": {
           "type": "checklist.item",
-          "id": "mxh30xzg625bccf5bd6a",
+          "id": "mxh7iu6z7a29bc72f1cf",
           "label": "Email the design partners"
         },
         "observedRevision": 2,
         "observedStatus": "accepted",
         "processing": "open",
-        "lastAt": 1796878435095,
-        "firstAt": 1796878435095,
+        "lastAt": 1796885988454,
+        "firstAt": 1796885988454,
         "reports": 1,
         "stale": false
       },
@@ -406,21 +408,21 @@
       "A": {
         "owner": "Meetings",
         "record": {
-          "meetingId": "mxh30skl51c7e02cb0bb",
+          "meetingId": "mxh7iol694d21f68392e",
           "text": "Ship the beta to design partners on Friday",
           "source": "agent",
           "madeById": "notetaker",
           "madeByName": "Notetaker",
-          "createdAt": 1796878428136,
+          "createdAt": 1796885981247,
           "status": "proposed",
-          "id": "mxh30smg859a994a8539"
+          "id": "mxh7ion315f6ac3e6987"
         },
         "unchangedByAcceptance": true
       },
       "CS": {
-        "owner": "Collab Space workspace ws_0iL-jw5YK3_do38HFv79qw",
+        "owner": "Collab Space workspace ws_fK28mFfV9hyYjczqDvK_cA",
         "decision": {
-          "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+          "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
           "status": "accepted",
           "revision": 2
         }
@@ -428,7 +430,7 @@
       "B": {
         "owner": "checklist on AppBoundry",
         "item": {
-          "id": "mxh30xzg625bccf5bd6a",
+          "id": "mxh7iu6z7a29bc72f1cf",
           "createdBy": "ada"
         }
       },
@@ -443,9 +445,9 @@
       "step": "source revision changed in A",
       "lastCheck": {
         "standing": "changed",
-        "observed": "sha256:cce24a134fd96afdad6a6ff12e12c8b0033a4bb53516e0ad1e14da586d1e49b6",
+        "observed": "sha256:f8614cbce709f813af943aae16313dea9f03f7c62b269ea43ebc353fbf59df47",
         "sourceStatus": "decided",
-        "at": 1796878435232,
+        "at": 1796885988605,
         "by": {
           "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
           "type": "user",
@@ -464,19 +466,19 @@
         "revision": 2,
         "origin": {
           "type": "meetings.decision",
-          "id": "mxh30smg859a994a8539",
-          "within": "pgp-obgv-ydi"
+          "id": "mxh7ion315f6ac3e6987",
+          "within": "ove-crqq-frt"
         }
       },
       "bItem": {
         "provider": "collab-space",
-        "decision": "dc_kK-KyZl4hvIIxdc4k2AsTw",
-        "within": "ws_0iL-jw5YK3_do38HFv79qw",
+        "decision": "dc_bGtCq0-mYPgQxPrk5aus2w",
+        "within": "ws_fK28mFfV9hyYjczqDvK_cA",
         "label": "Ship the beta to design partners on Friday",
         "revision": 2,
         "status": "accepted",
         "standing": "current",
-        "readAt": 1796878435064,
+        "readAt": 1796885988426,
         "reported": true
       },
       "recheck": "current"
@@ -489,7 +491,7 @@
           "code": "UNAVAILABLE",
           "message": "No answer (UND_ERR_SOCKET)."
         },
-        "at": 1796878438378,
+        "at": 1796885992022,
         "by": {
           "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
           "type": "user",
@@ -503,7 +505,7 @@
           "code": "FORBIDDEN",
           "message": "This agent is not one of this organization's active ag…"
         },
-        "at": 1796878439607,
+        "at": 1796885993221,
         "by": {
           "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
           "type": "user",
@@ -518,25 +520,25 @@
     {
       "step": "12a. superseded: B reads it as historical; its own item is unchanged",
       "superseded": {
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
         "status": "superseded",
-        "supersededBy": "dc_zR5Eabnus8_USvQaSrUiLQ"
+        "supersededBy": "dc_7vKn1RMTYMQA6kdug6GWTw"
       },
       "consumerWasStale": true,
       "bItem": {
-        "id": "mxh30xzg625bccf5bd6a",
+        "id": "mxh7iu6z7a29bc72f1cf",
         "text": "Email the design partners",
         "done": false,
         "createdBy": "ada",
         "basis": {
           "provider": "collab-space",
-          "decision": "dc_kK-KyZl4hvIIxdc4k2AsTw",
-          "within": "ws_0iL-jw5YK3_do38HFv79qw",
+          "decision": "dc_bGtCq0-mYPgQxPrk5aus2w",
+          "within": "ws_fK28mFfV9hyYjczqDvK_cA",
           "label": "Ship the beta to design partners on Friday",
           "revision": 3,
           "status": "superseded",
           "standing": "historical",
-          "readAt": 1796878440213,
+          "readAt": 1796885993818,
           "reported": true
         }
       }
@@ -545,13 +547,13 @@
       "step": "12b. revoked: B's reads are refused; it keeps its last reading, marked inaccessible",
       "bItem": {
         "provider": "collab-space",
-        "decision": "dc_kK-KyZl4hvIIxdc4k2AsTw",
-        "within": "ws_0iL-jw5YK3_do38HFv79qw",
+        "decision": "dc_bGtCq0-mYPgQxPrk5aus2w",
+        "within": "ws_fK28mFfV9hyYjczqDvK_cA",
         "label": "Ship the beta to design partners on Friday",
         "revision": 3,
         "status": "superseded",
         "standing": "inaccessible",
-        "readAt": 1796878440751,
+        "readAt": 1796885994357,
         "reported": true,
         "error": {
           "code": "FORBIDDEN",
@@ -562,9 +564,9 @@
     {
       "step": "13. history is durable and readable by a viewer; export carries references, not source records",
       "superseded": {
-        "rid": "dc_kK-KyZl4hvIIxdc4k2AsTw",
+        "rid": "dc_bGtCq0-mYPgQxPrk5aus2w",
         "status": "superseded",
-        "supersededBy": "dc_zR5Eabnus8_USvQaSrUiLQ"
+        "supersededBy": "dc_7vKn1RMTYMQA6kdug6GWTw"
       },
       "trail": [
         "decision.promoted by user:acct_9057178f1b2d7232db7d0fcdd9688b38",
@@ -596,8 +598,8 @@
     {
       "step": "UI: promotion, source re-read and consumers in a browser against the same running applications",
       "promotedViaUi": {
-        "rid": "dc_T8AaF6k9oXcurLEgTqa2lw",
-        "meetingsDecision": "mxh312ej1bf8a907b9a6",
+        "rid": "dc_LxOQvjQdgqClu3RGD9pVUA",
+        "meetingsDecision": "mxh7iyt34f8c43a9d1da",
         "status": "proposed",
         "evidence": [
           "meetings.pull_request"
@@ -609,7 +611,7 @@
         "promote-dialog.png",
         "promoted-via-ui-source-current.png"
       ],
-      "stackUiGate": "passed (3 rendered screens)"
+      "stackUiGate": "not run (STACK_UI_CONFORMANCE not set)"
     },
     {
       "step": "B's outbound ledger (AppBoundry _appboundry_outbound, via admin export)",
@@ -620,7 +622,7 @@
       },
       "sample": [
         {
-          "capability": "decision.consumer.record@1",
+          "capability": "decision.get@1",
           "provider": "collab-space",
           "grantId": "grant:checklist→collab-space:decisions",
           "initiator": "ada",
@@ -628,7 +630,7 @@
           "attempts": 1
         },
         {
-          "capability": "decision.consumer.record@1",
+          "capability": "decision.get@1",
           "provider": "collab-space",
           "grantId": "grant:checklist→collab-space:decisions",
           "initiator": "ada",
