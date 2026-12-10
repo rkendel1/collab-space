@@ -53,12 +53,22 @@ OBJ=$(curl -sf -X POST "$BASE/v1/workspaces/$RID/objects" -H "authorization: Bea
 ORID=$(jq -r .value.rid <<<"$OBJ")
 [ -n "$ORID" ] && [ "$ORID" != null ] || fail "object create: $OBJ"
 api mutation workspaces:update "{\"ref\":\"$RID\",\"visibility\":\"public\"}" "$TOKEN" >/dev/null
+# Slice 2: a revision-checked move (revision 1 → 2).
+MOVED=$(curl -sf -X PATCH "$BASE/v1/workspaces/$RID/objects/$ORID" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -H 'If-Match: "1"' -d '{"x":30}') || fail "revision-checked move refused"
+[ "$(jq -r .value.revision <<<"$MOVED")" = 2 ] || fail "move did not reach revision 2: $MOVED"
 note "created" "$(jq -n --arg rid "$RID" --arg obj "$ORID" '{workspace:$rid, object:$obj}')"
 
 check() { # check <label>
   local got
   got=$(curl -sf -H 'accept: application/json' "$BASE/v1/workspaces/container-proof/objects/$ORID") || fail "$1: anonymous read failed"
   [ "$(jq -r .value.content.text <<<"$got")" = "survives restarts" ] || fail "$1: object content lost: $got"
+  [ "$(jq -r '.value.revision, .value.x' <<<"$got" | tr '\n' ' ')" = "2 30 " ] || fail "$1: revision or position lost: $got"
+  # A write based on revision 1 is still stale: 409 CONFLICT stale_revision, nothing written.
+  local stale
+  stale=$(curl -s -o /dev/stdout -w ' %{http_code}' -X PATCH "$BASE/v1/workspaces/$RID/objects/$ORID" -H "authorization: Bearer $TOKEN" \
+    -H 'content-type: application/json' -d '{"x":99,"baseRevision":1}')
+  [ "${stale##* }" = 409 ] && [ "$(jq -r .error.details.reason <<<"${stale% *}")" = stale_revision ] || fail "$1: stale write not refused: $stale"
   [ "$(jq -r .rid <<<"$(api query workspaces:get "{\"ref\":\"$RID\"}" "$TOKEN" | jq .value)")" = "$RID" ] || fail "$1: owner session lost"
   note "$1" "$got"
   echo "ok: $1"

@@ -1,4 +1,121 @@
-# Evidence (Slice 1)
+# Evidence (Slice 2: multiplayer collaboration, presence and conflict safety)
+
+Every result below came from commands in this repository, with no Boundry services, no remote FeltDB, no
+EVE, no model provider and no realtime service. The `FELTDB_*` variables in the shell belong to an unrelated
+application; every command unset them, and `scripts/e2e.mjs` strips them itself.
+
+## 1. Clean-checkout reproduction
+
+The branch was cloned fresh into an empty directory at commit `09b3748` (2026-12-10T01:11Z), on Node 26.15.0.
+The next commit changes only a test's name, the container smoke script (more checks, rerun below) and this
+evidence.
+
+```
+$ git clone --branch claude/slice-2-collaboration <repo> clean && cd clean
+$ npm ci
+added 183 packages, and audited 184 packages in 4s
+$ npm run typecheck                       # ok
+$ npm test
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+$ E2E_BASE_URL=http://localhost:3300 npm run test:e2e      # exit 0
+▶ build
+✓ Backend   .feltkit/build/functions.mjs  (41 functions, 34 capabilities, verified by loading the bundle)
+✓ Schema    10 collection(s) compile to a FeltDB state contract  (sha256:71e425cb7898…)
+▶ HTTP / deployment e2e
+✔ an independent agent discovers, requests access to, reads and writes a workspace from its URL alone
+✔ state survives a server restart; a former slug redirects to the canonical address
+✔ a domain change keeps every identity; the former origin redirects to the new one
+✔ a second, independent deployment restores the workspace with the same identity (no shared services)
+✔ agents follow the same revision rules over REST (If-Match/ETag, stale CONFLICT with the current object), appear in presence, and are stopped by revocation; history and revisions survive a restart
+✔ invitations over HTTP: the token is shown once, accepted once, never listed; cursor sends store no workspace or presence data (measured on the journal); heartbeats renew a lease record
+ℹ pass 6  ℹ fail 0
+▶ browser e2e                              (Slice 1 suite, updated for the new Share panel)
+ℹ pass 4  ℹ fail 0
+▶ multiplayer browser e2e                  (two independently signed-in sessions: Ada and Lin)
+✔ invitation link: Lin accepts once; presence shows both people; the link cannot be reused or used after revocation
+✔ live cursors follow each viewer's own zoom and pan; selection and editing show who is doing what
+✔ simultaneous text edits: the second save is refused, the draft is kept, and the user merges or keeps their version
+✔ simultaneous moves: a stale move is held, not lost; unrelated fields (move vs. text) do not conflict
+✔ deleted while editing: the text is kept and can be put back; revoking Lin ends her access and her presence
+✔ a dropped connection: the tab shows it is reconnecting, rejoins on its own, and keeps an unsaved edit
+ℹ pass 6  ℹ fail 0
+✓ end-to-end acceptance passed
+```
+Stability: the multiplayer browser suite was run three more times against a fresh dev server and passed 6/6
+each time.
+
+## 2. Container (after the restart: revisions and the stale-write check)
+
+```
+$ npx feltkit deploy --target container --yes && docker build --network host --build-arg HTTPS_PROXY=… -t collab-space .feltkit/deploy
+$ npm run test:container
+ok: before restart                # the object is at revision 2, x 30; a write based on revision 1 → 409 stale_revision
+ok: after container restart       # same checks
+ok: after container replacement   # same checks, new container on the same volume
+== PASS
+```
+
+## 3. Measured, not assumed
+
+| Question | Result | Where |
+|---|---|---|
+| Does FeltDB already refuse truly concurrent writes to one record? | Yes: 6 simultaneous writers, exactly 1 commit, and the others get `CONFLICT` with nothing written | concurrency test 4 |
+| What does a cursor send write to FeltDB? | 200 sends wrote 200 `_feltkit_activity` entries (metadata) and nothing else: no app collection, presence, audit or outbox record | [multiplayer-invitations-and-write-cost.json](evidence/http/multiplayer-invitations-and-write-cost.json) |
+| What does a heartbeat write? | 10 heartbeats wrote 50 `presence`, 10 `_feltkit_audit`, 10 `_feltkit_collections` and 10 `_feltkit_activity` records | same file |
+| Does `activity: { record: "errors" }` stop the cursor entries? | No: FeltKit 0.6.3 does not read the option (`runtime.js` fixes the mode by environment) | ADR 010 |
+| Are cursors placed correctly at a different zoom and pan? | Yes, within 4 px at 144% (viewer) vs 100% (sender) | browser test "live cursors" |
+
+## 4. Recorded HTTP exchanges (Slice 2)
+
+| File | Shows |
+|---|---|
+| [http/multiplayer-agent-revisions.json](evidence/http/multiplayer-agent-revisions.json) | an agent's note (rev 1); its stale text change with `If-Match: "1"` → 409 `stale_revision` with the current object and who changed it; its move based on rev 1 → 200 (rev 3, a different field group); the agent in presence beside the owner; object history with revisions and human/agent actors; the revoked agent's write → 403 |
+| [http/multiplayer-invitations-and-write-cost.json](evidence/http/multiplayer-invitations-and-write-cost.json) | an invitation created, accepted (201), refused when reused (`already_used`); the journal measurement above |
+
+## 5. Screenshots (two browser sessions, Chromium 1280×800)
+
+| | |
+|---|---|
+| [10-participants-and-invitations.png](evidence/screenshots/10-participants-and-invitations.png) | the owner's view after Lin accepted an invitation: two avatars and "2 here", Lin listed "by invitation" with a role selector and Revoke |
+| [11-cursor-and-editing-indicator.png](evidence/screenshots/11-cursor-and-editing-indicator.png) | Ada at 144% zoom sees Lin's cursor on the note's corner and "Lin Chen is editing" in Lin's colour |
+| [12-conflict-dialog-mergeable.png](evidence/screenshots/12-conflict-dialog-mergeable.png) | Ada's save after Lin's: her version, the saved version, and both combined (the edits did not overlap) |
+| [13-conflict-dialog-overlap.png](evidence/screenshots/13-conflict-dialog-overlap.png) | overlapping edits: no combination offered; use saved / keep mine / reconcile manually |
+| [14-move-conflict.png](evidence/screenshots/14-move-conflict.png) | Lin moved the note while Ada was dragging it: Ada's draft is still where she dropped it, with "Apply my change" or "Keep theirs" |
+
+## 6. Test index (Slice 2)
+
+- **Concurrency** (`tests/concurrency.test.ts`):
+  1. stale refused with the current object
+  2. three-way merge, then stale again
+  3. field groups
+  4. simultaneous writers, one commit
+  5. different objects do not conflict
+  6. deletes and deleted details
+  7. agents
+- **Collaboration** (`tests/collaboration.test.ts`):
+  1. presence: typed, duplicate tabs, no secrets
+  2. heartbeat, expiry, rejoin (manual clock)
+  3. revocation ends presence
+  4. cursors change no workspace data
+  5. invitation happy path
+  6. expired, revoked, wrong identity, concurrent accept
+  7. no downgrade, inviter lost access, people only, role change
+  8. grant expiry at call time
+- **Model**: 5 `decideUpdate`, 6 `merge3` / `mergeContent`.
+- **HTTP**: 5 agent revisions, presence, revocation and restart; 6 invitations and write cost.
+- **Browser, two sessions** (`tests/e2e/collab.e2e.mjs`):
+  1. invitations and presence
+  2. cursors and indicators
+  3. text conflicts
+  4. move conflicts and field independence
+  5. deleted while editing and revocation
+  6. reconnect
+
+---
+
+# Evidence (Slice 1, kept below Slice 2)
 
 Everything below was produced by commands in this repository, without Boundry services, a remote FeltDB, or an
 AI provider. The shell this ran in had `FELTDB_*` variables for an unrelated application. Every command unset

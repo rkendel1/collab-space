@@ -138,7 +138,7 @@ test("presence: revoking access ends the participant's presence immediately; the
   }
 });
 
-test("cursors: sending positions writes nothing durable: no history, no revision, no record", async () => {
+test("cursors: sending positions changes no workspace data: no history entry, no revision (FeltDB write cost: see the HTTP e2e journal test)", async () => {
   const t = await createTestApp({ clock: manualClock() });
   try {
     const { ws, canvas } = await shared(t);
