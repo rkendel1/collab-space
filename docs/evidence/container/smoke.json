@@ -1,6 +1,6 @@
 {
-  "image": "collab-space",
-  "volume": "collab-space-smoke",
+  "image": "collab-space-s4",
+  "volume": "collab-space-s4-smoke",
   "steps": [
     {
       "step": "discovery",
@@ -13,10 +13,10 @@
     {
       "step": "created",
       "response": {
-        "workspace": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
-        "object": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
-        "decision": "dc_A1ULrd_t0GGET54sc0IYag",
-        "packageInstance": "pi_-qhVCpOIUnDFyJEEDai_tw",
+        "workspace": "ws_8VYqRt9DOpcyLzvKuW50bw",
+        "object": "ob_GyIs_9gGcGpLxxXLiWpHHQ",
+        "decision": "dc_h_e7CCCMbKmvjLFikQmbFA",
+        "packageInstance": "pi_zF_-HI5Chr1sEJiASbAZug",
         "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60"
       }
     },
@@ -26,10 +26,10 @@
         "object": {
           "ok": true,
           "value": {
-            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
-            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "id": "urn:collab-space:object:ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "rid": "ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "workspaceRid": "ws_8VYqRt9DOpcyLzvKuW50bw",
+            "canvasRid": "cv_ODhTUFuqHvgjVv8EF8ZSoQ",
             "type": "note",
             "x": 30,
             "y": 20,
@@ -40,13 +40,13 @@
               "text": "survives restarts"
             },
             "revision": 2,
-            "createdAt": 1796872294735,
+            "createdAt": 1796878919255,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796872294793,
+            "updatedAt": 1796878919303,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -59,13 +59,13 @@
               "content": 1
             },
             "summary": "survives restarts",
-            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+            "path": "/w/container-proof/o/ob_GyIs_9gGcGpLxxXLiWpHHQ"
           }
         },
         "continuity": {
           "checkpoint": {
             "seq": 9,
-            "at": 1796872294918
+            "at": 1796878919417
           },
           "decisions": {
             "proposed": 0,
@@ -82,7 +82,7 @@
           }
         },
         "packageInstance": {
-          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "rid": "pi_zF_-HI5Chr1sEJiASbAZug",
           "package": {
             "id": "checklist",
             "version": "1.0.0",
@@ -101,10 +101,10 @@
         "object": {
           "ok": true,
           "value": {
-            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
-            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "id": "urn:collab-space:object:ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "rid": "ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "workspaceRid": "ws_8VYqRt9DOpcyLzvKuW50bw",
+            "canvasRid": "cv_ODhTUFuqHvgjVv8EF8ZSoQ",
             "type": "note",
             "x": 30,
             "y": 20,
@@ -115,13 +115,13 @@
               "text": "survives restarts"
             },
             "revision": 2,
-            "createdAt": 1796872294735,
+            "createdAt": 1796878919255,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796872294793,
+            "updatedAt": 1796878919303,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -134,13 +134,13 @@
               "content": 1
             },
             "summary": "survives restarts",
-            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+            "path": "/w/container-proof/o/ob_GyIs_9gGcGpLxxXLiWpHHQ"
           }
         },
         "continuity": {
           "checkpoint": {
             "seq": 9,
-            "at": 1796872294918
+            "at": 1796878919417
           },
           "decisions": {
             "proposed": 0,
@@ -157,7 +157,7 @@
           }
         },
         "packageInstance": {
-          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "rid": "pi_zF_-HI5Chr1sEJiASbAZug",
           "package": {
             "id": "checklist",
             "version": "1.0.0",
@@ -176,10 +176,10 @@
         "object": {
           "ok": true,
           "value": {
-            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
-            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
-            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "id": "urn:collab-space:object:ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "rid": "ob_GyIs_9gGcGpLxxXLiWpHHQ",
+            "workspaceRid": "ws_8VYqRt9DOpcyLzvKuW50bw",
+            "canvasRid": "cv_ODhTUFuqHvgjVv8EF8ZSoQ",
             "type": "note",
             "x": 30,
             "y": 20,
@@ -190,13 +190,13 @@
               "text": "survives restarts"
             },
             "revision": 2,
-            "createdAt": 1796872294735,
+            "createdAt": 1796878919255,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796872294793,
+            "updatedAt": 1796878919303,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -209,13 +209,13 @@
               "content": 1
             },
             "summary": "survives restarts",
-            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+            "path": "/w/container-proof/o/ob_GyIs_9gGcGpLxxXLiWpHHQ"
           }
         },
         "continuity": {
           "checkpoint": {
             "seq": 9,
-            "at": 1796872294918
+            "at": 1796878919417
           },
           "decisions": {
             "proposed": 0,
@@ -232,7 +232,7 @@
           }
         },
         "packageInstance": {
-          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "rid": "pi_zF_-HI5Chr1sEJiASbAZug",
           "package": {
             "id": "checklist",
             "version": "1.0.0",

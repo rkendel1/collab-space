@@ -1,3 +1,145 @@
+# Evidence (Slice 4: cross-product work promotion and application participation)
+
+Every result below came from commands in this repository against real, separately running applications:
+- Meetings (`rkendel1/meetings` at `b24ec4a`, unchanged, a read-only clone at `/home/user/rkendel1/meetings`);
+- Collab Space;
+- the checklist package on AppBoundry 1.16.0.
+
+Nothing used a mocked AppPort, a test adapter or a shared database. `FELTDB_*` variables were unset throughout.
+
+## 1. Fresh clone of the pushed branch
+
+`claude/slice-4-cross-product` was cloned from GitHub into an empty directory at commit `e14a6dc`
+(2026-12-10T04:54Z), on Node 26.15.0. The next commit changes only this file and the container evidence.
+
+```
+$ git clone --branch claude/slice-4-cross-product <github remote> clean && cd clean
+$ npm ci                                 # exit 0
+$ npm run typecheck                      # exit 0
+$ npm test
+ℹ tests 51
+ℹ pass 51
+ℹ fail 0
+$ cd packages/checklist && npm ci && npm run build:artifact && cd ../..
+$ sha256sum packages/checklist/checklist.app/manifest.json tests/fixtures/checklist-1.1.0.manifest.json
+a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd  checklist.app/manifest.json
+a8cb9328973f0b70101f29cbf4a7f874983852ed2361fe8a43bb4984bbdcbafd  tests/fixtures/checklist-1.1.0.manifest.json
+$ (cd packages/checklist && npm test)    # ℹ pass 3  ℹ fail 0
+$ APPBOUNDRY_BIN=<appboundry 1.16.0 CLI> MEETINGS_DIR=<meetings checkout> \
+  STACK_UI_CONFORMANCE=<stack-ui 04311bd>/packages/core/bin/conformance.mjs npm run test:e2e    # exit 0
+▶ HTTP / deployment e2e                       ℹ tests 7  ℹ pass 7  ℹ fail 0
+▶ package composition e2e                     ℹ tests 1  ℹ pass 1  ℹ fail 0
+▶ cross-product e2e (environment-dependent)   ℹ tests 1  ℹ pass 1  ℹ fail 0  ℹ skipped 0
+▶ browser e2e                                 ℹ tests 5  ℹ pass 5  ℹ fail 0
+▶ multiplayer browser e2e                     ℹ tests 6  ℹ pass 6  ℹ fail 0
+▶ continuity browser e2e                      ℹ tests 1  ℹ pass 1  ℹ fail 0
+```
+
+Without a Meetings checkout or the AppBoundry CLI, the cross-product step is reported as skipped with the
+missing piece named. It is never reported as passed (checked with a wrong `MEETINGS_DIR` and a wrong
+`APPBOUNDRY_BIN`).
+
+## 2. Container, from the same clone
+
+```
+$ npx feltkit deploy --target container --yes
+$ docker build --network host -t collab-space-s4 .feltkit/deploy
+$ PORT=3100 IMAGE=collab-space-s4 VOLUME=collab-space-s4-smoke scripts/container-smoke.sh
+ok: before restart
+ok: after container restart
+ok: after container replacement
+== PASS (evidence: docs/evidence/container/smoke.json)
+```
+
+Each check now asserts export format `collab-space.workspace/4`. **Two transport accommodations** were needed in
+this container, and neither changes the image's Dockerfile or the application:
+- Docker Hub answered `429 Too Many Requests`, so `node:26-slim` came from `mirror.gcr.io/library/node:26-slim`
+  (digest `sha256:d1bc497d…`).
+- npm inside the build reaches the registry through this sandbox's TLS-inspecting proxy. The local base was
+  therefore that image plus the sandbox CA, via `NODE_EXTRA_CA_CERTS`, tagged locally as `node:26-slim`.
+
+The derived base, the image, the volume and the docker daemon started for this were removed afterwards.
+
+## 3. The cross-product scenario (`tests/e2e/crossproduct.e2e.mjs`)
+
+| Application | Runtime | Process and state |
+|---|---|---|
+| A: Meetings | FeltKit 0.5.3 (`feltkit dev`) | Own process, own temporary state |
+| Collab Space | FeltKit 0.6.3, **production** (`feltkit start`) | Own process, own temporary state |
+| B: checklist 1.1.0 | AppBoundry 1.16.0 (`appboundry run … --capabilities bindings.json`) | Own process, own state |
+
+FeltKit production refuses a plain-HTTP or loopback integration endpoint (`… is not HTTPS`, `… is a loopback
+address in production`). The test therefore puts a TLS front on the machine's non-loopback IPv4, with a CA
+generated for the run and trusted only by the Collab Space process. The front forwards bytes unchanged and drops
+the connection when Meetings is down.
+
+Results of the recorded run (`evidence/crossproduct/journal.json`; walkthrough in CROSS-PRODUCT.md §6):
+
+| Check | Result |
+|---|---|
+| Collab Space's principal before Meetings registers it | `FORBIDDEN` (Meetings: "not one of this organization's active agents") |
+| Promotion | Proposed decision; origin `meetings@0.1.0`, `meetings.decision`, `decisions.list@1`, `readAs: collab-space` with Meetings' `dec_trace_…` id, evidence `meetings.pull_request` |
+| "Decided" in Meetings | Still `proposed` in Collab Space |
+| Promote again / forged id / viewer / unknown meeting | Same rid / `NOT_FOUND` / `FORBIDDEN` / `inaccessible` |
+| Accept by viewer / agent with write / B over AppPort / no credentials | `FORBIDDEN` / `person_required` / `FORBIDDEN` / 401 |
+| Two simultaneous accepts | One at revision 2, one `stale_revision`; a later reject at base 1 is `stale_revision` |
+| Rejection | Rejected in Collab Space; B reads `rejected` and refuses; Meetings still `decided` |
+| B on a proposal / on the accepted decision | Refused / item created, basis revision 2, `current`; consumer recorded as `agent:app:checklist`, `checklist@1.1.0` |
+| Writes into other products | B reads Meetings: `FORBIDDEN`; B confirms in Meetings: `FORBIDDEN`; Collab Space confirms: "Only a person can confirm"; B updates the decision: `FORBIDDEN` |
+| Source changed (Ada confirms in Meetings) | `changed`; Collab Space decision still accepted, revision 2 |
+| Restart of all three | Decision, origin, item and consumer record kept; B re-read `current` |
+| Meetings stopped / restarted | `unavailable` (`UND_ERR_SOCKET`) / `changed` |
+| Collab Space disabled in Meetings / re-enabled | `inaccessible` (`FORBIDDEN`) / readable |
+| Superseded | Consumer stale; B re-reads revision 3, `historical`; its item unchanged |
+| B's grant revoked | B's re-read refused; last reading kept, marked `inaccessible` |
+| History and export | Viewer reads trail (promoted, accepted, consumer recorded by `agent:app:checklist`, source checked, superseded); export `/4` with origin and 1 consumer |
+| B's own ledger (`admin export`, `_appboundry_outbound`) | 30 calls: 28 succeeded and 2 failed (the refusals after revocation); every one with initiator `ada`, provider `collab-space`, grant `grant:checklist→collab-space:decisions` |
+| Browser, same running system | Promoted a third decision through the dialog, with evidence; "Read Meetings again" gave `current`; superseded decision shows its consumer |
+| stack-ui gate over those 3 screens | Passed (stack-ui `04311bd`) |
+
+**Performance** (same run, one machine, loopback plus TLS front; indicative, not a load test):
+
+| Operation | Time |
+|---|---|
+| Promote (3 reads of Meetings + write) | 70 ms |
+| B adds an item with a basis (`decision.get` + insert + `decision.consumer.record`, through AppBoundry) | 60 ms |
+| `promotion.checksource`, 10 runs | median 52 ms, max 67 ms |
+| B `checkBasis`, 10 runs | median 43 ms, max 64 ms |
+| B `checkBasis` first call after a restart of all three | 120 ms |
+
+Screenshots (Chromium, 1440×1000 at 2×) are in `evidence/crossproduct/screens/`:
+- `superseded-decision-with-consumer.png`
+- `promote-dialog.png`
+- `promoted-via-ui-source-current.png`
+
+## 4. Unit level (`tests/crossproduct.test.ts`, 4 tests; no other product involved)
+
+- **Reference contract:** identity, digest and every standing, including `retired`, which the real Meetings cannot
+  produce.
+- **Decisions:** only a person accepts, rejects or supersedes.
+- **Consumers:** recorded per principal and resource, never beyond read access, stale after supersession.
+- **Export `/4`:** round-trips an origin and a consumer. An origin that breaks the contract is refused on import.
+
+## 5. stack-ui (branch `claude/collab-space-foundation-gaps`, `04311bd`, not released, no PR)
+
+New: `collab.source.standing` and `collab.consumer.state` (D46).
+
+| Check | Result |
+|---|---|
+| Unit | 147 tests: 145 pass, 2 skipped, 0 fail |
+| Conformance | 30 pass |
+| Build, boundary, types | Pass |
+| `check:citations` | Not run: it needs checkouts of compute, flow_db and appport-services, which this container does not have |
+
+## 6. Found and fixed during this slice
+
+- **Work panel state (bug before this slice).** The panel's open state and tab were keyed by the address the
+  workspace was reached by. Leaving a record opened by rid (for the slug) therefore closed the panel and lost the
+  tab. Found by the cross-product browser stage. Fixed by keying the state by workspace rid and storing it
+  synchronously; the existing 12 browser tests still pass.
+- **Truncated refusal messages.** A refused source's message, which FeltKit truncates at 200 characters, picked up
+  unrelated text. It is now cut cleanly and marked "…".
+
 # Evidence (Slice 3: collaborative continuity, stack-ui, package composition)
 
 Every result below came from commands in this repository. None used Boundry services, a remote FeltDB, EVE, a
