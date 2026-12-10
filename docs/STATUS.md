@@ -1,3 +1,160 @@
+# Slice 8 status: the credential boundary
+
+Verified on 2026-12-10, Node 26.15.0, against:
+- FeltKit `claude/slice-8-credential-boundary` (`c6d8a31`), packed as `@feltdb/feltkit` / `create-feltkit` 0.6.3;
+- AppBoundry `claude/slice-8-credential-boundary` (`524b77d`), CLI 1.16.0, built from source and packed;
+- AuthBoundry `c009db7` (the real service, for the AppBoundry CLI authority tests);
+- AppPort as published: `client` 1.3.0, `transport-http` 1.2.0, `protocol` 1.9.0.
+
+Design: ADR 022. Inspection: SLICE-8-INSPECTION.md. Inventory: SLICE-8-CREDENTIAL-BOUNDARY.md. Operators:
+MIGRATION-SLICE-8.md. Commands and results: EVIDENCE.md, "Slice 8". Nothing was merged, released, published or
+deployed, no version was bumped, and no PR was opened.
+
+| Repository | Branch | Commits |
+|---|---|---|
+| FeltKit | `claude/slice-8-credential-boundary` | `5788182` AuthBoundry transport, `12d6c30` Studio browser session, `d91a3d4` services console browser session, `bb3731e` docs, `c6d8a31` parity |
+| AppBoundry | `claude/slice-8-credential-boundary` | `acb27c9` host authority + admin channel, `0e2b2ae` CLI/MCP authority, `524b77d` docs + migration |
+| Collab Space | `claude/slice-8-credential-boundary` | `0478702` inspection, `33ca799` inventory + ADR 022 + migration, and the evidence/status commit on top |
+| AppPort, AuthBoundry | none | no change needed |
+
+## Acceptance criteria
+
+| # | Criterion | State | Evidence |
+|---|---|---|---|
+| 1 | No authority-check credential over production HTTP | met | FeltKit `platform-authboundry.test.ts`; AppBoundry host and CLI `authority-transport.test.ts`; parity authority case. In every case the refusal happens before a socket opens, and 0 bytes reach the recorder |
+| 2 | A redirect cannot disclose authority credentials | met | 301/302/303/307/308 tested in both runtimes, the CLI (3 calls each) and the admin channel. 0 bytes reach the target. Before the fix: a recorder on another origin received the check and agent credentials (inspection A1) |
+| 3 | FeltKit operator console and dashboard use distinct browser sessions | met | `production-online-admin.test.ts` (3 new tests), `console.test.ts`. G-18 signs in to Studio in Chromium |
+| 4 | A browser session cannot act as a machine/operator bearer | met | the `fkb_` cookie value gets 401 as a bearer on Studio, `/api`, `/appport` and `/mcp`, and cannot be exchanged again |
+| 5 | A browser session cannot outlive, or survive revocation of, its parent | met | parent sign-out and revoke-by-ref end it on the next request and clear the cookie. Its expiry equals the parent's. Account disablement is N/A for operators (grant principals); for applications it is Slice 7 `session-cookies.test.ts` |
+| 6 | Sign-out does not falsely claim the parent was revoked | met | cookie sign-out answers `ended: "browser-session"` and the parent bearer still works; bearer sign-out answers `ended: "operator-session"` |
+| 7 | CSRF and Origin checks remain effective | met | missing or wrong CSRF, a foreign Origin, a wrong environment and a cross-site sign-in are refused. Another installation does not recognize the cookie |
+| 8 | The credential-flow inventory covers all surfaces | met, with stated scope | SLICE-8-CREDENTIAL-BOUNDARY.md: FeltKit, AppBoundry, Collab Space, and the paths examined without change |
+| 9 | No credentials in evidence, logs, fixtures, artifacts | met | scan below. Fixture values are made-up test strings |
+| 10 | Slice 7 transport and parity tests stay green | met | parity 3/3; Slice 7 transport and session suites inside the full unit runs |
+| 11 | Real-host regression and clean clone pass | met | Collab Space e2e on the Slice 7 builds and on the Slice 8 builds: both exit 0. Clean clone: all steps exit 0 |
+| 12 | Remaining exceptions documented with owner and blocking contract | met | E1–E3 and R1–R5 in SLICE-8-CREDENTIAL-BOUNDARY.md |
+
+## Implemented and tested
+
+- **FeltKit AuthBoundry client.**
+  - Production uses `https:` only.
+  - In development, `http:` is allowed only to a loopback IP literal with `insecureLoopback` or
+    `FELTKIT_AUTHBOUNDRY_INSECURE_LOOPBACK=1`.
+  - Redirects are refused.
+  - Tests: 4 new, which fail on the old code except mismatch/timeout, which already failed closed.
+- **AppBoundry host authority, CLI/MCP authority and admin channel.** The same rule, with
+  `"insecureLoopback": true` and `APPPORT_AUTHBOUNDRY_INSECURE_LOOPBACK=1`. 16 new tests, 10 of which fail on the
+  old code. They cover the real AuthBoundry over HTTPS, a certificate mismatch, a timeout and an unreachable
+  authority.
+- **FeltKit Studio.**
+  - The cookie is an `fkb_` operator browser session; the CLI gets its bearer only when it asks for one explicitly.
+  - `POST /operator/cookie` exchanges an operator bearer for a browser session.
+  - Signing out through the cookie ends only the browser session.
+  - Tests: 6 of 7 fail on the old code.
+- **FeltKit services console.** The cookie is an `fkb_` browser session. The new test fails on the old code.
+- **Runtime parity of authority transport.** Field by field; the differences are classified in FeltKit
+  `docs/CAPABILITIES-PARITY.md`.
+
+## Implemented but not fully verified
+
+- The services console cookie has no `Secure` flag, because the console is served over plain-HTTP loopback in
+  development. That is by design, and no browser test covers it.
+- `POST /operator/cookie` (CLI bearer → Studio cookie) is tested over HTTP only; no UI uses it yet.
+
+## Blocked by a missing upstream contract
+
+- **E3.** The AppBoundry platform host's `appboundry_session` cookie is the identity provider's own credential. It
+  needs a browser-bound credential from `identity.session.create@1` / `identity.session.current@1`.
+
+## Remaining security risks (owner)
+
+- **R1 (FeltKit).** An operator bearer is also an application principal on `/api`, `/appport` and `/mcp`. Fixing it
+  needs session audiences.
+- **R2 (FeltDB and the runtimes).** `FELTDB_TOKEN` is accepted over `http:` in production.
+- **R3 (FeltKit).** The guest link token travels in the URL query string.
+- **R4 (AppBoundry cloud portal).** Its stateless session cannot be revoked before it expires.
+- **R5 (AppBoundry).** The model endpoint accepts `http:` to loopback by name.
+- **E1 / E2 (FeltKit).** Development Studio `fka_` and the platform review `fks_` are kept in sessionStorage.
+
+These are the remaining exceptions. Every browser-facing and authority-facing path the inspection found is either
+fixed or listed above, but the credential boundary is **not complete** while E3 and R1–R5 stand.
+
+# Slice 7 status: capability transport and browser session trust
+
+Verified on 2026-12-10 against:
+- FeltKit from the Slice 7 branch (packed 0.6.3 with `ctx.capabilities`, the transport policy and web@1 browser
+  sessions);
+- AppBoundry from the Slice 7 branch (CLI 1.16.0), built from source and, for run 2, packed and installed;
+- AppPort as published: `client` 1.2.0 / `transport-http` 1.1.11 / `protocol` 1.8.0 (what both lockfiles pin) and
+  `client` 1.3.0 / `transport-http` 1.2.0 / `protocol` 1.9.0 (the latest releases, which carry the Slice 6 AppPort
+  work). No AppPort change was needed: `transport-http` refuses redirects in both versions;
+- real Meetings (`meetings@0.1.0`, FeltKit 0.5.3, `feltkit dev`, its own state) behind a TLS front.
+
+Design: ADR 021. Inspection: SLICE-7-INSPECTION.md. Operators: MIGRATION-SLICE-7.md. Commands and results:
+EVIDENCE.md, "Slice 7". Nothing was merged, released, published or deployed. No upstream version was bumped. No PR.
+
+| Repository | Branch | Commits |
+|---|---|---|
+| FeltKit | `claude/slice-7-transport-session-trust` | `21b950d` transport, `e7a3d8c` browser sessions, `06392cb` cookie cleared on refusal + `expiresAt`, `ab692e1` parity suite, `992c9df` parity doc + evidence, `b4d9d7d` docs |
+| AppBoundry | `claude/slice-7-transport-session-trust` | `fb764a2` transport, `505e65b` browser sessions, `862d958` docs, `897d638` test fix |
+| Collab Space | `claude/slice-7-transport-session-trust` | `cfe7750` inspection, `29d478f` e2e over HTTPS + ADR 021 + migration, and the evidence/status commit on top |
+| AppPort, AuthBoundry | none | no change (AppPort already refuses redirects; receipt signing is blocked, below) |
+
+## Implemented and tested
+
+| Requirement | Evidence |
+|---|---|
+| One production transport policy in both runtimes: `https:` only; plain HTTP refused `INSECURE_TRANSPORT` before any ledger record, client or socket; listed `reachable: false` without a manifest read | FeltKit `test/capabilities-transport.test.ts` (7) and AppBoundry `test/capabilities-transport.test.ts` (7), both against a real HTTPS front and raw-socket recorders; failing on the Slice 6 code (5 of 7 on AppBoundry, the FeltKit reproduction below); FeltKit parity `plain` |
+| The development exception is explicit and narrow: `http:` only to a loopback IP literal (not `localhost`) with `insecureLoopback: true` on that binding; the flag is a parse error anywhere else and has no effect in production | same unit tests ("parse narrowness", "production ignores the opt-in"); parity `loopbackflag` |
+| Rejected requests transmit nothing: 0 bytes at a refused plain-HTTP endpoint, with and without the opt-in | recorders in both unit suites and in the parity suite (`received.length === 0` on both runtimes) |
+| Before (reproduced): Slice 6 FeltKit sent `Authorization` in clear to a plain-HTTP provider | `SLICE-7-INSPECTION.md` §1 (dummy credential) |
+| Redirects never forward credentials: HTTPS→HTTP and HTTPS→other host are `failed REDIRECT_REFUSED` on the manifest read (distinct code), `unknown MALFORMED_RESPONSE` on the call; 0 bytes at the destination | unit suites (both runtimes); parity `redirectplain`, `redirecthost` |
+| Identity verification stays mandatory and in the call path: a mismatch over HTTPS is still `PROVIDER_MISMATCH`; invalid or unavailable manifest, timeout and cancel keep their codes | unit suites; parity `mismatch`, `unreachable`, `malformed`, `foreign`, `slow` |
+| A distinct browser session: `/api/auth/cookie` exchanges the bearer session for a new one (`abb_` / `fkb_`) in each runtime's existing session table, bound to its parent; the cookie is `HttpOnly; Secure; SameSite=Lax`, `__Host-`; the bearer token is never returned or set | AppBoundry `test/browser-sessions.test.ts` (13; 6 failed on the old code); FeltKit `test/session-cookies.test.ts` (12); parity web@1 "exchange"; Collab Space artifact e2e (`carriesThePastedSession: false`, `abb_`) |
+| Expiry at the host; cookie lifetime ≤ authorization lifetime: the browser session expires with its parent, `Max-Age` ≤ `expiresAt` | unit tests (both); parity `maxAgeWithinAuthorization` |
+| A browser session is not a machine bearer: 401 on `/api`, `/appport`, `/mcp`, and not exchangeable again; a bearer planted in the cookie is not a session | unit tests (both); parity "separation"; artifact e2e `cookieAsBearer: UNAUTHORIZED`, `machinePathsByCookie` |
+| Logout invalidates the browser session (only); revocation of the parent, its sign-out or a disabled account ends the browser session on its next request, 401 with the cookie cleared | unit tests (both); parity "signOut", "revoke"; artifact e2e "revocation" |
+| CSRF and Origin enforcement unchanged and effective: missing or wrong CSRF, foreign Origin, `Origin: null` → 403 | unit tests (both); parity "csrf"; artifact e2e |
+| Parity proves equivalent security outcomes: every capabilities case, the four transport cases and every web@1 step identical on FeltKit's runtime and AppBoundry; differences classified | FeltKit `docs/CAPABILITIES-PARITY.md`; `docs/evidence/capabilities-parity-slice7/` in FeltKit |
+| Parity found and fixed a FeltKit defect: an ended cookie's 401 did not clear the cookie, and the exchange did not answer `expiresAt` | FeltKit `06392cb`, with unit assertions that fail on the old code |
+| Mixed AppPort (FeltKit on client 1.3, AppBoundry on 1.2): all security outcomes identical; the only differences are the older client not reading `receipt` / `provider` and its older code for a revoked credential (classified *Unsupported in client 1.2*) | parity mixed run |
+| Real Meetings interop on both runtimes, over HTTPS, field by field | Collab Space `interop.e2e.mjs`, runs 1 and 2 |
+| Collab Space preserved: one invocation contract, Meetings verification, honest provenance (`receipt-unreadable` with client 1.2, `provider-reported` with 1.3, never filled in), human-only accept/reject/supersede, promotion and consumer rules, evidence redaction | full `npm run test:e2e` twice, every step passing, 0 skipped (EVIDENCE.md "Slice 7") |
+| No credentials in logs, journals, fixtures or evidence | token-pattern scan of `docs/evidence`, the e2e and parity run logs: 0 matches; parity output records relations, never values |
+| A clean clone installs, typechecks, tests (52/52) and builds both artifacts | EVIDENCE.md "Slice 7" |
+| No unexplained new failures: FeltKit 1171/1174 (one external 402, as at baseline); AppBoundry the same 8 failing files as Slice 6 and its base; the one new failure this slice caused was fixed | EVIDENCE.md "Slice 7" §5 |
+
+## Implemented but not fully verified
+
+- **`Secure` cookies under real HTTPS in a browser.** Browsers were driven over `http://127.0.0.1` in production mode;
+  Chromium accepts `__Host-…; Secure` on a loopback origin. Provider transport is exercised over real TLS; the page is not.
+- **Expiry at the boundary in a browser.** `Max-Age` and parent expiry are unit-tested in both runtimes (AppBoundry
+  with a 2 s session); no browser waited for one to lapse.
+- **The FeltKit tenant switch** keeps the browser session bound to its parent (`rotateBrowser`), unit-tested only.
+
+## Blocked by a missing upstream contract
+
+- **Signed receipts.** Not possible with existing contracts (SLICE-7-INSPECTION.md §3, ADR 021 §3). Missing: an
+  AppPort receipt-signature format (signed fields, canonical encoding, algorithm, `kid`); key discovery bound to the
+  provider's application identity with rotation; a signing issuer at the provider boundary (AuthBoundry as the
+  authorizer, or the provider host). AuthBoundry has only symmetric HMAC (proxy signature, approval tokens); the
+  FeltKit broker keys belong to a different issuer. Provenance therefore stays explicitly unverified.
+
+## Known remaining risks
+
+- **The pasted operator-issued session outlives a browser sign-out.** That is the point of separation (the operator
+  revokes it), but a person who pasted a token and signed out may assume it is gone. The migration guide says so.
+- **AppBoundry's AuthBoundry `authority` URL accepts `http:` in production** and sends the check credential to it. It
+  is not a capability provider, so it is outside this slice's policy; it should get the same rule.
+- **FeltKit's operator console and dashboard cookies** still carry `fks_` sessions (not web@1). Out of scope.
+- **Behind a TLS terminator, a provider outage reads as `unknown` (`CONNECTION_LOST`)**, not `UNAVAILABLE`, because
+  the terminator accepts and then drops the connection. Correct for the client (the request may have been delivered),
+  but operators will see unknown outcomes during an outage. The e2e models an outage by taking the endpoint away.
+- **FeltKit's parent cascade scans the session table** on each session end (correct, not indexed).
+- **Development bindings without the opt-in now fail** (a compatibility break, documented in MIGRATION-SLICE-7.md).
+- **Nothing is released.** Collab Space's FeltKit build needs the unreleased FeltKit; published FeltKit 0.6.3 and
+  AppBoundry 1.16.0 have neither the transport policy nor distinct browser sessions.
+
 # Slice 6 status: unified application interoperability and trust
 
 Verified on 2026-12-10 against:
@@ -41,14 +198,14 @@ EVIDENCE.md, "Slice 6". Nothing was merged, published or deployed. No upstream v
 
 ## Incomplete, untested or recorded as gaps
 
-- **The cookie carries the operator-issued session itself.** The pasted token stays a valid bearer credential
+- **(Resolved in Slice 7: the cookie is a distinct browser session.)** **The cookie carries the operator-issued session itself.** The pasted token stays a valid bearer credential
   until it is revoked or expires. An exchange that mints a cookie-only session and retires the pasted one would be
   stronger. Recorded in the e2e evidence (`carriesThePastedSession`); not changed upstream.
 - **No sliding renewal.** The cookie lives as long as the session (`Max-Age`), and an expired session means a new
   sign-in. Expiry at the boundary was not exercised in a browser (unit tests in AppBoundry cover `Max-Age`).
 - **`Secure` under real HTTPS** was not exercised in a browser. Production mode on `http://127.0.0.1` set the
   `__Host-…; Secure` cookie, which Chromium accepts on a loopback origin.
-- **Plain-HTTP provider URLs** are accepted by both runtimes in production (FeltKit's older integrations refused
+- **(Resolved in Slice 7: HTTPS only in production, on both runtimes.)** **Plain-HTTP provider URLs** are accepted by both runtimes in production (FeltKit's older integrations refused
   them). This belongs in both runtimes together.
 - **Receipts are unsigned** (AppPort §9.2.1). Signed receipts and an application principal kind are AuthBoundry
   gaps. No AuthBoundry code was changed.
