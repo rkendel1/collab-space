@@ -8,9 +8,9 @@
       "apiVersion": "v1",
       "service": "collab-space",
       "description": "Portable collaborative workspaces: canvases of typed objects (notes, links, images, cards, application instances), addressable by URL, readable and writable by people and independent agents under explicit grants.",
-      "origin": "http://localhost:40643",
+      "origin": "http://localhost:45041",
       "resolve": {
-        "workspaceUrl": "http://localhost:40643/w/{ref}",
+        "workspaceUrl": "http://localhost:45041/w/{ref}",
         "note": "{ref} is a workspace rid (ws_…), its slug, or a former slug (redirected). GET it with Accept: application/json for its description. /w/{ref}/c/{canvasRid}, /w/{ref}/o/{objectRid}, /w/{ref}/s/{sessionRid}, /w/{ref}/d/{decisionRid} and /w/{ref}/m/{commitmentRid} address a canvas, an object, a session, a decision and a commitment.",
         "identity": "urn:collab-space:workspace:{rid} names a workspace independently of any origin. The rid is kept when a workspace is exported and imported elsewhere."
       },
@@ -24,26 +24,26 @@
           "Agents: an operator issues an agent session (`feltkit session create --type agent --id <id> --role agent`), or an API key."
         ],
         "note": "A URL is never a credential. Public workspaces are readable without a token; anything else needs a token *and* a grant from the workspace's owner.",
-        "requestAccess": "POST http://localhost:40643/v1/workspaces/{ref}/access-requests {\"role\":\"viewer|editor\",\"message\":\"…\"} (authenticated)"
+        "requestAccess": "POST http://localhost:45041/v1/workspaces/{ref}/access-requests {\"role\":\"viewer|editor\",\"message\":\"…\"} (authenticated)"
       },
       "interfaces": {
         "rest": {
-          "base": "http://localhost:40643/v1",
+          "base": "http://localhost:45041/v1",
           "version": "v1",
-          "docs": "http://localhost:40643/v1/"
+          "docs": "http://localhost:45041/v1/"
         },
         "functions": {
-          "query": "http://localhost:40643/api/query/{module}:{function}",
-          "mutation": "http://localhost:40643/api/mutation/{module}:{function}",
+          "query": "http://localhost:45041/api/query/{module}:{function}",
+          "mutation": "http://localhost:45041/api/mutation/{module}:{function}",
           "body": "{\"args\":{…}}"
         },
         "appport": {
-          "discovery": "http://localhost:40643/.well-known/appport",
-          "manifest": "http://localhost:40643/appport/manifest",
-          "endpoint": "http://localhost:40643/appport"
+          "discovery": "http://localhost:45041/.well-known/appport",
+          "manifest": "http://localhost:45041/appport/manifest",
+          "endpoint": "http://localhost:45041/appport"
         },
         "mcp": {
-          "endpoint": "http://localhost:40643/mcp",
+          "endpoint": "http://localhost:45041/mcp",
           "note": "Needs a bearer token."
         }
       },
@@ -56,8 +56,8 @@
       ],
       "continuity": {
         "note": "To pick up a workspace: GET /v1/workspaces/{ref}/continuity (sessions, accepted and proposed decisions, outstanding commitments, the current checkpoint seq), later ?since=<seq> for what changed after it. Needs read access; proposing decisions and recording commitments need write access, and accepting a decision is always a separate explicit call.",
-        "continuity": "http://localhost:40643/v1/workspaces/{ref}/continuity",
-        "myWork": "http://localhost:40643/v1/workspaces/{ref}/my-work"
+        "continuity": "http://localhost:45041/v1/workspaces/{ref}/continuity",
+        "myWork": "http://localhost:45041/v1/workspaces/{ref}/my-work"
       },
       "exportFormat": "collab-space.workspace/4"
     }
@@ -72,13 +72,13 @@
       "protocol": "collab-space.discovery/1",
       "status": "access_required",
       "identity": {
-        "id": "urn:collab-space:workspace:ws_lyuZDimaMraPMMNz1vmBGQ",
-        "rid": "ws_lyuZDimaMraPMMNz1vmBGQ",
+        "id": "urn:collab-space:workspace:ws_37_k_Bm7wjjA4RvIeqoB7w",
+        "rid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
         "canonicalPath": "/w/launch-plan",
-        "permalinkPath": "/w/ws_lyuZDimaMraPMMNz1vmBGQ",
+        "permalinkPath": "/w/ws_37_k_Bm7wjjA4RvIeqoB7w",
         "resolvedFromAlias": false,
-        "canonicalUrl": "http://localhost:40643/w/launch-plan",
-        "permalink": "http://localhost:40643/w/ws_lyuZDimaMraPMMNz1vmBGQ"
+        "canonicalUrl": "http://localhost:45041/w/launch-plan",
+        "permalink": "http://localhost:45041/w/ws_37_k_Bm7wjjA4RvIeqoB7w"
       },
       "access": {
         "level": "none",
@@ -90,17 +90,17 @@
         },
         "request": {
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests",
           "body": {
             "role": "viewer | editor",
             "message": "string"
           },
           "capability": "workspace.requestaccess",
           "requires": "an authenticated principal",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests"
         }
       },
-      "discovery": "http://localhost:40643/.well-known/collab-space"
+      "discovery": "http://localhost:45041/.well-known/collab-space"
     }
   },
   {
@@ -113,17 +113,17 @@
         "code": "FORBIDDEN",
         "message": "You do not have access to this workspace. You can request it.",
         "details": {
-          "workspace": "ws_lyuZDimaMraPMMNz1vmBGQ",
+          "workspace": "ws_37_k_Bm7wjjA4RvIeqoB7w",
           "level": "none",
           "needed": "read",
           "requestAccess": {
             "capability": "workspace.requestaccess",
             "function": "sharing:requestAccess",
-            "rest": "POST /v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests"
+            "rest": "POST /v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests"
           }
         }
       },
-      "requestId": "req_9ac59092-4d86-4857-bc2d-81334720123e"
+      "requestId": "req_be19abf5-f736-4e05-8fb2-24d2b988ff18"
     }
   },
   {
@@ -137,8 +137,8 @@
       "ok": true,
       "value": {
         "status": "pending",
-        "requestId": "mxhw6f1aba111fca7207",
-        "workspace": "urn:collab-space:workspace:ws_lyuZDimaMraPMMNz1vmBGQ"
+        "requestId": "mxhwl9mf50729b828227",
+        "workspace": "urn:collab-space:workspace:ws_37_k_Bm7wjjA4RvIeqoB7w"
       }
     }
   },
@@ -151,21 +151,21 @@
       "apiVersion": "v1",
       "status": "ok",
       "identity": {
-        "id": "urn:collab-space:workspace:ws_lyuZDimaMraPMMNz1vmBGQ",
-        "rid": "ws_lyuZDimaMraPMMNz1vmBGQ",
+        "id": "urn:collab-space:workspace:ws_37_k_Bm7wjjA4RvIeqoB7w",
+        "rid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
         "canonicalPath": "/w/launch-plan",
-        "permalinkPath": "/w/ws_lyuZDimaMraPMMNz1vmBGQ",
+        "permalinkPath": "/w/ws_37_k_Bm7wjjA4RvIeqoB7w",
         "resolvedFromAlias": false,
-        "canonicalUrl": "http://localhost:40643/w/launch-plan",
-        "permalink": "http://localhost:40643/w/ws_lyuZDimaMraPMMNz1vmBGQ"
+        "canonicalUrl": "http://localhost:45041/w/launch-plan",
+        "permalink": "http://localhost:45041/w/ws_37_k_Bm7wjjA4RvIeqoB7w"
       },
       "resource": {
         "type": "workspace",
         "name": "Launch Plan",
         "description": "Q1 launch",
         "ownerId": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-        "createdAt": 1796927399271,
-        "updatedAt": 1796927399271,
+        "createdAt": 1796928092067,
+        "updatedAt": 1796928092067,
         "counts": {
           "canvases": 1,
           "objects": 1
@@ -182,479 +182,479 @@
         },
         "request": {
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests",
           "body": {
             "role": "viewer | editor",
             "message": "string"
           },
           "capability": "workspace.requestaccess",
           "requires": "an authenticated principal",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests"
         }
       },
       "operations": [
         {
           "name": "workspace.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w",
           "needs": "read",
           "allowed": true,
           "capability": "workspace.get",
           "function": "workspaces:get",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w"
         },
         {
           "name": "canvases.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/canvases",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/canvases",
           "needs": "read",
           "allowed": true,
           "capability": "canvas.list",
           "function": "canvases:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/canvases"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/canvases"
         },
         {
           "name": "objects.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "object.list",
           "function": "objects:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}"
         },
         {
           "name": "objects.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}",
           "needs": "read",
           "allowed": true,
           "capability": "object.get",
           "function": "objects:get",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}"
         },
         {
           "name": "applications.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/applications",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/applications",
           "needs": "read",
           "allowed": true,
           "capability": "object.list",
           "function": "objects:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/applications"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/applications"
         },
         {
           "name": "relationships.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/relationships",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/relationships",
           "needs": "read",
           "allowed": true,
           "capability": "relationship.list",
           "function": "relationships:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/relationships"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/relationships"
         },
         {
           "name": "history.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/history?after={seq}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/history?after={seq}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "workspace.history",
           "function": "workspaces:history",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/history?after={seq}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/history?after={seq}&limit={limit}"
         },
         {
           "name": "capabilities.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/capabilities",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/capabilities",
           "needs": "none",
           "allowed": true,
           "capability": "workspace.capabilities",
           "function": "workspaces:capabilities",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/capabilities"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/capabilities"
         },
         {
           "name": "objects.create",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects",
           "needs": "write",
           "allowed": true,
           "capability": "object.create",
           "function": "objects:create",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects"
         },
         {
           "name": "objects.update",
           "method": "PATCH",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}",
           "needs": "write",
           "allowed": true,
           "capability": "object.update",
           "function": "objects:update",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}"
         },
         {
           "name": "objects.delete",
           "method": "DELETE",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}",
           "needs": "write",
           "allowed": true,
           "capability": "object.delete",
           "function": "objects:remove",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}"
         },
         {
           "name": "access.request",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests",
           "needs": "none",
           "allowed": true,
           "capability": "workspace.requestaccess",
           "function": "sharing:requestAccess",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/access-requests"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/access-requests"
         },
         {
           "name": "export",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/export",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/export",
           "needs": "admin",
           "allowed": false,
           "capability": "workspace.export",
           "function": "workspaces:exportWorkspace",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/export"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/export"
         },
         {
           "name": "objects.history",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}/history",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}/history",
           "needs": "read",
           "allowed": true,
           "capability": "object.history",
           "function": "objects:history",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/objects/{objectRid}/history"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/objects/{objectRid}/history"
         },
         {
           "name": "presence.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence",
           "needs": "read",
           "allowed": true,
           "capability": "presence.list",
           "function": "presence:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence"
         },
         {
           "name": "presence.join",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence",
           "needs": "read",
           "allowed": true,
           "capability": "presence.join",
           "function": "presence:join",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence"
         },
         {
           "name": "presence.heartbeat",
           "method": "PUT",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence/{lease}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence/{lease}",
           "needs": "read",
           "allowed": true,
           "capability": "presence.heartbeat",
           "function": "presence:heartbeat",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence/{lease}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence/{lease}"
         },
         {
           "name": "presence.leave",
           "method": "DELETE",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence/{lease}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence/{lease}",
           "needs": "read",
           "allowed": true,
           "capability": "presence.leave",
           "function": "presence:leave",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/presence/{lease}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/presence/{lease}"
         },
         {
           "name": "participants.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/participants",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/participants",
           "needs": "admin",
           "allowed": false,
           "capability": "workspace.participants",
           "function": "sharing:participants",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/participants"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/participants"
         },
         {
           "name": "invitations.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations",
           "needs": "admin",
           "allowed": false,
           "capability": "workspace.invitations",
           "function": "sharing:invitationList",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations"
         },
         {
           "name": "invitations.create",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations",
           "needs": "admin",
           "allowed": false,
           "capability": "workspace.invite",
           "function": "sharing:invite",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations"
         },
         {
           "name": "invitations.revoke",
           "method": "DELETE",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations/{invitationRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations/{invitationRid}",
           "needs": "admin",
           "allowed": false,
           "capability": "workspace.revokeinvitation",
           "function": "sharing:revokeInvitation",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/invitations/{invitationRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/invitations/{invitationRid}"
         },
         {
           "name": "continuity.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/continuity?since={seq}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/continuity?since={seq}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "workspace.continuity",
           "function": "continuity:view",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/continuity?since={seq}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/continuity?since={seq}&limit={limit}"
         },
         {
           "name": "mywork.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/my-work?since={seq}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/my-work?since={seq}",
           "needs": "read",
           "allowed": true,
           "capability": "workspace.mywork",
           "function": "continuity:mine",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/my-work?since={seq}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/my-work?since={seq}"
         },
         {
           "name": "checkpoint.set",
           "method": "PUT",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/checkpoint",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/checkpoint",
           "needs": "read",
           "allowed": true,
           "capability": "workspace.checkpoint",
           "function": "continuity:checkpoint",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/checkpoint"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/checkpoint"
         },
         {
           "name": "assignees.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/assignees",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/assignees",
           "needs": "write",
           "allowed": true,
           "capability": "workspace.assignees",
           "function": "continuity:assignees",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/assignees"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/assignees"
         },
         {
           "name": "sessions.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions?status={status}&cursor={cursor}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions?status={status}&cursor={cursor}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "session.list",
           "function": "sessions:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions?status={status}&cursor={cursor}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions?status={status}&cursor={cursor}&limit={limit}"
         },
         {
           "name": "sessions.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}",
           "needs": "read",
           "allowed": true,
           "capability": "session.get",
           "function": "sessions:get",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}"
         },
         {
           "name": "sessions.create",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions",
           "needs": "write",
           "allowed": true,
           "capability": "session.create",
           "function": "sessions:create",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions"
         },
         {
           "name": "sessions.update",
           "method": "PATCH",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}",
           "needs": "write",
           "allowed": true,
           "capability": "session.update",
           "function": "sessions:update",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}"
         },
         {
           "name": "sessions.start",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}/start",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}/start",
           "needs": "write",
           "allowed": true,
           "capability": "session.start",
           "function": "sessions:start",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}/start"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}/start"
         },
         {
           "name": "sessions.complete",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}/complete",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}/complete",
           "needs": "write",
           "allowed": true,
           "capability": "session.complete",
           "function": "sessions:complete",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/sessions/{sessionRid}/complete"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/sessions/{sessionRid}/complete"
         },
         {
           "name": "decisions.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions?status={status}&session={sessionRid}&cursor={cursor}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions?status={status}&session={sessionRid}&cursor={cursor}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "decision.list",
           "function": "decisions:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions?status={status}&session={sessionRid}&cursor={cursor}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions?status={status}&session={sessionRid}&cursor={cursor}&limit={limit}"
         },
         {
           "name": "decisions.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}",
           "needs": "read",
           "allowed": true,
           "capability": "decision.get",
           "function": "decisions:get",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}"
         },
         {
           "name": "decisions.propose",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions",
           "needs": "write",
           "allowed": true,
           "capability": "decision.propose",
           "function": "decisions:propose",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions"
         },
         {
           "name": "decisions.update",
           "method": "PATCH",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}",
           "needs": "write",
           "allowed": true,
           "capability": "decision.update",
           "function": "decisions:update",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}"
         },
         {
           "name": "decisions.accept",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/accept",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/accept",
           "needs": "write",
           "allowed": true,
           "capability": "decision.accept",
           "function": "decisions:accept",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/accept"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/accept"
         },
         {
           "name": "decisions.reject",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/reject",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/reject",
           "needs": "write",
           "allowed": true,
           "capability": "decision.reject",
           "function": "decisions:reject",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/reject"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/reject"
         },
         {
           "name": "decisions.supersede",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/supersede",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/supersede",
           "needs": "write",
           "allowed": true,
           "capability": "decision.supersede",
           "function": "decisions:supersede",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/decisions/{decisionRid}/supersede"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/decisions/{decisionRid}/supersede"
         },
         {
           "name": "commitments.list",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments?status={status}&outstanding={bool}&assignee={principalId}&session={sessionRid}&cursor={cursor}&limit={limit}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments?status={status}&outstanding={bool}&assignee={principalId}&session={sessionRid}&cursor={cursor}&limit={limit}",
           "needs": "read",
           "allowed": true,
           "capability": "commitment.list",
           "function": "commitments:list",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments?status={status}&outstanding={bool}&assignee={principalId}&session={sessionRid}&cursor={cursor}&limit={limit}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments?status={status}&outstanding={bool}&assignee={principalId}&session={sessionRid}&cursor={cursor}&limit={limit}"
         },
         {
           "name": "commitments.get",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}",
           "needs": "read",
           "allowed": true,
           "capability": "commitment.get",
           "function": "commitments:get",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}"
         },
         {
           "name": "commitments.create",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments",
           "needs": "write",
           "allowed": true,
           "capability": "commitment.create",
           "function": "commitments:create",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments"
         },
         {
           "name": "commitments.update",
           "method": "PATCH",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}",
           "needs": "write",
           "allowed": true,
           "capability": "commitment.update",
           "function": "commitments:update",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}"
         },
         {
           "name": "commitments.status",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}/status",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}/status",
           "needs": "write",
           "allowed": true,
           "capability": "commitment.status",
           "function": "commitments:setStatus",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}/status"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}/status"
         },
         {
           "name": "commitments.assign",
           "method": "POST",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}/assign",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}/assign",
           "needs": "write",
           "allowed": true,
           "capability": "commitment.assign",
           "function": "commitments:assign",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/commitments/{commitmentRid}/assign"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/commitments/{commitmentRid}/assign"
         },
         {
           "name": "records.history",
           "method": "GET",
-          "path": "/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/{sessions|decisions|commitments}/{rid}/history?after={seq}",
+          "path": "/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/{sessions|decisions|commitments}/{rid}/history?after={seq}",
           "needs": "read",
           "allowed": true,
           "capability": "record.history",
           "function": "sessions:history",
-          "url": "http://localhost:40643/v1/workspaces/ws_lyuZDimaMraPMMNz1vmBGQ/{sessions|decisions|commitments}/{rid}/history?after={seq}"
+          "url": "http://localhost:45041/v1/workspaces/ws_37_k_Bm7wjjA4RvIeqoB7w/{sessions|decisions|commitments}/{rid}/history?after={seq}"
         }
       ],
-      "discovery": "http://localhost:40643/.well-known/collab-space"
+      "discovery": "http://localhost:45041/.well-known/collab-space"
     }
   },
   {
@@ -666,9 +666,9 @@
       "value": {
         "items": [
           {
-            "id": "urn:collab-space:canvas:cv__3oGgduYe_w7XoCLlf4YNg",
-            "rid": "cv__3oGgduYe_w7XoCLlf4YNg",
-            "workspaceRid": "ws_lyuZDimaMraPMMNz1vmBGQ",
+            "id": "urn:collab-space:canvas:cv_amQFYuOnabTjdF4-BVipXQ",
+            "rid": "cv_amQFYuOnabTjdF4-BVipXQ",
+            "workspaceRid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
             "name": "Main",
             "position": 0,
             "coordinates": "infinite",
@@ -677,14 +677,14 @@
               "y": 0,
               "zoom": 1
             },
-            "createdAt": 1796927399271,
+            "createdAt": 1796928092067,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796927399271,
-            "path": "/w/launch-plan/c/cv__3oGgduYe_w7XoCLlf4YNg"
+            "updatedAt": 1796928092067,
+            "path": "/w/launch-plan/c/cv_amQFYuOnabTjdF4-BVipXQ"
           }
         ]
       }
@@ -699,10 +699,10 @@
       "value": {
         "items": [
           {
-            "id": "urn:collab-space:object:ob_cgGORxebdHnDwbS71Y3OXw",
-            "rid": "ob_cgGORxebdHnDwbS71Y3OXw",
-            "workspaceRid": "ws_lyuZDimaMraPMMNz1vmBGQ",
-            "canvasRid": "cv__3oGgduYe_w7XoCLlf4YNg",
+            "id": "urn:collab-space:object:ob_j1J2ZLWxumgeMb-VhD_JAQ",
+            "rid": "ob_j1J2ZLWxumgeMb-VhD_JAQ",
+            "workspaceRid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
+            "canvasRid": "cv_amQFYuOnabTjdF4-BVipXQ",
             "type": "note",
             "x": 0,
             "y": 0,
@@ -713,13 +713,13 @@
               "text": "Pick a launch date"
             },
             "revision": 1,
-            "createdAt": 1796927399292,
+            "createdAt": 1796928092108,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796927399292,
+            "updatedAt": 1796928092108,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -732,7 +732,7 @@
               "content": 1
             },
             "summary": "Pick a launch date",
-            "path": "/w/launch-plan/o/ob_cgGORxebdHnDwbS71Y3OXw"
+            "path": "/w/launch-plan/o/ob_j1J2ZLWxumgeMb-VhD_JAQ"
           }
         ],
         "cursor": null
@@ -742,17 +742,17 @@
   {
     "label": "POST objects (agent)",
     "request": {
-      "canvas": "cv__3oGgduYe_w7XoCLlf4YNg",
+      "canvas": "cv_amQFYuOnabTjdF4-BVipXQ",
       "type": "card"
     },
     "status": 201,
     "response": {
       "ok": true,
       "value": {
-        "id": "urn:collab-space:object:ob_AB2U_yC0FFeFa74T1hfZTw",
-        "rid": "ob_AB2U_yC0FFeFa74T1hfZTw",
-        "workspaceRid": "ws_lyuZDimaMraPMMNz1vmBGQ",
-        "canvasRid": "cv__3oGgduYe_w7XoCLlf4YNg",
+        "id": "urn:collab-space:object:ob_HHwNCpjqVypLX_mwBAWuqA",
+        "rid": "ob_HHwNCpjqVypLX_mwBAWuqA",
+        "workspaceRid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
+        "canvasRid": "cv_amQFYuOnabTjdF4-BVipXQ",
         "type": "card",
         "x": 300,
         "y": 0,
@@ -764,12 +764,12 @@
           "body": "One open decision."
         },
         "revision": 1,
-        "createdAt": 1796927399356,
+        "createdAt": 1796928092196,
         "createdBy": {
           "id": "agent:scout",
           "type": "agent"
         },
-        "updatedAt": 1796927399356,
+        "updatedAt": 1796928092196,
         "updatedBy": {
           "id": "agent:scout",
           "type": "agent"
@@ -781,7 +781,7 @@
           "content": 1
         },
         "summary": "Summary — One open decision.",
-        "path": "/w/launch-plan/o/ob_AB2U_yC0FFeFa74T1hfZTw"
+        "path": "/w/launch-plan/o/ob_HHwNCpjqVypLX_mwBAWuqA"
       }
     }
   },
@@ -794,10 +794,10 @@
       "value": {
         "items": [
           {
-            "id": "urn:collab-space:object:ob_AB2U_yC0FFeFa74T1hfZTw",
-            "rid": "ob_AB2U_yC0FFeFa74T1hfZTw",
-            "workspaceRid": "ws_lyuZDimaMraPMMNz1vmBGQ",
-            "canvasRid": "cv__3oGgduYe_w7XoCLlf4YNg",
+            "id": "urn:collab-space:object:ob_HHwNCpjqVypLX_mwBAWuqA",
+            "rid": "ob_HHwNCpjqVypLX_mwBAWuqA",
+            "workspaceRid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
+            "canvasRid": "cv_amQFYuOnabTjdF4-BVipXQ",
             "type": "card",
             "x": 300,
             "y": 0,
@@ -809,12 +809,12 @@
               "body": "One open decision."
             },
             "revision": 1,
-            "createdAt": 1796927399356,
+            "createdAt": 1796928092196,
             "createdBy": {
               "id": "agent:scout",
               "type": "agent"
             },
-            "updatedAt": 1796927399356,
+            "updatedAt": 1796928092196,
             "updatedBy": {
               "id": "agent:scout",
               "type": "agent"
@@ -826,13 +826,13 @@
               "content": 1
             },
             "summary": "Summary — One open decision.",
-            "path": "/w/launch-plan/o/ob_AB2U_yC0FFeFa74T1hfZTw"
+            "path": "/w/launch-plan/o/ob_HHwNCpjqVypLX_mwBAWuqA"
           },
           {
-            "id": "urn:collab-space:object:ob_cgGORxebdHnDwbS71Y3OXw",
-            "rid": "ob_cgGORxebdHnDwbS71Y3OXw",
-            "workspaceRid": "ws_lyuZDimaMraPMMNz1vmBGQ",
-            "canvasRid": "cv__3oGgduYe_w7XoCLlf4YNg",
+            "id": "urn:collab-space:object:ob_j1J2ZLWxumgeMb-VhD_JAQ",
+            "rid": "ob_j1J2ZLWxumgeMb-VhD_JAQ",
+            "workspaceRid": "ws_37_k_Bm7wjjA4RvIeqoB7w",
+            "canvasRid": "cv_amQFYuOnabTjdF4-BVipXQ",
             "type": "note",
             "x": 0,
             "y": 0,
@@ -843,13 +843,13 @@
               "text": "Pick a launch date"
             },
             "revision": 1,
-            "createdAt": 1796927399292,
+            "createdAt": 1796928092108,
             "createdBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
               "displayName": "Owner"
             },
-            "updatedAt": 1796927399292,
+            "updatedAt": 1796928092108,
             "updatedBy": {
               "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
               "type": "user",
@@ -862,7 +862,7 @@
               "content": 1
             },
             "summary": "Pick a launch date",
-            "path": "/w/launch-plan/o/ob_cgGORxebdHnDwbS71Y3OXw"
+            "path": "/w/launch-plan/o/ob_j1J2ZLWxumgeMb-VhD_JAQ"
           }
         ],
         "cursor": null

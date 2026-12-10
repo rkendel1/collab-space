@@ -116,7 +116,8 @@ Cases covered elsewhere and not repeated here:
 | FeltKit build | exit 0 | — |
 | AppBoundry full vitest with the real AuthBoundry | 10 failed files of 255; 17 tests failed, 1992 passed | the same 10 files as the Slice 8 baseline, and the same two real-AuthBoundry restart tests (`authority-agent-hardening` 1b, `authority-runtime-conformance` restart). No new failure |
 | AppBoundry build (packages, cloud portal) | exit 0 | — |
-| Collab Space e2e on the Slice 8 builds, then on the Slice 9 builds | running (result to be recorded here) | — |
+| Collab Space e2e (`npm run test:e2e`), Slice 9 builds (FeltKit `fk-s9`, AppBoundry `8817d41` pack) | run twice: 23 pass, 0 fail, exit 0 both times | — |
+| Collab Space e2e, Slice 8 builds (comparison) | run twice: 21 pass, 1 fail, exit 1 both times. The failure is `collab.e2e.mjs` "simultaneous moves" (a 15 s wait for the conflict notice). The runner stops after it, so 2 tests did not run | **Unexplained, not attributed to Slice 9.** This test runs on Collab Space's own development server with registry FeltKit 0.6.3; neither packed build reaches it. It passed 2/2 in the Slice 8 session on the same builds, and it passes 2/2 here on the Slice 9 builds. No processes were left behind. Not investigated further |
 | Clean clone | not yet run | — |
 
 ## 4. Intentional differences and why they do not weaken a boundary
