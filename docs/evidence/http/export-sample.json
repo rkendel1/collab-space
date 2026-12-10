@@ -1,28 +1,28 @@
 {
   "format": "collab-space.workspace/1",
-  "exportedAt": "2026-12-10T00:22:47.220Z",
+  "exportedAt": "2026-12-10T00:25:42.460Z",
   "identity": {
-    "id": "urn:collab-space:workspace:ws_nDJYG_GkE9KsOv1n1DBnxQ",
-    "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+    "id": "urn:collab-space:workspace:ws_1hwsuONHJe0gNpwXPoQSfg",
+    "rid": "ws_1hwsuONHJe0gNpwXPoQSfg",
     "slug": "portable",
     "aliases": []
   },
   "workspace": {
-    "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+    "rid": "ws_1hwsuONHJe0gNpwXPoQSfg",
     "slug": "portable",
     "name": "Portable",
     "description": "",
     "ownerId": "acct_e5147e05991962691d9624f4caf93149",
     "visibility": "public",
     "config": {
-      "defaultCanvas": "cv_cFbm-kViAOfDI4zgLX80Dg"
+      "defaultCanvas": "cv_6171VhLmWMiPMuNXMI9-Zg"
     },
-    "createdAt": 1796862167155,
+    "createdAt": 1796862342408,
     "createdBy": {
       "id": "acct_e5147e05991962691d9624f4caf93149",
       "type": "user"
     },
-    "updatedAt": 1796862167155,
+    "updatedAt": 1796862342408,
     "updatedBy": {
       "id": "acct_e5147e05991962691d9624f4caf93149",
       "type": "user"
@@ -30,8 +30,8 @@
   },
   "canvases": [
     {
-      "rid": "cv_cFbm-kViAOfDI4zgLX80Dg",
-      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "rid": "cv_6171VhLmWMiPMuNXMI9-Zg",
+      "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
       "name": "Main",
       "position": 0,
       "coordinates": "infinite",
@@ -40,19 +40,19 @@
         "y": 0,
         "zoom": 1
       },
-      "createdAt": 1796862167155,
+      "createdAt": 1796862342408,
       "createdBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
       },
-      "updatedAt": 1796862167155
+      "updatedAt": 1796862342408
     }
   ],
   "objects": [
     {
-      "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w",
-      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
-      "canvasRid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+      "rid": "ob_5wMe-wNReRYOfR4qSICY8Q",
+      "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
+      "canvasRid": "cv_6171VhLmWMiPMuNXMI9-Zg",
       "type": "note",
       "x": 5,
       "y": 5,
@@ -62,12 +62,12 @@
       "content": {
         "text": "moves with me"
       },
-      "createdAt": 1796862167199,
+      "createdAt": 1796862342437,
       "createdBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
       },
-      "updatedAt": 1796862167199,
+      "updatedAt": 1796862342437,
       "updatedBy": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
@@ -77,34 +77,34 @@
   "relationships": [],
   "history": [
     {
-      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
       "seq": 1,
       "op": "workspace.created",
       "resource": {
         "kind": "workspace",
-        "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ"
+        "rid": "ws_1hwsuONHJe0gNpwXPoQSfg"
       },
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
       },
-      "at": 1796862167157,
+      "at": 1796862342409,
       "after": {
-        "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+        "rid": "ws_1hwsuONHJe0gNpwXPoQSfg",
         "slug": "portable",
         "name": "Portable",
         "description": "",
         "ownerId": "acct_e5147e05991962691d9624f4caf93149",
         "visibility": "public",
         "config": {
-          "defaultCanvas": "cv_cFbm-kViAOfDI4zgLX80Dg"
+          "defaultCanvas": "cv_6171VhLmWMiPMuNXMI9-Zg"
         },
-        "createdAt": 1796862167155,
+        "createdAt": 1796862342408,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user"
         },
-        "updatedAt": 1796862167155,
+        "updatedAt": 1796862342408,
         "updatedBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user"
@@ -112,21 +112,21 @@
       }
     },
     {
-      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
       "seq": 2,
       "op": "canvas.created",
       "resource": {
         "kind": "canvas",
-        "rid": "cv_cFbm-kViAOfDI4zgLX80Dg"
+        "rid": "cv_6171VhLmWMiPMuNXMI9-Zg"
       },
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
       },
-      "at": 1796862167157,
+      "at": 1796862342409,
       "after": {
-        "rid": "cv_cFbm-kViAOfDI4zgLX80Dg",
-        "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+        "rid": "cv_6171VhLmWMiPMuNXMI9-Zg",
+        "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
         "name": "Main",
         "position": 0,
         "coordinates": "infinite",
@@ -135,31 +135,31 @@
           "y": 0,
           "zoom": 1
         },
-        "createdAt": 1796862167155,
+        "createdAt": 1796862342408,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user"
         },
-        "updatedAt": 1796862167155
+        "updatedAt": 1796862342408
       }
     },
     {
-      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
       "seq": 3,
       "op": "object.created",
       "resource": {
         "kind": "object",
-        "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w"
+        "rid": "ob_5wMe-wNReRYOfR4qSICY8Q"
       },
       "actor": {
         "id": "acct_e5147e05991962691d9624f4caf93149",
         "type": "user"
       },
-      "at": 1796862167199,
+      "at": 1796862342437,
       "after": {
-        "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w",
-        "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
-        "canvasRid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+        "rid": "ob_5wMe-wNReRYOfR4qSICY8Q",
+        "workspaceRid": "ws_1hwsuONHJe0gNpwXPoQSfg",
+        "canvasRid": "cv_6171VhLmWMiPMuNXMI9-Zg",
         "type": "note",
         "x": 5,
         "y": 5,
@@ -169,12 +169,12 @@
         "content": {
           "text": "moves with me"
         },
-        "createdAt": 1796862167199,
+        "createdAt": 1796862342437,
         "createdBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user"
         },
-        "updatedAt": 1796862167199,
+        "updatedAt": 1796862342437,
         "updatedBy": {
           "id": "acct_e5147e05991962691d9624f4caf93149",
           "type": "user"

@@ -1,0 +1,98 @@
+{
+  "source": "feltkit inspect --json (development server), field recentDenials",
+  "note": "FeltKit activity log: best-effort, newest 2000 entries. Committed mutations are additionally in the append-only audit trail (_feltkit_audit).",
+  "denials": [
+    {
+      "kind": "query",
+      "name": "workspaces:exportWorkspace",
+      "via": "http",
+      "requestId": "req_5d168a0e-1a5b-42ed-80fd-a42cf2cbb4af",
+      "principal": null,
+      "durationMs": 1,
+      "outcome": "denied",
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "This workspace is not public. Authenticate, then request access."
+      },
+      "authority": {
+        "required": "",
+        "allowed": true,
+        "decisionId": "dec_38bdd303-8e4f-4b3a-9ea3-07d60b71760c",
+        "policyVersion": "e42847929c06"
+      },
+      "argKeys": [
+        "ref"
+      ],
+      "reads": [
+        "workspaces"
+      ],
+      "id": "mxgtdnkx622b0e112929",
+      "at": "2026-12-10T00:23:51.969Z",
+      "__version": 1
+    },
+    {
+      "kind": "query",
+      "name": "workspaces:get",
+      "via": "http",
+      "requestId": "req_1df8188b-be1d-410f-a200-7ff2c9b1688a",
+      "principal": null,
+      "durationMs": 0,
+      "outcome": "denied",
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "This workspace is not public. Authenticate, then request access."
+      },
+      "authority": {
+        "required": "",
+        "allowed": true,
+        "decisionId": "dec_efd99797-ef30-4582-8c65-75b6722354b0",
+        "policyVersion": "e42847929c06"
+      },
+      "argKeys": [
+        "ref"
+      ],
+      "reads": [
+        "workspaces"
+      ],
+      "id": "mxgtce7q63561f69d3c4",
+      "at": "2026-12-10T00:22:53.174Z",
+      "__version": 1
+    },
+    {
+      "kind": "query",
+      "name": "objects:onCanvas",
+      "via": "http",
+      "requestId": "req_d55d9e05-3804-4ff1-983e-fc22c92c07d1",
+      "principal": {
+        "id": "lin",
+        "type": "user",
+        "roles": [
+          "member"
+        ]
+      },
+      "durationMs": 1,
+      "outcome": "denied",
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "You do not have access to this workspace. You can request it."
+      },
+      "authority": {
+        "required": "",
+        "allowed": true,
+        "decisionId": "dec_933ad363-33d3-43f9-8748-cd8392df405e",
+        "policyVersion": "e42847929c06"
+      },
+      "argKeys": [
+        "ref",
+        "canvas"
+      ],
+      "reads": [
+        "workspaces",
+        "grants"
+      ],
+      "id": "mxgtce7j603d3799fc2e",
+      "at": "2026-12-10T00:22:53.167Z",
+      "__version": 1
+    }
+  ]
+}

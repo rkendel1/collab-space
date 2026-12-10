@@ -139,6 +139,10 @@ test("an independent agent discovers, requests access to, reads and writes a wor
   assert.equal(wk.status, 200);
   assert.equal(wk.json.protocol, "collab-space.discovery/1");
   assert.equal(wk.json.resolve.workspaceUrl, `${origin}/w/{ref}`);
+  // The advertised REST index is reachable and lists the routes.
+  const index = await call(srv.base, "GET", new URL(wk.json.interfaces.rest.docs).pathname);
+  assert.equal(index.status, 200, index.text.slice(0, 200));
+  assert.ok(index.json.routes.some((r) => r.path === "/v1/workspaces/{ref}/objects" && r.method === "POST"));
 
   // 2. The URL alone: identity and how to get access, nothing else.
   let d = await call(srv.base, "GET", ws.paths.canonical);

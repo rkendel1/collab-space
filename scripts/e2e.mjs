@@ -11,6 +11,8 @@
  * already serving E2E_BASE_URL it is used as is, otherwise one is started and stopped afterwards.
  */
 import { spawn, spawnSync } from "node:child_process";
+import { closeSync, mkdtempSync, openSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,7 +35,7 @@ function step(title, cmd, args, extra = {}) {
 
 async function up(url) {
   try {
-    return (await fetch(`${url}/.well-known/collab-space`)).ok;
+    return (await fetch(`${url}/.well-known/collab-space`, { signal: AbortSignal.timeout(3000) })).ok;
   } catch {
     return false;
   }
@@ -48,14 +50,16 @@ if (await up(BASE)) {
 } else {
   const port = new URL(BASE).port || "3000";
   console.log(`\n• starting a development server on port ${port}`);
-  dev = spawn(FELTKIT, ["dev", "--port", port], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
-  let out = "";
-  dev.stdout.on("data", (d) => (out += d));
-  dev.stderr.on("data", (d) => (out += d));
-  const deadline = Date.now() + 90_000;
+  // Output goes to a file, not a pipe: the browser step below blocks this process, and a full pipe would stall the server.
+  const logPath = join(mkdtempSync(join(tmpdir(), "collab-e2e-")), "dev.log");
+  const logFd = openSync(logPath, "a");
+  dev = spawn(FELTKIT, ["dev", "--port", port], { cwd: ROOT, env, stdio: ["ignore", logFd, logFd], detached: true });
+  closeSync(logFd);
+  console.log(`  log: ${logPath}`);
+  const deadline = Date.now() + 120_000;
   while (!(await up(BASE))) {
     if (dev.exitCode !== null || Date.now() > deadline) {
-      console.error(`✗ development server did not come up:\n${out}`);
+      console.error(`✗ development server did not come up:\n${readFileSync(logPath, "utf8")}`);
       process.exit(1);
     }
     await new Promise((r) => setTimeout(r, 500));

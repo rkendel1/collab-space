@@ -62,7 +62,7 @@ export function discoveryDocument(origin: string) {
       requestAccess: `POST ${origin}/v1/workspaces/{ref}/access-requests {"role":"viewer|editor","message":"…"} (authenticated)`,
     },
     interfaces: {
-      rest: { base: `${origin}/v1`, version: API_VERSION, docs: `${origin}/v1` },
+      rest: { base: `${origin}/v1`, version: API_VERSION, docs: `${origin}/v1/` },
       functions: { query: `${origin}/api/query/{module}:{function}`, mutation: `${origin}/api/mutation/{module}:{function}`, body: '{"args":{…}}' },
       appport: { discovery: `${origin}/.well-known/appport`, manifest: `${origin}/appport/manifest`, endpoint: `${origin}/appport` },
       mcp: { endpoint: `${origin}/mcp`, note: "Needs a bearer token." },
