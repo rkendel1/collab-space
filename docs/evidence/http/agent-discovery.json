@@ -1,0 +1,507 @@
+[
+  {
+    "label": "GET /.well-known/collab-space",
+    "request": {},
+    "status": 200,
+    "response": {
+      "protocol": "collab-space.discovery/1",
+      "apiVersion": "v1",
+      "service": "collab-space",
+      "description": "Portable collaborative workspaces: canvases of typed objects (notes, links, images, cards, application instances), addressable by URL, readable and writable by people and independent agents under explicit grants.",
+      "origin": "http://localhost:39773",
+      "resolve": {
+        "workspaceUrl": "http://localhost:39773/w/{ref}",
+        "note": "{ref} is a workspace rid (ws_…), its slug, or a former slug (redirected). GET it with Accept: application/json for its description. /w/{ref}/c/{canvasRid} and /w/{ref}/o/{objectRid} address a canvas and an object.",
+        "identity": "urn:collab-space:workspace:{rid} names a workspace independently of any origin. The rid is kept when a workspace is exported and imported elsewhere."
+      },
+      "authentication": {
+        "schemes": [
+          "bearer"
+        ],
+        "header": "Authorization: Bearer <token>",
+        "obtain": [
+          "People: sign in to the application at the origin (accounts are local to this deployment).",
+          "Agents: an operator issues an agent session (`feltkit session create --type agent --id <id> --role agent`), or an API key."
+        ],
+        "note": "A URL is never a credential. Public workspaces are readable without a token; anything else needs a token *and* a grant from the workspace's owner.",
+        "requestAccess": "POST http://localhost:39773/v1/workspaces/{ref}/access-requests {\"role\":\"viewer|editor\",\"message\":\"…\"} (authenticated)"
+      },
+      "interfaces": {
+        "rest": {
+          "base": "http://localhost:39773/v1",
+          "version": "v1",
+          "docs": "http://localhost:39773/v1"
+        },
+        "functions": {
+          "query": "http://localhost:39773/api/query/{module}:{function}",
+          "mutation": "http://localhost:39773/api/mutation/{module}:{function}",
+          "body": "{\"args\":{…}}"
+        },
+        "appport": {
+          "discovery": "http://localhost:39773/.well-known/appport",
+          "manifest": "http://localhost:39773/appport/manifest",
+          "endpoint": "http://localhost:39773/appport"
+        },
+        "mcp": {
+          "endpoint": "http://localhost:39773/mcp",
+          "note": "Needs a bearer token."
+        }
+      },
+      "objectTypes": [
+        "note",
+        "link",
+        "image",
+        "card",
+        "app"
+      ],
+      "exportFormat": "collab-space.workspace/1"
+    }
+  },
+  {
+    "label": "GET /w/launch-plan (no token)",
+    "request": {
+      "accept": "application/json"
+    },
+    "status": 401,
+    "response": {
+      "protocol": "collab-space.discovery/1",
+      "status": "access_required",
+      "identity": {
+        "id": "urn:collab-space:workspace:ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "rid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "canonicalPath": "/w/launch-plan",
+        "permalinkPath": "/w/ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "resolvedFromAlias": false,
+        "canonicalUrl": "http://localhost:39773/w/launch-plan",
+        "permalink": "http://localhost:39773/w/ws_hqm4YZ7QAUkOW5MQRT8S3w"
+      },
+      "access": {
+        "level": "none",
+        "authentication": {
+          "schemes": [
+            "bearer"
+          ],
+          "note": "Send Authorization: Bearer <FeltKit session token or API key>. A URL is never a credential."
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests",
+          "body": {
+            "role": "viewer | editor",
+            "message": "string"
+          },
+          "capability": "workspace.requestaccess",
+          "requires": "an authenticated principal",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests"
+        }
+      },
+      "discovery": "http://localhost:39773/.well-known/collab-space"
+    }
+  },
+  {
+    "label": "GET objects (agent, no grant)",
+    "request": {},
+    "status": 403,
+    "response": {
+      "ok": false,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "You do not have access to this workspace. You can request it.",
+        "details": {
+          "workspace": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+          "level": "none",
+          "needed": "read",
+          "requestAccess": {
+            "capability": "workspace.requestaccess",
+            "function": "sharing:requestAccess",
+            "rest": "POST /v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests"
+          }
+        }
+      },
+      "requestId": "req_16ab9b11-3be9-43c2-8d63-0b3ca6592843"
+    }
+  },
+  {
+    "label": "POST access-requests",
+    "request": {
+      "role": "editor",
+      "message": "I keep boards summarized."
+    },
+    "status": 201,
+    "response": {
+      "ok": true,
+      "value": {
+        "status": "pending",
+        "requestId": "mxgtc6f2228c7f313775",
+        "workspace": "urn:collab-space:workspace:ws_hqm4YZ7QAUkOW5MQRT8S3w"
+      }
+    }
+  },
+  {
+    "label": "GET /w/launch-plan.json (granted)",
+    "request": {},
+    "status": 200,
+    "response": {
+      "protocol": "collab-space.discovery/1",
+      "apiVersion": "v1",
+      "status": "ok",
+      "identity": {
+        "id": "urn:collab-space:workspace:ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "rid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "canonicalPath": "/w/launch-plan",
+        "permalinkPath": "/w/ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "resolvedFromAlias": false,
+        "canonicalUrl": "http://localhost:39773/w/launch-plan",
+        "permalink": "http://localhost:39773/w/ws_hqm4YZ7QAUkOW5MQRT8S3w"
+      },
+      "resource": {
+        "type": "workspace",
+        "name": "Launch Plan",
+        "description": "Q1 launch",
+        "ownerId": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+        "createdAt": 1796862162973,
+        "updatedAt": 1796862162973,
+        "counts": {
+          "canvases": 1,
+          "objects": 1
+        }
+      },
+      "access": {
+        "level": "write",
+        "visibility": "private",
+        "authentication": {
+          "schemes": [
+            "bearer"
+          ],
+          "note": "Send Authorization: Bearer <FeltKit session token or API key>. A URL is never a credential."
+        },
+        "request": {
+          "method": "POST",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests",
+          "body": {
+            "role": "viewer | editor",
+            "message": "string"
+          },
+          "capability": "workspace.requestaccess",
+          "requires": "an authenticated principal",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests"
+        }
+      },
+      "operations": [
+        {
+          "name": "workspace.get",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w",
+          "needs": "read",
+          "allowed": true,
+          "capability": "workspace.get",
+          "function": "workspaces:get",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w"
+        },
+        {
+          "name": "canvases.list",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/canvases",
+          "needs": "read",
+          "allowed": true,
+          "capability": "canvas.list",
+          "function": "canvases:list",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/canvases"
+        },
+        {
+          "name": "objects.list",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}",
+          "needs": "read",
+          "allowed": true,
+          "capability": "object.list",
+          "function": "objects:list",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects?canvas={canvasRid}&cursor={cursor}&limit={limit}"
+        },
+        {
+          "name": "objects.get",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}",
+          "needs": "read",
+          "allowed": true,
+          "capability": "object.get",
+          "function": "objects:get",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}"
+        },
+        {
+          "name": "applications.list",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/applications",
+          "needs": "read",
+          "allowed": true,
+          "capability": "object.list",
+          "function": "objects:list",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/applications"
+        },
+        {
+          "name": "relationships.list",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/relationships",
+          "needs": "read",
+          "allowed": true,
+          "capability": "relationship.list",
+          "function": "relationships:list",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/relationships"
+        },
+        {
+          "name": "history.list",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/history?after={seq}&limit={limit}",
+          "needs": "read",
+          "allowed": true,
+          "capability": "workspace.history",
+          "function": "workspaces:history",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/history?after={seq}&limit={limit}"
+        },
+        {
+          "name": "capabilities.get",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/capabilities",
+          "needs": "none",
+          "allowed": true,
+          "capability": "workspace.capabilities",
+          "function": "workspaces:capabilities",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/capabilities"
+        },
+        {
+          "name": "objects.create",
+          "method": "POST",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects",
+          "needs": "write",
+          "allowed": true,
+          "capability": "object.create",
+          "function": "objects:create",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects"
+        },
+        {
+          "name": "objects.update",
+          "method": "PATCH",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}",
+          "needs": "write",
+          "allowed": true,
+          "capability": "object.update",
+          "function": "objects:update",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}"
+        },
+        {
+          "name": "objects.delete",
+          "method": "DELETE",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}",
+          "needs": "write",
+          "allowed": true,
+          "capability": "object.delete",
+          "function": "objects:remove",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/objects/{objectRid}"
+        },
+        {
+          "name": "access.request",
+          "method": "POST",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests",
+          "needs": "none",
+          "allowed": true,
+          "capability": "workspace.requestaccess",
+          "function": "sharing:requestAccess",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/access-requests"
+        },
+        {
+          "name": "export",
+          "method": "GET",
+          "path": "/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/export",
+          "needs": "admin",
+          "allowed": false,
+          "capability": "workspace.export",
+          "function": "workspaces:exportWorkspace",
+          "url": "http://localhost:39773/v1/workspaces/ws_hqm4YZ7QAUkOW5MQRT8S3w/export"
+        }
+      ],
+      "discovery": "http://localhost:39773/.well-known/collab-space"
+    }
+  },
+  {
+    "label": "GET canvases",
+    "request": {},
+    "status": 200,
+    "response": {
+      "ok": true,
+      "value": {
+        "items": [
+          {
+            "id": "urn:collab-space:canvas:cv_SRbZWsrte_hUtGaXrtHdYQ",
+            "rid": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+            "workspaceRid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+            "name": "Main",
+            "position": 0,
+            "coordinates": "infinite",
+            "viewport": {
+              "x": 0,
+              "y": 0,
+              "zoom": 1
+            },
+            "createdAt": 1796862162973,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user"
+            },
+            "updatedAt": 1796862162973,
+            "path": "/w/launch-plan/c/cv_SRbZWsrte_hUtGaXrtHdYQ"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "GET objects",
+    "request": {},
+    "status": 200,
+    "response": {
+      "ok": true,
+      "value": {
+        "items": [
+          {
+            "id": "urn:collab-space:object:ob_tGdYl2clhummc4xpHJQCXQ",
+            "rid": "ob_tGdYl2clhummc4xpHJQCXQ",
+            "workspaceRid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+            "canvasRid": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+            "type": "note",
+            "x": 0,
+            "y": 0,
+            "w": 220,
+            "h": 160,
+            "z": 1,
+            "content": {
+              "text": "Pick a launch date"
+            },
+            "createdAt": 1796862163014,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user"
+            },
+            "updatedAt": 1796862163014,
+            "updatedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user"
+            },
+            "version": 1,
+            "summary": "Pick a launch date",
+            "path": "/w/launch-plan/o/ob_tGdYl2clhummc4xpHJQCXQ"
+          }
+        ],
+        "cursor": null
+      }
+    }
+  },
+  {
+    "label": "POST objects (agent)",
+    "request": {
+      "canvas": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+      "type": "card"
+    },
+    "status": 201,
+    "response": {
+      "ok": true,
+      "value": {
+        "id": "urn:collab-space:object:ob_GeB7V6uUKW70GXU_AkOZxQ",
+        "rid": "ob_GeB7V6uUKW70GXU_AkOZxQ",
+        "workspaceRid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+        "canvasRid": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+        "type": "card",
+        "x": 300,
+        "y": 0,
+        "w": 260,
+        "h": 180,
+        "z": 2,
+        "content": {
+          "title": "Summary",
+          "body": "One open decision."
+        },
+        "createdAt": 1796862163123,
+        "createdBy": {
+          "id": "agent:scout",
+          "type": "agent"
+        },
+        "updatedAt": 1796862163123,
+        "updatedBy": {
+          "id": "agent:scout",
+          "type": "agent"
+        },
+        "summary": "Summary — One open decision.",
+        "path": "/w/launch-plan/o/ob_GeB7V6uUKW70GXU_AkOZxQ"
+      }
+    }
+  },
+  {
+    "label": "GET objects (anonymous, public workspace)",
+    "request": {},
+    "status": 200,
+    "response": {
+      "ok": true,
+      "value": {
+        "items": [
+          {
+            "id": "urn:collab-space:object:ob_GeB7V6uUKW70GXU_AkOZxQ",
+            "rid": "ob_GeB7V6uUKW70GXU_AkOZxQ",
+            "workspaceRid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+            "canvasRid": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+            "type": "card",
+            "x": 300,
+            "y": 0,
+            "w": 260,
+            "h": 180,
+            "z": 2,
+            "content": {
+              "title": "Summary",
+              "body": "One open decision."
+            },
+            "createdAt": 1796862163123,
+            "createdBy": {
+              "id": "agent:scout",
+              "type": "agent"
+            },
+            "updatedAt": 1796862163123,
+            "updatedBy": {
+              "id": "agent:scout",
+              "type": "agent"
+            },
+            "version": 1,
+            "summary": "Summary — One open decision.",
+            "path": "/w/launch-plan/o/ob_GeB7V6uUKW70GXU_AkOZxQ"
+          },
+          {
+            "id": "urn:collab-space:object:ob_tGdYl2clhummc4xpHJQCXQ",
+            "rid": "ob_tGdYl2clhummc4xpHJQCXQ",
+            "workspaceRid": "ws_hqm4YZ7QAUkOW5MQRT8S3w",
+            "canvasRid": "cv_SRbZWsrte_hUtGaXrtHdYQ",
+            "type": "note",
+            "x": 0,
+            "y": 0,
+            "w": 220,
+            "h": 160,
+            "z": 1,
+            "content": {
+              "text": "Pick a launch date"
+            },
+            "createdAt": 1796862163014,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user"
+            },
+            "updatedAt": 1796862163014,
+            "updatedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user"
+            },
+            "version": 1,
+            "summary": "Pick a launch date",
+            "path": "/w/launch-plan/o/ob_tGdYl2clhummc4xpHJQCXQ"
+          }
+        ],
+        "cursor": null
+      }
+    }
+  }
+]

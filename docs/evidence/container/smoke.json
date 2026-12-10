@@ -1,0 +1,123 @@
+{
+  "image": "collab-space",
+  "volume": "collab-space-smoke",
+  "steps": [
+    {
+      "step": "discovery",
+      "response": {
+        "protocol": "collab-space.discovery/1",
+        "apiVersion": "v1",
+        "origin": "http://localhost:3100"
+      }
+    },
+    {
+      "step": "created",
+      "response": {
+        "workspace": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
+        "object": "ob_cYm6c7_MCcuGWIqne_H88Q"
+      }
+    },
+    {
+      "step": "before restart",
+      "response": {
+        "ok": true,
+        "value": {
+          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
+          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
+          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
+          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "type": "note",
+          "x": 10,
+          "y": 20,
+          "w": 220,
+          "h": 160,
+          "z": 1,
+          "content": {
+            "text": "survives restarts"
+          },
+          "createdAt": 1796862134568,
+          "createdBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "updatedAt": 1796862134568,
+          "updatedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "version": 1,
+          "summary": "survives restarts",
+          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+        }
+      }
+    },
+    {
+      "step": "after container restart",
+      "response": {
+        "ok": true,
+        "value": {
+          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
+          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
+          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
+          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "type": "note",
+          "x": 10,
+          "y": 20,
+          "w": 220,
+          "h": 160,
+          "z": 1,
+          "content": {
+            "text": "survives restarts"
+          },
+          "createdAt": 1796862134568,
+          "createdBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "updatedAt": 1796862134568,
+          "updatedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "version": 1,
+          "summary": "survives restarts",
+          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+        }
+      }
+    },
+    {
+      "step": "after container replacement",
+      "response": {
+        "ok": true,
+        "value": {
+          "id": "urn:collab-space:object:ob_cYm6c7_MCcuGWIqne_H88Q",
+          "rid": "ob_cYm6c7_MCcuGWIqne_H88Q",
+          "workspaceRid": "ws_NvjW0Xi5YpvhKSLQOPOmNw",
+          "canvasRid": "cv__sdloUx00Tx9xV-N6iAB3Q",
+          "type": "note",
+          "x": 10,
+          "y": 20,
+          "w": 220,
+          "h": 160,
+          "z": 1,
+          "content": {
+            "text": "survives restarts"
+          },
+          "createdAt": 1796862134568,
+          "createdBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "updatedAt": 1796862134568,
+          "updatedBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user"
+          },
+          "version": 1,
+          "summary": "survives restarts",
+          "path": "/w/container-proof/o/ob_cYm6c7_MCcuGWIqne_H88Q"
+        }
+      }
+    }
+  ]
+}

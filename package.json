@@ -10,12 +10,12 @@
     "test": "feltkit test",
     "inspect": "feltkit inspect",
     "deploy": "feltkit deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:container": "scripts/container-smoke.sh"
   },
   "dependencies": {
     "@feltdb/feltkit": "^0.6.3",
-    "@feltdb/webllm": ">=0.26.0 <1.0.0",
-    "@mlc-ai/web-llm": "^0.2.84",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -26,5 +26,8 @@
     "@vitejs/plugin-react": "6.3.0",
     "typescript": "7.0.2",
     "vite": "8.3.8"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

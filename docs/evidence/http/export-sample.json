@@ -1,0 +1,189 @@
+{
+  "format": "collab-space.workspace/1",
+  "exportedAt": "2026-12-10T00:22:47.220Z",
+  "identity": {
+    "id": "urn:collab-space:workspace:ws_nDJYG_GkE9KsOv1n1DBnxQ",
+    "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+    "slug": "portable",
+    "aliases": []
+  },
+  "workspace": {
+    "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+    "slug": "portable",
+    "name": "Portable",
+    "description": "",
+    "ownerId": "acct_e5147e05991962691d9624f4caf93149",
+    "visibility": "public",
+    "config": {
+      "defaultCanvas": "cv_cFbm-kViAOfDI4zgLX80Dg"
+    },
+    "createdAt": 1796862167155,
+    "createdBy": {
+      "id": "acct_e5147e05991962691d9624f4caf93149",
+      "type": "user"
+    },
+    "updatedAt": 1796862167155,
+    "updatedBy": {
+      "id": "acct_e5147e05991962691d9624f4caf93149",
+      "type": "user"
+    }
+  },
+  "canvases": [
+    {
+      "rid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "name": "Main",
+      "position": 0,
+      "coordinates": "infinite",
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "createdAt": 1796862167155,
+      "createdBy": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      },
+      "updatedAt": 1796862167155
+    }
+  ],
+  "objects": [
+    {
+      "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w",
+      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "canvasRid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+      "type": "note",
+      "x": 5,
+      "y": 5,
+      "w": 220,
+      "h": 160,
+      "z": 1,
+      "content": {
+        "text": "moves with me"
+      },
+      "createdAt": 1796862167199,
+      "createdBy": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      },
+      "updatedAt": 1796862167199,
+      "updatedBy": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      }
+    }
+  ],
+  "relationships": [],
+  "history": [
+    {
+      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "seq": 1,
+      "op": "workspace.created",
+      "resource": {
+        "kind": "workspace",
+        "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ"
+      },
+      "actor": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      },
+      "at": 1796862167157,
+      "after": {
+        "rid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+        "slug": "portable",
+        "name": "Portable",
+        "description": "",
+        "ownerId": "acct_e5147e05991962691d9624f4caf93149",
+        "visibility": "public",
+        "config": {
+          "defaultCanvas": "cv_cFbm-kViAOfDI4zgLX80Dg"
+        },
+        "createdAt": 1796862167155,
+        "createdBy": {
+          "id": "acct_e5147e05991962691d9624f4caf93149",
+          "type": "user"
+        },
+        "updatedAt": 1796862167155,
+        "updatedBy": {
+          "id": "acct_e5147e05991962691d9624f4caf93149",
+          "type": "user"
+        }
+      }
+    },
+    {
+      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "seq": 2,
+      "op": "canvas.created",
+      "resource": {
+        "kind": "canvas",
+        "rid": "cv_cFbm-kViAOfDI4zgLX80Dg"
+      },
+      "actor": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      },
+      "at": 1796862167157,
+      "after": {
+        "rid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+        "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+        "name": "Main",
+        "position": 0,
+        "coordinates": "infinite",
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "createdAt": 1796862167155,
+        "createdBy": {
+          "id": "acct_e5147e05991962691d9624f4caf93149",
+          "type": "user"
+        },
+        "updatedAt": 1796862167155
+      }
+    },
+    {
+      "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+      "seq": 3,
+      "op": "object.created",
+      "resource": {
+        "kind": "object",
+        "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w"
+      },
+      "actor": {
+        "id": "acct_e5147e05991962691d9624f4caf93149",
+        "type": "user"
+      },
+      "at": 1796862167199,
+      "after": {
+        "rid": "ob_h0veGp7t9LAZiMb9ZvYN1w",
+        "workspaceRid": "ws_nDJYG_GkE9KsOv1n1DBnxQ",
+        "canvasRid": "cv_cFbm-kViAOfDI4zgLX80Dg",
+        "type": "note",
+        "x": 5,
+        "y": 5,
+        "w": 220,
+        "h": 160,
+        "z": 1,
+        "content": {
+          "text": "moves with me"
+        },
+        "createdAt": 1796862167199,
+        "createdBy": {
+          "id": "acct_e5147e05991962691d9624f4caf93149",
+          "type": "user"
+        },
+        "updatedAt": 1796862167199,
+        "updatedBy": {
+          "id": "acct_e5147e05991962691d9624f4caf93149",
+          "type": "user"
+        }
+      }
+    }
+  ],
+  "notIncluded": [
+    "grants and access requests (principals are local to a deployment)",
+    "FeltKit sessions and accounts"
+  ]
+}

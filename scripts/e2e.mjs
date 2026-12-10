@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * End-to-end acceptance, in one command (npm run test:e2e):
+ *   1. feltkit build                  — the production bundle the deployment tests run
+ *   2. tests/e2e/http.e2e.mjs         — production servers on throwaway state: agent discovery,
+ *                                       restart persistence, domain change, second deployment
+ *   3. tests/e2e/browser.e2e.mjs      — a real browser against the development server
+ *
+ * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
+ * other application is never followed. FeltKit allows one development server per project: if one is
+ * already serving E2E_BASE_URL it is used as is, otherwise one is started and stopped afterwards.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const FELTKIT = join(ROOT, "node_modules", ".bin", "feltkit");
+const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("FELTDB_") && !k.startsWith("VITE_FELTDB_")));
+
+if (Number(process.versions.node.split(".")[0]) < 26) console.warn(`warn: Node ${process.versions.node}; FeltKit 0.6 needs Node 26+.`);
+
+function step(title, cmd, args, extra = {}) {
+  console.log(`\n▶ ${title}\n  ${cmd} ${args.join(" ")}`);
+  const r = spawnSync(cmd, args, { cwd: ROOT, env: { ...env, ...extra }, stdio: "inherit" });
+  if (r.status !== 0) {
+    console.error(`✗ ${title} failed (exit ${r.status ?? r.signal})`);
+    process.exit(r.status || 1);
+  }
+}
+
+async function up(url) {
+  try {
+    return (await fetch(`${url}/.well-known/collab-space`)).ok;
+  } catch {
+    return false;
+  }
+}
+
+step("build", FELTKIT, ["build"]);
+step("HTTP / deployment e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/http.e2e.mjs"]);
+
+let dev;
+if (await up(BASE)) {
+  console.log(`\n• using the development server already at ${BASE}`);
+} else {
+  const port = new URL(BASE).port || "3000";
+  console.log(`\n• starting a development server on port ${port}`);
+  dev = spawn(FELTKIT, ["dev", "--port", port], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  let out = "";
+  dev.stdout.on("data", (d) => (out += d));
+  dev.stderr.on("data", (d) => (out += d));
+  const deadline = Date.now() + 90_000;
+  while (!(await up(BASE))) {
+    if (dev.exitCode !== null || Date.now() > deadline) {
+      console.error(`✗ development server did not come up:\n${out}`);
+      process.exit(1);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+const stopDev = () => {
+  if (dev && dev.exitCode === null) process.kill(-dev.pid, "SIGTERM");
+};
+process.on("exit", stopDev);
+process.on("SIGINT", () => process.exit(130));
+
+step("browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/browser.e2e.mjs"], { E2E_BASE_URL: BASE });
+console.log("\n✓ end-to-end acceptance passed");
