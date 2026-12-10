@@ -1,3 +1,84 @@
+# Slice 8 status: the credential boundary
+
+Verified on 2026-12-10, Node 26.15.0, against:
+- FeltKit `claude/slice-8-credential-boundary` (`c6d8a31`), packed as `@feltdb/feltkit` / `create-feltkit` 0.6.3;
+- AppBoundry `claude/slice-8-credential-boundary` (`524b77d`), CLI 1.16.0, built from source and packed;
+- AuthBoundry `c009db7` (the real service, for the AppBoundry CLI authority tests);
+- AppPort as published: `client` 1.3.0, `transport-http` 1.2.0, `protocol` 1.9.0.
+
+Design: ADR 022. Inspection: SLICE-8-INSPECTION.md. Inventory: SLICE-8-CREDENTIAL-BOUNDARY.md. Operators:
+MIGRATION-SLICE-8.md. Commands and results: EVIDENCE.md, "Slice 8". Nothing was merged, released, published or
+deployed, no version was bumped, and no PR was opened.
+
+| Repository | Branch | Commits |
+|---|---|---|
+| FeltKit | `claude/slice-8-credential-boundary` | `5788182` AuthBoundry transport, `12d6c30` Studio browser session, `d91a3d4` services console browser session, `bb3731e` docs, `c6d8a31` parity |
+| AppBoundry | `claude/slice-8-credential-boundary` | `acb27c9` host authority + admin channel, `0e2b2ae` CLI/MCP authority, `524b77d` docs + migration |
+| Collab Space | `claude/slice-8-credential-boundary` | `0478702` inspection, `33ca799` inventory + ADR 022 + migration, and the evidence/status commit on top |
+| AppPort, AuthBoundry | none | no change needed |
+
+## Acceptance criteria
+
+| # | Criterion | State | Evidence |
+|---|---|---|---|
+| 1 | No authority-check credential over production HTTP | met | FeltKit `platform-authboundry.test.ts`; AppBoundry host and CLI `authority-transport.test.ts`; parity authority case. In every case the refusal happens before a socket opens, and 0 bytes reach the recorder |
+| 2 | A redirect cannot disclose authority credentials | met | 301/302/303/307/308 tested in both runtimes, the CLI (3 calls each) and the admin channel. 0 bytes reach the target. Before the fix: a recorder on another origin received the check and agent credentials (inspection A1) |
+| 3 | FeltKit operator console and dashboard use distinct browser sessions | met | `production-online-admin.test.ts` (3 new tests), `console.test.ts`. G-18 signs in to Studio in Chromium |
+| 4 | A browser session cannot act as a machine/operator bearer | met | the `fkb_` cookie value gets 401 as a bearer on Studio, `/api`, `/appport` and `/mcp`, and cannot be exchanged again |
+| 5 | A browser session cannot outlive, or survive revocation of, its parent | met | parent sign-out and revoke-by-ref end it on the next request and clear the cookie. Its expiry equals the parent's. Account disablement is N/A for operators (grant principals); for applications it is Slice 7 `session-cookies.test.ts` |
+| 6 | Sign-out does not falsely claim the parent was revoked | met | cookie sign-out answers `ended: "browser-session"` and the parent bearer still works; bearer sign-out answers `ended: "operator-session"` |
+| 7 | CSRF and Origin checks remain effective | met | missing or wrong CSRF, a foreign Origin, a wrong environment and a cross-site sign-in are refused. Another installation does not recognize the cookie |
+| 8 | The credential-flow inventory covers all surfaces | met, with stated scope | SLICE-8-CREDENTIAL-BOUNDARY.md: FeltKit, AppBoundry, Collab Space, and the paths examined without change |
+| 9 | No credentials in evidence, logs, fixtures, artifacts | met | scan below. Fixture values are made-up test strings |
+| 10 | Slice 7 transport and parity tests stay green | met | parity 3/3; Slice 7 transport and session suites inside the full unit runs |
+| 11 | Real-host regression and clean clone pass | met | Collab Space e2e on the Slice 7 builds and on the Slice 8 builds: both exit 0. Clean clone: all steps exit 0 |
+| 12 | Remaining exceptions documented with owner and blocking contract | met | E1–E3 and R1–R5 in SLICE-8-CREDENTIAL-BOUNDARY.md |
+
+## Implemented and tested
+
+- **FeltKit AuthBoundry client.**
+  - Production uses `https:` only.
+  - In development, `http:` is allowed only to a loopback IP literal with `insecureLoopback` or
+    `FELTKIT_AUTHBOUNDRY_INSECURE_LOOPBACK=1`.
+  - Redirects are refused.
+  - Tests: 4 new, which fail on the old code except mismatch/timeout, which already failed closed.
+- **AppBoundry host authority, CLI/MCP authority and admin channel.** The same rule, with
+  `"insecureLoopback": true` and `APPPORT_AUTHBOUNDRY_INSECURE_LOOPBACK=1`. 16 new tests, 10 of which fail on the
+  old code. They cover the real AuthBoundry over HTTPS, a certificate mismatch, a timeout and an unreachable
+  authority.
+- **FeltKit Studio.**
+  - The cookie is an `fkb_` operator browser session; the CLI gets its bearer only when it asks for one explicitly.
+  - `POST /operator/cookie` exchanges an operator bearer for a browser session.
+  - Signing out through the cookie ends only the browser session.
+  - Tests: 6 of 7 fail on the old code.
+- **FeltKit services console.** The cookie is an `fkb_` browser session. The new test fails on the old code.
+- **Runtime parity of authority transport.** Field by field; the differences are classified in FeltKit
+  `docs/CAPABILITIES-PARITY.md`.
+
+## Implemented but not fully verified
+
+- The services console cookie has no `Secure` flag, because the console is served over plain-HTTP loopback in
+  development. That is by design, and no browser test covers it.
+- `POST /operator/cookie` (CLI bearer → Studio cookie) is tested over HTTP only; no UI uses it yet.
+
+## Blocked by a missing upstream contract
+
+- **E3.** The AppBoundry platform host's `appboundry_session` cookie is the identity provider's own credential. It
+  needs a browser-bound credential from `identity.session.create@1` / `identity.session.current@1`.
+
+## Remaining security risks (owner)
+
+- **R1 (FeltKit).** An operator bearer is also an application principal on `/api`, `/appport` and `/mcp`. Fixing it
+  needs session audiences.
+- **R2 (FeltDB and the runtimes).** `FELTDB_TOKEN` is accepted over `http:` in production.
+- **R3 (FeltKit).** The guest link token travels in the URL query string.
+- **R4 (AppBoundry cloud portal).** Its stateless session cannot be revoked before it expires.
+- **R5 (AppBoundry).** The model endpoint accepts `http:` to loopback by name.
+- **E1 / E2 (FeltKit).** Development Studio `fka_` and the platform review `fks_` are kept in sessionStorage.
+
+These are the remaining exceptions. Every browser-facing and authority-facing path the inspection found is either
+fixed or listed above, but the credential boundary is **not complete** while E3 and R1–R5 stand.
+
 # Slice 7 status: capability transport and browser session trust
 
 Verified on 2026-12-10 against:

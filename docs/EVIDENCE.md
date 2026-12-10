@@ -1,3 +1,90 @@
+# Evidence (Slice 8: the credential boundary)
+
+Recorded on 2026-12-10, Node 26.15.0. Branches `claude/slice-8-credential-boundary`:
+
+- FeltKit `c6d8a31`, packed as `@feltdb/feltkit` / `create-feltkit` 0.6.3;
+- AppBoundry `524b77d`, CLI 1.16.0;
+- Collab Space.
+
+AuthBoundry is `c009db7`, the real binary. AppPort is as published: client 1.3.0, transport-http 1.2.0, protocol
+1.9.0. Nothing was deployed, published or merged.
+
+## 1. The defects, reproduced on the Slice 7 code (`SLICE-8-INSPECTION.md`)
+
+- **A1.** FeltKit's AuthBoundry client, against an authority that answers 307 to a recorder on another origin. The
+  recorder received the check credential and the agent credential (`check=PRESENT agent=PRESENT`, a 110-byte body;
+  dummy values).
+- **B1.** The FeltKit production Studio cookie value used as `Authorization: Bearer`: 200 on `/api/session` (as the
+  operator), on `/mcp` and on Studio.
+
+On the Slice 8 code, the first case is refused `REDIRECT_REFUSED` and the target receives 0 bytes. The second gets
+401 on all of them.
+
+## 2. New tests (each run on the new code and on the old)
+
+| Suite | New code | Old code |
+|---|---|---|
+| AppBoundry `appboundry-host/test/authority-transport.test.ts` | 10/10 | 10 tests in the two files fail; the 6 that pass are HTTPS success, certificate mismatch, timeout and unreachable, which already failed closed |
+| AppBoundry `cli/test/authority-transport.test.ts` (double, and the real AuthBoundry behind a TLS front) | 6/6 | (counted in the row above) |
+| FeltKit `platform-authboundry.test.ts` (4 transport tests) | 9/9 with `executor-proof` | 3 fail (production http, development rule, redirect); mismatch/timeout passes on both |
+| FeltKit `production-online-admin.test.ts` | 7/7 | 6 fail (4 from the bearer-request contract, 2 browser-session tests); CSRF/isolation passes on both |
+| FeltKit `console.test.ts` | 11/11 | the new services-console test fails |
+
+## 3. Runtime parity (FeltKit `tests/e2e/capabilities-parity.test.mjs`)
+
+```bash
+APPBOUNDRY_SOURCE_BIN=<appboundry>/packages/appboundry/dist/bin.js node --test tests/e2e/capabilities-parity.test.mjs
+```
+
+The result is 3/3, exit 0:
+
+- capabilities@1 and web@1 are identical, as in Slice 7;
+- the new authority-transport case is identical in both runtimes in every case: HTTPS allowed, plain http in
+  production refused, the development opt-in rules, 301–308, a wrong-name certificate and an unreachable authority;
+- 0 bytes reach any refused or redirect destination.
+
+Log: FeltKit `docs/evidence/capabilities-parity-slice8/run-locked-appport.log`.
+
+## 4. Full suites, classified against the baseline
+
+| Suite | Result | Classification |
+|---|---|---|
+| FeltKit `packages/sdk` node suite | 1179 pass, 1 skipped, 1 fail of 1182 (Slice 7: 1174 tests, 1 fail) | the failure is `generation.test.ts` "real provider", an external AI gateway answering 402, the same as on the Slice 7 baseline. G-18 passes, signing in to Studio through the operator cookie in Chromium |
+| FeltKit conformance (vitest) | 75/75 | — |
+| FeltKit `npm run typecheck` (sdk, dashboard, composition) and build | exit 0 | — |
+| AppBoundry full vitest (with the real AuthBoundry) | 10 failed files of 252 (Slice 7 run: 9 of 250) | the 8 files that fail on the Slice 7 baseline. The other 2 are `authority-agent-hardening` 1b and `authority-runtime-conformance` "keeps the policy across a restart", tests that the Slice 7 run skipped because it had no real AuthBoundry. Both fail identically on baseline `897d638` with the Slice 8 changes stashed (2 failed, 50 passed): AuthBoundry does not keep the grant across a restart. Not caused by Slice 8. `agents-restart` passes. 1 vitest worker RPC timeout, with the FeltKit suite running at the same time; no test failed from it |
+| AppBoundry build (`pnpm -r --filter "./packages/*" build`), `tsc --noEmit` for host and cli | exit 0 | — |
+
+## 5. Collab Space, full regression twice
+
+```bash
+MEETINGS_DIR=… APPPORT_TARBALLS=<client-1.3.0>,<transport-http-1.2.0>,<protocol-1.9.0> \
+  APPBOUNDRY_BIN=<Slice 7 AppBoundry, packed> FELTKIT_TARBALLS=<Slice 7 FeltKit 0.6.3> npm run test:e2e   # run 1
+… APPBOUNDRY_BIN=<Slice 8 AppBoundry, packed> FELTKIT_TARBALLS=<Slice 8 FeltKit 0.6.3> npm run test:e2e   # run 2
+```
+
+The two runs differ only in the runtime builds. Only the Slice 8 AppBoundry pack contains the authority redirect
+refusal.
+
+| Step | Run 1 (Slice 7 runtimes) | Run 2 (Slice 8 runtimes) |
+|---|---|---|
+| HTTP | 7/7 | 7/7 |
+| package, cross-product, artifact, interop | 1/1 each | 1/1 each |
+| browser | 5/5 | 5/5 |
+| multiplayer | 6/6 | 6/6 |
+| continuity | 1/1 | 1/1 |
+| total | 23 pass, 0 skipped, exit 0 | 23 pass, 0 skipped, exit 0 |
+
+Logs: `docs/evidence/slice8/`.
+
+## 6. Clean clone and credential scan
+
+| Check | Result |
+|---|---|
+| Clean clone of Collab Space `33ca799`: `npm ci`, `tsc --noEmit`, `npm test`, `npm run build`, `npm run build:artifact` | all exit 0; 52/52; the `.app` was built |
+| FeltKit and AppBoundry working trees at the tested commits | clean: every test ran on committed code |
+| Token-pattern scan of the e2e logs, the parity log, `docs/evidence` and every file changed in the three repositories since Slice 7. Patterns: `fks_`, `fkb_`, `fka_`, `abs_`, `abb_`, `abc_`, `aga_`, `apt_`, `app_live_`, `Bearer …`, private keys | 0 in logs and evidence. The only evidence match is the CSS class `abs__tab--selected`. Source matches are made-up fixture strings in tests (e.g. `abc_…secret`, `abs_operator-token-secretvalue`), used against local test servers |
+
 # Evidence (Slice 7: capability transport and browser session trust)
 
 Recorded on 2026-12-10, Node 26.15.0. Branches `claude/slice-7-transport-session-trust` of FeltKit (`b4d9d7d`, packed

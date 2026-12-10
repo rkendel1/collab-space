@@ -1,0 +1,386 @@
+
+> collab-space@0.1.0 test:e2e
+> node scripts/e2e.mjs
+
+
+▶ build
+  /home/user/collab-space/node_modules/.bin/feltkit build
+feltkit build 0.6.3
+✓ Backend   .feltkit/build/functions.mjs  (81 functions, 71 capabilities, verified by loading the bundle)
+✓ Schema    16 collection(s) compile to a FeltDB state contract  (sha256:42327f836e25…; installed at start, or `feltkit migrate`)
+✓ Frontend  dist/client  (scanned: no server-only values)
+✓ Component discovery  .feltkit/build/components/discovery.mjs  (/.well-known/collab-space, /w/, /v1/; required; sha256:01133e214d8f…)
+• Not portable to --target appboundry (8):
+    feltkit/presence.ts:82: ctx.presence is served by FeltKit's runtime (presence leases on the runtime's clock); an AppBoundry host has no interface for it. Run this application with FeltKit, or remove it before building for AppBoundry.
+    feltkit/presence.ts:152: ctx.presence is served by FeltKit's runtime (presence leases on the runtime's clock); an AppBoundry host has no interface for it. Run this application with FeltKit, or remove it before building for AppBoundry.
+    feltkit/presence.ts:172: ctx.presence is served by FeltKit's runtime (presence leases on the runtime's clock); an AppBoundry host has no interface for it. Run this application with FeltKit, or remove it before building for AppBoundry.
+    feltkit/presence.ts:186: ctx.presence is served by FeltKit's runtime (presence leases on the runtime's clock); an AppBoundry host has no interface for it. Run this application with FeltKit, or remove it before building for AppBoundry.
+    feltkit/presence.ts:216: ctx.channels is served by FeltKit's runtime (transient messages authorized per recipient); an AppBoundry host has no interface for it. Run this application with FeltKit, or remove it before building for AppBoundry.
+    app.channel("workspace.cursor"): a channel's send and receive rules run on FeltKit's runtime; the AppBoundry host would deliver its messages as plain events, decided by the authorize hook alone. Run this application with FeltKit, or use app.event before building for AppBoundry.
+    app.presence("presence"): presence leases expire on the FeltKit runtime's clock and end with their holder's session there; the AppBoundry host has neither the timer nor the session ends. Run this application with FeltKit, or remove presence before building for AppBoundry.
+    exact component routes (components.discovery "/.well-known/collab-space"): AppBoundry's components@1 routes path prefixes only, so a host would not serve these as one exact path. Run this application with FeltKit, or declare a prefix ending in "/" before building for AppBoundry.
+
+Run it with `feltkit start`, or package it with `feltkit deploy`.
+
+▶ HTTP / deployment e2e
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/http.e2e.mjs
+✔ an independent agent discovers, requests access to, reads and writes a workspace from its URL alone (1167.264222ms)
+✔ state survives a server restart; a former slug redirects to the canonical address (1236.306124ms)
+✔ a domain change keeps every identity; the former origin redirects to the new one (1174.343093ms)
+✔ a second, independent deployment restores the workspace with the same identity (no shared services) (1261.485208ms)
+✔ agents follow the same revision rules over REST (If-Match/ETag, stale CONFLICT with the current object), appear in presence, and are stopped by revocation; history and revisions survive a restart (1731.693275ms)
+✔ invitations over HTTP: the token is shown once, accepted once, never listed; cursor sends store no workspace or presence data (measured on the journal); heartbeats renew a lease record (7889.04032ms)
+✔ continuity over HTTP: days after a workshop (and a restart), a new agent discovers, is granted, reads where things stand, catches up from a checkpoint and contributes under the same rules (REST, function API, AppPort, MCP) (3267.076015ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17822.613138
+
+▶ package composition e2e
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/package.e2e.mjs
+✔ a package is built as an independent artifact, runs on its own host, and is referenced by a workspace instance without the workspace owning it (9681.167634ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9766.463738
+
+▶ cross-product e2e (environment-dependent)
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/crossproduct.e2e.mjs
+{"promoteMs":108,"bAddItemWithBasisMs":66,"bCheckBasisAfterRestartMs":126,"checkSourceMs":{"runs":10,"median":60,"max":65},"bCheckBasisMs":{"runs":10,"median":51,"max":79}}
+✔ Application A (Meetings) → Collab Space → Application B (checklist on AppBoundry): three owners, three identities, one traceable outcome (29371.820514ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29514.624282
+
+▶ AppBoundry artifact build
+  /opt/node26/bin/node scripts/build-artifact.mjs
+feltkit build 0.6.3
+✓ Backend   .feltkit/build/functions.mjs  (76 functions, 67 capabilities, verified by loading the bundle)
+✓ Schema    15 collection(s) compile to a FeltDB state contract  (sha256:ee54ed7cba24…; installed at start, or `feltkit migrate`)
+✓ Frontend  dist/client  (scanned: no server-only values)
+✓ Artifact  dist-app/collab-space.app  (76 functions, 67 capabilities, 15 collections, 6 frontend files)
+  module.wasm  sha256:5f72b66bb4643862…  4.2 MB, imports nothing; loaded in the guest engine to verify
+  Host access  collections workspaces, slug_aliases, canvases, objects, relationships, grants, access_requests, changes, decisionConsumers, sessions, decisions, commitments, checkpoints, invitations, packageInstances; services none; network none; filesystem none
+  • Not in the artifact: FeltKit Studio (the development dashboard) and the MCP endpoint are served by FeltKit, not by an artifact.
+  • Not in the artifact: auth.accounts: sign-up, sign-in and account e-mail (/api/auth/*) are served by FeltKit, not by an artifact; on AppBoundry an operator issues sessions.
+  warn auth.accounts: AppBoundry hosts cannot honour built-in accounts. Sign-up, sign-in, e-mail verification and password reset are FeltKit server routes (/api/auth/*) that no AppBoundry host serves; people get sessions only from an operator (`appboundry admin users add` + `sessions issue`). The manifest declares identity.accounts, and a host refuses the artifact unless its operator accepts operator-issued sessions (FK-GAP-013).
+
+Test it: createArtifactTestApp("dist-app/collab-space.app") from @feltdb/feltkit/testing runs your calls against the artifact.
+Serve it with AppBoundry 1.3.0 or later: npx @appport/appboundry@^1.3.0 run dist-app/collab-space.app
+It requires appport.manifest@1, decisions.list@1, meetings.context@1 (capabilities@1): the host's operator binds and grants each one (appboundry run --capabilities <bindings.json>).
+
+build-artifact: /home/user/collab-space/artifact/dist-app/collab-space.app
+  76 functions, 15 collections, module.wasm 4.18 MB, requires appport.manifest@1?,decisions.list@1?,meetings.context@1?
+
+▶ AppBoundry artifact e2e (environment-dependent)
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/artifact.e2e.mjs
+✔ Collab Space as an AppBoundry artifact: two installations, real Meetings, real bindings, durable state, lifecycle (43203.561858ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43313.520549
+
+▶ cross-runtime interop e2e (environment-dependent)
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/interop.e2e.mjs
+feltkit: {"features":"available","preview":{"application":"meetings","lists":true},"promoted":{"status":"proposed","sourceStatus":"proposed","via":"capability","provenance":"provider-reported","principalId":"collab-space","providerApp":"meetings","hasDecisionId":true,"hasOutbound":true,"referenceReadAs":"collab-space"},"agentAccept":{"code":"FORBIDDEN","reason":"person_required","sourceCode":null,"standing":null},"viewerPromote":{"code":"FORBIDDEN","reason":null,"sourceCode":null,"standing":null},"accepted":{"status":"accepted","byThePerson":true},"meetingsUnchanged":true,"inaccessibleResource":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"NOT_FOUND","standing":"inaccessible"},"check":"current","ledger":{"consumer":"collab-space","initiator":"scout","provider":"meetings","capability":"decisions.list","grant":"grant:collab-space→meetings:decisions","state":"succeeded","providerPrincipal":"collab-space","decision":true,"requestMatches":true,"timed":true},"ledgerHasNoCredential":true,"noBinding":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_configured"},"wrongBinding":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"PROVIDER_MISMATCH","standing":"unavailable","features":"available"},"unpublishedVersion":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_granted"},"malformed":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"MALFORMED_RESPONSE","standing":"unavailable","features":"available"},"unsupportedProtocol":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNSUPPORTED_VERSION","standing":"unavailable","features":"available"},"providerUnavailable":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAVAILABLE","standing":"unavailable","check":"unavailable"},"providerRejectsPrincipal":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"FORBIDDEN","standing":"inaccessible"},"beforeRevocation":true,"principalRevoked":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAUTHORIZED","standing":"inaccessible"}}
+appboundry: {"features":"available","preview":{"application":"meetings","lists":true},"promoted":{"status":"proposed","sourceStatus":"proposed","via":"capability","provenance":"provider-reported","principalId":"collab-space","providerApp":"meetings","hasDecisionId":true,"hasOutbound":true,"referenceReadAs":"collab-space"},"agentAccept":{"code":"FORBIDDEN","reason":"person_required","sourceCode":null,"standing":null},"viewerPromote":{"code":"FORBIDDEN","reason":null,"sourceCode":null,"standing":null},"accepted":{"status":"accepted","byThePerson":true},"meetingsUnchanged":true,"inaccessibleResource":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"NOT_FOUND","standing":"inaccessible"},"check":"current","ledger":{"consumer":"collab-space","initiator":"scout","provider":"meetings","capability":"decisions.list","grant":"grant:collab-space→meetings:decisions","state":"succeeded","providerPrincipal":"collab-space","decision":true,"requestMatches":true,"timed":true},"ledgerHasNoCredential":true,"noBinding":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_configured"},"wrongBinding":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"PROVIDER_MISMATCH","standing":"unavailable","features":"available"},"unpublishedVersion":{"code":"FAILED_PRECONDITION","reason":"source_not_configured","sourceCode":"NOT_CONFIGURED","standing":"unavailable","features":"not_granted"},"malformed":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"MALFORMED_RESPONSE","standing":"unavailable","features":"available"},"unsupportedProtocol":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNSUPPORTED_VERSION","standing":"unavailable","features":"available"},"providerUnavailable":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAVAILABLE","standing":"unavailable","check":"unavailable"},"providerRejectsPrincipal":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"FORBIDDEN","standing":"inaccessible"},"beforeRevocation":true,"principalRevoked":{"code":"FAILED_PRECONDITION","reason":"source_refused","sourceCode":"UNAUTHORIZED","standing":"inaccessible"}}
+{
+  "feltkit": {
+    "features": "available",
+    "preview": {
+      "application": "meetings",
+      "lists": true
+    },
+    "promoted": {
+      "status": "proposed",
+      "sourceStatus": "proposed",
+      "via": "capability",
+      "provenance": "provider-reported",
+      "principalId": "collab-space",
+      "providerApp": "meetings",
+      "hasDecisionId": true,
+      "hasOutbound": true,
+      "referenceReadAs": "collab-space"
+    },
+    "agentAccept": {
+      "code": "FORBIDDEN",
+      "reason": "person_required",
+      "sourceCode": null,
+      "standing": null
+    },
+    "viewerPromote": {
+      "code": "FORBIDDEN",
+      "reason": null,
+      "sourceCode": null,
+      "standing": null
+    },
+    "accepted": {
+      "status": "accepted",
+      "byThePerson": true
+    },
+    "meetingsUnchanged": true,
+    "inaccessibleResource": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "NOT_FOUND",
+      "standing": "inaccessible"
+    },
+    "check": "current",
+    "ledger": {
+      "consumer": "collab-space",
+      "initiator": "scout",
+      "provider": "meetings",
+      "capability": "decisions.list",
+      "grant": "grant:collab-space→meetings:decisions",
+      "state": "succeeded",
+      "providerPrincipal": "collab-space",
+      "decision": true,
+      "requestMatches": true,
+      "timed": true
+    },
+    "ledgerHasNoCredential": true,
+    "noBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_configured"
+    },
+    "wrongBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "PROVIDER_MISMATCH",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unpublishedVersion": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_granted"
+    },
+    "malformed": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "MALFORMED_RESPONSE",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unsupportedProtocol": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNSUPPORTED_VERSION",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "providerUnavailable": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAVAILABLE",
+      "standing": "unavailable",
+      "check": "unavailable"
+    },
+    "providerRejectsPrincipal": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "FORBIDDEN",
+      "standing": "inaccessible"
+    },
+    "beforeRevocation": true,
+    "principalRevoked": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAUTHORIZED",
+      "standing": "inaccessible"
+    }
+  },
+  "appboundry": {
+    "features": "available",
+    "preview": {
+      "application": "meetings",
+      "lists": true
+    },
+    "promoted": {
+      "status": "proposed",
+      "sourceStatus": "proposed",
+      "via": "capability",
+      "provenance": "provider-reported",
+      "principalId": "collab-space",
+      "providerApp": "meetings",
+      "hasDecisionId": true,
+      "hasOutbound": true,
+      "referenceReadAs": "collab-space"
+    },
+    "agentAccept": {
+      "code": "FORBIDDEN",
+      "reason": "person_required",
+      "sourceCode": null,
+      "standing": null
+    },
+    "viewerPromote": {
+      "code": "FORBIDDEN",
+      "reason": null,
+      "sourceCode": null,
+      "standing": null
+    },
+    "accepted": {
+      "status": "accepted",
+      "byThePerson": true
+    },
+    "meetingsUnchanged": true,
+    "inaccessibleResource": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "NOT_FOUND",
+      "standing": "inaccessible"
+    },
+    "check": "current",
+    "ledger": {
+      "consumer": "collab-space",
+      "initiator": "scout",
+      "provider": "meetings",
+      "capability": "decisions.list",
+      "grant": "grant:collab-space→meetings:decisions",
+      "state": "succeeded",
+      "providerPrincipal": "collab-space",
+      "decision": true,
+      "requestMatches": true,
+      "timed": true
+    },
+    "ledgerHasNoCredential": true,
+    "noBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_configured"
+    },
+    "wrongBinding": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "PROVIDER_MISMATCH",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unpublishedVersion": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_not_configured",
+      "sourceCode": "NOT_CONFIGURED",
+      "standing": "unavailable",
+      "features": "not_granted"
+    },
+    "malformed": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "MALFORMED_RESPONSE",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "unsupportedProtocol": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNSUPPORTED_VERSION",
+      "standing": "unavailable",
+      "features": "available"
+    },
+    "providerUnavailable": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAVAILABLE",
+      "standing": "unavailable",
+      "check": "unavailable"
+    },
+    "providerRejectsPrincipal": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "FORBIDDEN",
+      "standing": "inaccessible"
+    },
+    "beforeRevocation": true,
+    "principalRevoked": {
+      "code": "FAILED_PRECONDITION",
+      "reason": "source_refused",
+      "sourceCode": "UNAUTHORIZED",
+      "standing": "inaccessible"
+    }
+  }
+}
+negative outcomes: source_not_configured/NOT_CONFIGURED, source_refused/PROVIDER_MISMATCH, source_refused/MALFORMED_RESPONSE, source_refused/UNSUPPORTED_VERSION, source_refused/UNAVAILABLE, source_refused/FORBIDDEN, source_refused/UNAUTHORIZED, source_refused/NOT_FOUND
+✔ Slice 6: Collab Space reaches real Meetings through capabilities@1 on FeltKit and on AppBoundry, with provenance and distinguishable failures (32924.978465ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32999.183516
+
+• starting a development server on port 3000
+  log: /tmp/collab-e2e-ahR8KV/dev.log
+
+▶ browser e2e
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/browser.e2e.mjs
+✔ create a workspace, add/edit/move/resize/delete objects, and restore exactly after refresh (5652.414831ms)
+✔ share the URL: a second browser session requests access, is approved, collaborates live, and is revoked (3630.194167ms)
+✔ an object address opens the workspace focused on that object (1396.905077ms)
+✔ zoom and pan change only the view; signing out and back in restores the same workspace (2171.274767ms)
+✔ a package is introduced through the canvas from its artifact's manifest; the object shows the workspace's instance, not the package (4276.762877ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17441.923566
+
+▶ multiplayer browser e2e
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/collab.e2e.mjs
+✔ invitation link: Lin accepts once; presence shows both people; the link cannot be reused or used after revocation (2986.236244ms)
+✔ live cursors follow each viewer's own zoom and pan; selection and editing show who is doing what (3207.146726ms)
+✔ simultaneous text edits: the second save is refused, the draft is kept, and the user merges or keeps their version (3767.188384ms)
+✔ simultaneous moves: a stale move is held, not lost; unrelated fields (move vs. text) do not conflict (3005.251054ms)
+✔ deleted while editing: the text is kept and can be put back; revoking Lin ends Lin's access and presence (2247.20857ms)
+✔ a dropped connection: the tab shows it is reconnecting, rejoins on its own, and keeps an unsaved edit (14784.344471ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30347.800472
+
+▶ continuity browser e2e
+  /opt/node26/bin/node --test --test-concurrency=1 tests/e2e/continuity.e2e.mjs
+✔ a workshop is recorded as a session with a decision (and its evidence) and a commitment; people and an agent pick it up later; nothing leaks (6072.216465ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6425.068738
+
+✓ end-to-end acceptance passed
+exit=0
