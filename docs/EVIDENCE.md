@@ -87,6 +87,25 @@ In this sandbox the base image was a local `node:26-slim` that only adds the pro
 The e2e run regenerated the earlier slices' evidence files under `docs/evidence/` (same scenarios, new ids and
 timestamps).
 
+## 4a. Fresh clone of the pushed branch (`ebed709`)
+
+```bash
+git clone --branch claude/slice-5-appboundry https://github.com/rkendel1/collab-space && cd collab-space
+npm ci && npx tsc --noEmit && npm test                      # clean; 51/51
+npm run build:artifact                                      # module.wasm sha256 ce96149c… (identical to the working checkout)
+APPBOUNDRY_BIN=… MEETINGS_DIR=… npm run test:e2e            # passed
+(cd packages/checklist && npm ci && npm run build:artifact)
+APPBOUNDRY_BIN=… MEETINGS_DIR=… node --test tests/e2e/crossproduct.e2e.mjs   # 1/1
+```
+
+- **Symlinks.** They arrive as symlinks: git stores them as links.
+- **Reproducible build.** The artifact build is reproducible: a fresh clone produced the same module hash.
+- **First `npm run test:e2e` run.**
+  - HTTP 7/7, package 1/1, artifact 1/1, browser 5/5, multiplayer 6/6, continuity 1/1.
+  - The cross-product e2e was **skipped** (not passed): its documented prerequisite, the checklist package's
+    artifact, had not been built.
+  - After building it, the cross-product e2e passed 1/1 (19.7 s).
+
 ## 5. Found and fixed by running on the real host (not by compiling)
 
 1. **`ctx.crypto.token(12)` was refused:** the host needs 16–256 bytes, which FeltKit's runtime does not enforce
