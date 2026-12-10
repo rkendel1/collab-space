@@ -210,6 +210,15 @@ function operationsFor(rid: string, level: AccessLevel) {
     op("objects.delete", "DELETE", `${base}/objects/{objectRid}`, "write", "object.delete", "objects:remove"),
     op("access.request", "POST", `${base}/access-requests`, "none", "workspace.requestaccess", "sharing:requestAccess"),
     op("export", "GET", `${base}/export`, "admin", "workspace.export", "workspaces:exportWorkspace"),
+    op("objects.history", "GET", `${base}/objects/{objectRid}/history`, "read", "object.history", "objects:history"),
+    op("presence.list", "GET", `${base}/presence`, "read", "presence.list", "presence:list"),
+    op("presence.join", "POST", `${base}/presence`, "read", "presence.join", "presence:join"),
+    op("presence.heartbeat", "PUT", `${base}/presence/{lease}`, "read", "presence.heartbeat", "presence:heartbeat"),
+    op("presence.leave", "DELETE", `${base}/presence/{lease}`, "read", "presence.leave", "presence:leave"),
+    op("participants.list", "GET", `${base}/participants`, "admin", "workspace.participants", "sharing:participants"),
+    op("invitations.list", "GET", `${base}/invitations`, "admin", "workspace.invitations", "sharing:invitationList"),
+    op("invitations.create", "POST", `${base}/invitations`, "admin", "workspace.invite", "sharing:invite"),
+    op("invitations.revoke", "DELETE", `${base}/invitations/{invitationRid}`, "admin", "workspace.revokeinvitation", "sharing:revokeInvitation"),
   ];
 }
 

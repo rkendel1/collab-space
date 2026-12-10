@@ -30,6 +30,14 @@ export const app = feltkit({
       { id: "lin", name: "Lin Chen", roles: ["member"] },
     ],
   },
+  // FeltKit's activity log (_feltkit_activity, in FeltDB): this app wants refused and failed calls only.
+  // Successful writes are already recorded durably where they matter: the workspace history (`changes`) and
+  // FeltKit's audit trail (one record per committed mutation). Recording each successful call as well adds a
+  // durable activity record to every cursor send and heartbeat.
+  // KNOWN LIMITATION (measured, ADR 010): FeltKit 0.6.3 declares this option but its runtime does not read it
+  // (the mode is fixed: "all" in development, "writes" in production). Until it does, each cursor send still
+  // writes one metadata entry (no coordinates) to the bounded activity log. tests/e2e/http.e2e.mjs measures it.
+  activity: { record: "errors" },
   components: {
     // Public edge: /.well-known/collab-space, /w/<ref> (HTML or JSON by Accept), /v1/* (REST over the functions).
     // It holds no authority of its own: every content read is the caller's own call (their bearer token, or none).

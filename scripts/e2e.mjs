@@ -5,6 +5,8 @@
  *   2. tests/e2e/http.e2e.mjs         — production servers on throwaway state: agent discovery,
  *                                       restart persistence, domain change, second deployment
  *   3. tests/e2e/browser.e2e.mjs      — a real browser against the development server
+ *   4. tests/e2e/collab.e2e.mjs       — two independently signed-in browser sessions: invitations,
+ *                                       presence, live cursors, simultaneous edits and conflict resolution
  *
  * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
  * other application is never followed. FeltKit allows one development server per project: if one is
@@ -73,5 +75,6 @@ process.on("exit", stopDev);
 process.on("SIGINT", () => process.exit(130));
 
 step("browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/browser.e2e.mjs"], { E2E_BASE_URL: BASE });
+step("multiplayer browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/collab.e2e.mjs"], { E2E_BASE_URL: BASE });
 console.log("\n✓ end-to-end acceptance passed");
 process.exit(0); // the development server child would otherwise keep this process alive; exit stops it

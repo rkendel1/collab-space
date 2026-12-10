@@ -89,6 +89,18 @@ const REST = [
   // baseRevision: in the body, or as If-Match: "<revision>" (the ETag a GET of the object returns).
   { method: "PATCH", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:update", body: ["x", "y", "w", "h", "z", "canvas", "content", "baseRevision"] },
   { method: "DELETE", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:remove", query: ["baseRevision"] },
+  // Presence (ADR 010): join, renew, leave, list; cursor positions are sent, never stored.
+  { method: "GET", path: "/v1/workspaces/{ref}/presence", kind: "query", fn: "presence:list" },
+  { method: "POST", path: "/v1/workspaces/{ref}/presence", kind: "mutation", fn: "presence:join", body: ["connection", "client", "canvas", "activity", "object"] },
+  { method: "PUT", path: "/v1/workspaces/{ref}/presence/{lease}", kind: "mutation", fn: "presence:heartbeat", body: ["canvas", "activity", "object"], args: { lease: "lease" } },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/presence/{lease}", kind: "mutation", fn: "presence:leave", args: { lease: "lease" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/cursor", kind: "mutation", fn: "presence:cursor", body: ["connection", "canvas", "x", "y"] },
+  // Participants and invitations (ADR 011). Owner access, except accepting.
+  { method: "GET", path: "/v1/workspaces/{ref}/participants", kind: "query", fn: "sharing:participants" },
+  { method: "GET", path: "/v1/workspaces/{ref}/invitations", kind: "query", fn: "sharing:invitationList" },
+  { method: "POST", path: "/v1/workspaces/{ref}/invitations", kind: "mutation", fn: "sharing:invite", body: ["role", "ttlMs", "intendedFor", "note"] },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/invitations/{invitation}", kind: "mutation", fn: "sharing:revokeInvitation", args: { ref: "ref", invitation: "invitation" } },
+  { method: "POST", path: "/v1/invitations/accept", kind: "mutation", fn: "sharing:acceptInvitation", body: ["token"], args: {} },
 ] as const;
 
 type Route = (typeof REST)[number];
@@ -228,7 +240,9 @@ export default defineComponent((ctx) => {
     if (!found) return send(response, 404, { ok: false, error: { code: "NOT_FOUND", message: `No ${method} ${url.pathname}. See ${origin}/v1.` } });
     const { route, params } = found;
     const args: Record<string, unknown> = {};
-    if (route.fn.startsWith("objects:") && params.rid) args.rid = params.rid;
+    // Path parameters → function arguments: declared per route, or by default {ref} (and {rid} for objects).
+    if ("args" in route) for (const [arg, param] of Object.entries(route.args as Record<string, string>)) args[arg] = params[param];
+    else if (route.fn.startsWith("objects:") && params.rid) args.rid = params.rid;
     else args.ref = params.ref;
     if (route.fn === "objects:create") args.ref = params.ref;
     if ("query" in route) {
