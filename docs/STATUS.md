@@ -1,3 +1,47 @@
+# Slice 3 status: collaborative continuity, stack-ui adoption, package composition
+
+Verified on 2026-12-10. Exact commands and outputs are in EVIDENCE.md, "Slice 3".
+
+## Implemented and verified
+
+| Requirement | Where | Verified by |
+|---|---|---|
+| Sessions: planned → active → completed, with canvases, participants who hold access, references | `sessions` (`se_`), `feltkit/sessions.ts`, ADR 013 | continuity test "sessions…"; Work panel browser e2e (screenshot 15) |
+| Decisions: proposed / accepted / rejected / superseded; acceptance is a separate explicit call; supersede keeps the old one readable | `decisions` (`dc_`), ADR 013 | continuity test "decisions…"; browser e2e (screenshot 16) |
+| Commitments: open / in_progress / blocked / completed / cancelled; assignee must hold access; explicit reassignment; due dates validated | `commitments` (`cm_`), `workspace.assignees` | continuity test "commitments…" |
+| Evidence references point at sources and survive their deletion or change | `refs`, `state` current / changed / deleted / missing, ADR 014 | continuity test "evidence…" |
+| Stale updates refused with the current record; simultaneous changes never overwrite | `baseRevision` → `CONFLICT stale_revision` | continuity test "concurrency…" |
+| Authorization: no grant, no records; a URL confers nothing; viewers read only; revocation immediate | `requireWorkspace` on every function | continuity test "authorization…" (11 calls refused, nothing leaked) |
+| Agent re-entry: a deterministic, permission-filtered continuity view, the same across REST, functions, AppPort and MCP; changes since a checkpoint; no privileged bypass | `continuity:view`, `:mine`, `:checkpoint`, ADR 015 | continuity test "continuity: a new agent…"; HTTP e2e (`continuity-reentry.json`) |
+| "My work" | `continuity:mine`, `commitment.assignedtome`, Work panel | browser e2e (screenshot 17) |
+| Browser: the Work panel beside a visible canvas | `src/Work.tsx` | `tests/e2e/continuity.e2e.mjs` (screenshot 18) |
+| Persistence, restart, export/import | export format 3; formats 1 and 2 still import | continuity test "persistence…"; container smoke (restart and replacement) |
+| Every UI control from stack-ui; conformance gate with an empty exception register | ADR 017, docs/STACK-UI.md | `npm run check:stack-ui` passes (with the stack-ui branch); all browser e2e |
+| Package composition: package, instance and workspace are separate identities; the workspace holds a reference and configuration; the package is independently built, installed and run | ADR 016, docs/PACKAGES.md | `tests/packages.test.ts` (7); `tests/e2e/package.e2e.mjs` (reference host; AppBoundry 1.16.0 with `APPBOUNDRY_BIN`); browser e2e (screenshots 19, 20); container smoke |
+
+## Incomplete
+
+- **Statuses show the unknown glyph ("?").** The `collab.*` tone mappings exist on the stack-ui branch
+  (D44, awaiting the owner) and are not released. The labels are correct.
+- **The stack-ui gate needs a stack-ui checkout** until `--independent` (D45) is released. Without it the
+  script exits 2 (blocked).
+- **Package configuration contract is a convention.** It is the arguments of `<id>.instance.create`, because
+  `appboundry.app/1` has no configuration field. Proposed to FeltKit and AppBoundry.
+- **Package binding is a recorded reference only.** Collab Space never calls a package host and does not check
+  that the endpoint serves the referenced artifact. There is no in-workspace version upgrade of an instance.
+- **No history UI for records** beyond the per-record history disclosure in the Work panel.
+- **Continuity sections are bounded** (default 20, at most 100, plus counts); `mine` reports
+  `bounded.complete` when its scan limit was hit. Not load-tested.
+- **A file picker for package manifests**: stack-ui has none yet (needs a second product use), so manifests are
+  pasted.
+
+## Blocked
+
+- **Releasing the stack-ui changes** (mappings, `--independent`, fixes): needs the stack-ui owner to review,
+  merge and publish. No PR was opened and nothing was published, as instructed.
+- Email or push notifications, scheduled agents, AI summaries and external task tools are non-goals; none
+  were built.
+
 # Slice 2 status: multiplayer collaboration, presence and conflict safety
 
 ## Implemented and verified

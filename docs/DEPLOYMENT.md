@@ -37,6 +37,18 @@ invitation links are copied by the owner (ADR 011).
   restarts a production server and checks that the revision and object history survived the restart and that
   a stale write is still refused.
 
+## Slice 3: no extra service
+
+- **Sessions, decisions, commitments and checkpoints** are collections in the same FeltDB state. Nothing new is
+  opened or configured. A restart keeps them; `npm run test:container` checks this across a container restart
+  and replacement.
+- **Exports are `collab-space.workspace/3`.** A deployment running this version imports formats 1, 2 and 3. An
+  older deployment refuses format 3, so upgrade the target first.
+- **Packages** (docs/PACKAGES.md) are built, installed and run on their own: on AppBoundry, or on any host of
+  `appboundry.app/1` artifacts. A Collab Space deployment stores only references and configuration. It needs
+  no AppBoundry, makes no outbound call to a package host, and holds no credentials for one.
+- **The UI ships with stack-ui 0.11.0** (bundled by Vite). No CDN or runtime fetch is involved.
+
 ## Option A: bare Node
 
 ```bash

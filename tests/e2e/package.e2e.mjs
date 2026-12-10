@@ -150,6 +150,14 @@ test("a package is built as an independent artifact, runs on its own host, and i
     assert.deepEqual([pi.package.id, pi.package.version, pi.package.artifactSha256], ["checklist", "1.0.0", sha(manifest)]);
     note("introduced into a workspace and shown on its canvas", { request: "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }", instance: pi.rid, package: pi.package, config: pi.config, shownOn: pi.shownOn, notHeld: pi.notHeld });
 
+    // The same records over the versioned REST adapter (what an agent without a FeltKit client uses).
+    const rest = await fetch(`${base}/v1/workspaces/${ws.rid}/packages/${pi.rid}`, { headers: { accept: "application/json", authorization: `Bearer ${token}` } });
+    assert.equal(rest.status, 200);
+    const restBody = await rest.json();
+    assert.equal((restBody.value ?? restBody).package.artifactSha256, sha(manifest));
+    const listed = await (await fetch(`${base}/v1/workspaces/${ws.rid}/packages`, { headers: { accept: "application/json", authorization: `Bearer ${token}` } })).json();
+    assert.equal((listed.value ?? listed).items.length, 1);
+
     // The package host creates its instance from the configuration the workspace recorded (the contract both sides read).
     const created = await host.call("createInstance", pi.config);
     await host.call("addItem", { instance: created.instance, text: "Pricing page" });

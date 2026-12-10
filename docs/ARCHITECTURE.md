@@ -1,4 +1,4 @@
-# Architecture (Slices 1–2)
+# Architecture (Slices 1–3)
 
 collab-space is a FeltKit application (`npm create feltkit@latest`, FeltKit 0.6.3). Every workspace lives in the
 deployment that serves it. Whoever runs that deployment owns the data, the domain and the accounts. Nothing in
@@ -23,6 +23,11 @@ browser ◄── live queries (objects, presence) and the workspace.cursor chan
 | Canvas | `cv_…` | ordered (`position`), unbounded coordinates, default viewport; a workspace always has at least one |
 | Object | `ob_…` | `type` note\|link\|image\|card\|app, geometry `x y w h z`, typed `content`, `revision` and per-group `revs` (ADR 008) |
 | Package instance | `packageInstances` (`pi_`), shown by an `app` object `{ instance }` | package reference (`appboundry.app/1` id, version, manifest SHA-256, capabilities, owned collections, permissions), configuration checked against the package's contract, optional binding to the package's host (ADR 016, docs/PACKAGES.md). Earlier `app` objects `{appId, appVersion, …}` (ADR 003) still load |
+| Session | `se_…` | planned → active → completed; canvases, participants (who hold access), references (ADR 013) |
+| Decision | `dc_…` | proposed → accepted \| rejected; accepted → superseded (linked both ways); acceptance is a separate explicit call (ADR 013) |
+| Commitment | `cm_…` | open \| in_progress \| blocked → completed \| cancelled; assignee holds access; due date (ADR 013) |
+| Evidence reference | on sessions, decisions, commitments | `{kind, rid, revision?, seq?, relation, note?, addedBy, addedAt}`; read with `state` current \| changed \| deleted \| missing (ADR 014) |
+| Checkpoint | record per workspace and principal | "seen up to seq N": the only per-person continuity state (ADR 015) |
 | Relationship | `rl_…` | `from`/`to` object rids, `kind` (containment and explicit links) |
 | Participant | FeltKit principal | `user` (account), `agent`, `service`; recorded as `{id, type}` on every write |
 | Grant | record | `principalId`, `role` viewer\|editor\|owner, `expiresAt?`, `revokedAt?`, `via` direct\|request\|invitation (ADR 005, 007, 011) |
@@ -38,10 +43,10 @@ Addresses (`paths` in `shared/model.ts`): `/w/{ref}`, `/w/{ref}/c/{canvasRid}`, 
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Pure domain | `shared/model.ts`, `shared/merge.ts` | ids, slugs, paths, content validation, access levels, `decideUpdate` (revision decisions), three-way text merge. No I/O; unit-tested. |
-| Functions | `feltkit/*.ts` | the only code that reads or writes state. Each resolves the workspace, checks the level, writes, and records a change. 41 functions, 34 AppPort capabilities. |
+| Pure domain | `shared/model.ts`, `shared/merge.ts`, `shared/packages.ts`, `shared/sha256.ts` | ids, slugs, paths, content validation, access levels, `decideUpdate` (revision decisions), three-way text merge, continuity transitions, package manifest reading and configuration checks. No I/O; unit-tested. |
+| Functions | `feltkit/*.ts` | the only code that reads or writes state. Each resolves the workspace, checks the level, writes, and records a change. 72 functions, 65 AppPort capabilities (2026-12-10). The continuity views (ADR 015) are queries over the same records, with no stored projection. |
 | Edge / hosting adapter | `components/discovery.ts` | origin, former-origin redirects, `/.well-known/collab-space`, `/w/` content negotiation, the `/v1` REST mapping. Calls functions over the public HTTP API **as the caller** (forwards the bearer token), so it holds no authority of its own. |
-| UI | `src/*.tsx`, `src/presence.ts` | live queries plus the same mutations; nothing the API cannot do. Drafts, conflict dialogs, presence heartbeats and cursor throttling are client state only. |
+| UI | `src/*.tsx`, `src/presence.ts` | live queries plus the same mutations; nothing the API cannot do. Drafts, conflict dialogs, presence heartbeats and cursor throttling are client state only. Every control is a stack-ui component (ADR 017); only canvas rendering is product-owned. |
 
 ## Reuse / build / external assessment
 
@@ -64,6 +69,9 @@ Inspected: FeltKit (repo and installed 0.6.3 docs), AppPort, AuthBoundry, AppBou
 | Rooms, threads, EVE | **Not reused** | Multiplayer's model is conversation and work, not spatial objects. EVE can participate as an ordinary agent principal; nothing depends on it. |
 | FeltKit Boards | **Not reused** | channels, threads and messages, not spatial objects. It is a precedent for app-level scope grants. |
 | Hosting | **Reuse `feltkit build/start/deploy`** | bare Node or the generated container. AppBoundry is not a target yet (exact component route; ADR 006). |
+| Sessions, decisions, commitments, evidence, continuity (Slice 3) | **Build** (app collections and queries) | No existing collection models explicit decisions with separate acceptance or assignees who must hold workspace access. History, revisions and authorization reuse the Slice 1–2 mechanisms (ADR 013–015). No AI summaries. |
+| UI components (Slice 3) | **Reuse stack-ui 0.11.0**; gaps **added to stack-ui** | Shell, forms, dialogs, tabs, states and timelines all exist there; missing mappings, date types, `--independent` conformance and two bugs were fixed upstream on a branch (ADR 017, docs/STACK-UI.md). |
+| Packages (Slice 3) | **Reuse `appboundry.app/1`** (FeltKit build, AppBoundry runtime); **build** only the workspace's instance record | The artifact already declares identity, version, capabilities, permissions, dependencies, owned state and upgrades. Only an instance configuration contract is missing; it is read from `<id>.instance.create` (ADR 016). |
 | Canvas editor | **Build** (small React component) | no canvas exists in these repositories; external editors (tldraw, Excalidraw) would make the editor's document the model, against ADR 002. |
 
 ## Collaboration semantics

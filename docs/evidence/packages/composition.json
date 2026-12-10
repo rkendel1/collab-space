@@ -33,7 +33,7 @@
   {
     "step": "introduced into a workspace and shown on its canvas",
     "request": "POST /api/mutation/packages:introduce { ref, manifest: <manifest.json text>, config, canvas, x, y }",
-    "instance": "pi_ju03vDGm4B0HmnlECS_q6g",
+    "instance": "pi_gsLAWS6a1da13i2nU2WyDw",
     "package": {
       "format": "appboundry.app/1",
       "id": "checklist",
@@ -66,8 +66,8 @@
     },
     "shownOn": [
       {
-        "object": "ob_HWS4g7ON5DksEYl-61se0A",
-        "canvas": "cv_5cRlU2-8DvWaLD-y-vbTbA"
+        "object": "ob_rYG8dkV3t0ml4H0R6G_rZQ",
+        "canvas": "cv_fUM-gtGl9RFs7O-dIgJGvw"
       }
     ],
     "notHeld": [
@@ -79,7 +79,7 @@
   {
     "step": "the package host created and used the instance",
     "host": "FeltKit artifact reference host (in memory, no HTTP: binding not exercised)",
-    "instanceRef": "mxgz89u0bfc116323177",
+    "instanceRef": "mxgzaqug0e283f3be79c",
     "items": [
       "Pricing page",
       "Status page"
@@ -90,7 +90,7 @@
     "format": "collab-space.workspace/3",
     "packageInstances": [
       {
-        "rid": "pi_ju03vDGm4B0HmnlECS_q6g",
+        "rid": "pi_gsLAWS6a1da13i2nU2WyDw",
         "package": "checklist@1.0.0",
         "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60",
         "config": {
@@ -111,8 +111,8 @@
   },
   {
     "step": "removed from the workspace; the package host's instance and state are untouched",
-    "canvasObjectRemoved": "ob_HWS4g7ON5DksEYl-61se0A",
-    "instanceRemoved": "pi_ju03vDGm4B0HmnlECS_q6g",
+    "canvasObjectRemoved": "ob_rYG8dkV3t0ml4H0R6G_rZQ",
+    "instanceRemoved": "pi_gsLAWS6a1da13i2nU2WyDw",
     "packageHostStillHas": [
       "Pricing page",
       "Status page"

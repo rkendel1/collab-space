@@ -132,6 +132,13 @@ const REST = [
   { method: "POST", path: "/v1/workspaces/{ref}/commitments/{rid}/status", kind: "mutation", fn: "commitments:setStatus", body: ["status", "note", "baseRevision"], args: { rid: "rid" } },
   { method: "POST", path: "/v1/workspaces/{ref}/commitments/{rid}/assign", kind: "mutation", fn: "commitments:assign", body: ["assignee", "baseRevision"], args: { rid: "rid" } },
   { method: "GET", path: "/v1/workspaces/{ref}/commitments/{rid}/history", kind: "query", fn: "sessions:history", query: ["after", "limit"], args: { rid: "rid" } },
+  // Package instances (ADR 016): the workspace's references to independently built packages, with their configuration.
+  { method: "GET", path: "/v1/workspaces/{ref}/packages", kind: "query", fn: "packages:list" },
+  { method: "POST", path: "/v1/workspaces/{ref}/packages", kind: "mutation", fn: "packages:introduce", body: ["manifest", "config", "title", "canvas", "x", "y"] },
+  { method: "GET", path: "/v1/workspaces/{ref}/packages/{rid}", kind: "query", fn: "packages:get", args: { ref: "ref", rid: "rid" } },
+  { method: "PATCH", path: "/v1/workspaces/{ref}/packages/{rid}", kind: "mutation", fn: "packages:configure", body: ["config", "title", "revision"], args: { ref: "ref", rid: "rid" } },
+  { method: "PUT", path: "/v1/workspaces/{ref}/packages/{rid}/binding", kind: "mutation", fn: "packages:bind", body: ["endpoint", "instanceRef", "revision"], args: { ref: "ref", rid: "rid" } },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/packages/{rid}", kind: "mutation", fn: "packages:remove", args: { ref: "ref", rid: "rid" } },
   { method: "GET", path: "/v1/my/commitments", kind: "query", fn: "continuity:assignedToMe", query: ["limit"], args: {} },
   { method: "POST", path: "/v1/invitations/accept", kind: "mutation", fn: "sharing:acceptInvitation", body: ["token"], args: {} },
 ] as const;

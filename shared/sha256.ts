@@ -1,8 +1,8 @@
 /**
- * SHA-256 of a UTF-8 string, as lowercase hex. Pure code: FeltKit's ctx.crypto offers no digest, and the
- * functions stay runtime-neutral (an AppBoundry artifact's module imports nothing), so no node:crypto here.
- * tests/packages.test.ts checks it against node:crypto. Used to identify a package artifact by the digest of
- * its manifest.json, the same artifact id AppBoundry uses.
+ * SHA-256 of a UTF-8 string, as lowercase hex. Synchronous on purpose: readPackageManifest (shared/packages.ts) is
+ * one pure function that the browser runs while rendering the package dialog and the server runs in a mutation,
+ * and WebCrypto's digest is asynchronous. tests/packages.test.ts checks it against node:crypto. Used to identify a
+ * package artifact by the digest of its manifest.json, the same artifact id AppBoundry uses.
  */
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,

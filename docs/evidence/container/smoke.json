@@ -13,133 +13,235 @@
     {
       "step": "created",
       "response": {
-        "workspace": "ws_HRY1Pov6xJSzOfoCDpWG-g",
-        "object": "ob_S2Mh_yKBjO9rdDv8uaU4sQ"
+        "workspace": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
+        "object": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
+        "decision": "dc_A1ULrd_t0GGET54sc0IYag",
+        "packageInstance": "pi_-qhVCpOIUnDFyJEEDai_tw",
+        "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60"
       }
     },
     {
       "step": "before restart",
       "response": {
-        "ok": true,
-        "value": {
-          "id": "urn:collab-space:object:ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "rid": "ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "workspaceRid": "ws_HRY1Pov6xJSzOfoCDpWG-g",
-          "canvasRid": "cv_i9ga938Ga8COCtKtCYyQfg",
-          "type": "note",
-          "x": 30,
-          "y": 20,
-          "w": 220,
-          "h": 160,
-          "z": 1,
-          "content": {
-            "text": "survives restarts"
+        "object": {
+          "ok": true,
+          "value": {
+            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
+            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "type": "note",
+            "x": 30,
+            "y": 20,
+            "w": 220,
+            "h": 160,
+            "z": 1,
+            "content": {
+              "text": "survives restarts"
+            },
+            "revision": 2,
+            "createdAt": 1796872294735,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "updatedAt": 1796872294793,
+            "updatedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "revisions": {
+              "geometry": 2,
+              "layer": 1,
+              "canvas": 1,
+              "content": 1
+            },
+            "summary": "survives restarts",
+            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+          }
+        },
+        "continuity": {
+          "checkpoint": {
+            "seq": 9,
+            "at": 1796872294918
           },
-          "revision": 2,
-          "createdAt": 1796865181061,
-          "createdBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "decisions": {
+            "proposed": 0,
+            "accepted": 1,
+            "rejected": 0,
+            "superseded": 0
           },
-          "updatedAt": 1796865181105,
-          "updatedBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "commitments": {
+            "open": 1,
+            "in_progress": 0,
+            "blocked": 0,
+            "completed": 0,
+            "cancelled": 0
+          }
+        },
+        "packageInstance": {
+          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "package": {
+            "id": "checklist",
+            "version": "1.0.0",
+            "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60"
           },
-          "revisions": {
-            "geometry": 2,
-            "layer": 1,
-            "canvas": 1,
-            "content": 1
-          },
-          "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_S2Mh_yKBjO9rdDv8uaU4sQ"
+          "config": {
+            "title": "Launch checks",
+            "maxItems": 5
+          }
         }
       }
     },
     {
       "step": "after container restart",
       "response": {
-        "ok": true,
-        "value": {
-          "id": "urn:collab-space:object:ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "rid": "ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "workspaceRid": "ws_HRY1Pov6xJSzOfoCDpWG-g",
-          "canvasRid": "cv_i9ga938Ga8COCtKtCYyQfg",
-          "type": "note",
-          "x": 30,
-          "y": 20,
-          "w": 220,
-          "h": 160,
-          "z": 1,
-          "content": {
-            "text": "survives restarts"
+        "object": {
+          "ok": true,
+          "value": {
+            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
+            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "type": "note",
+            "x": 30,
+            "y": 20,
+            "w": 220,
+            "h": 160,
+            "z": 1,
+            "content": {
+              "text": "survives restarts"
+            },
+            "revision": 2,
+            "createdAt": 1796872294735,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "updatedAt": 1796872294793,
+            "updatedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "revisions": {
+              "geometry": 2,
+              "layer": 1,
+              "canvas": 1,
+              "content": 1
+            },
+            "summary": "survives restarts",
+            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+          }
+        },
+        "continuity": {
+          "checkpoint": {
+            "seq": 9,
+            "at": 1796872294918
           },
-          "revision": 2,
-          "createdAt": 1796865181061,
-          "createdBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "decisions": {
+            "proposed": 0,
+            "accepted": 1,
+            "rejected": 0,
+            "superseded": 0
           },
-          "updatedAt": 1796865181105,
-          "updatedBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "commitments": {
+            "open": 1,
+            "in_progress": 0,
+            "blocked": 0,
+            "completed": 0,
+            "cancelled": 0
+          }
+        },
+        "packageInstance": {
+          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "package": {
+            "id": "checklist",
+            "version": "1.0.0",
+            "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60"
           },
-          "revisions": {
-            "geometry": 2,
-            "layer": 1,
-            "canvas": 1,
-            "content": 1
-          },
-          "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_S2Mh_yKBjO9rdDv8uaU4sQ"
+          "config": {
+            "title": "Launch checks",
+            "maxItems": 5
+          }
         }
       }
     },
     {
       "step": "after container replacement",
       "response": {
-        "ok": true,
-        "value": {
-          "id": "urn:collab-space:object:ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "rid": "ob_S2Mh_yKBjO9rdDv8uaU4sQ",
-          "workspaceRid": "ws_HRY1Pov6xJSzOfoCDpWG-g",
-          "canvasRid": "cv_i9ga938Ga8COCtKtCYyQfg",
-          "type": "note",
-          "x": 30,
-          "y": 20,
-          "w": 220,
-          "h": 160,
-          "z": 1,
-          "content": {
-            "text": "survives restarts"
+        "object": {
+          "ok": true,
+          "value": {
+            "id": "urn:collab-space:object:ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "rid": "ob_s4mpJw9Bz4TPAxIOoGB9GA",
+            "workspaceRid": "ws_ZfKd5IN5-P0OBUCOJ5lM7g",
+            "canvasRid": "cv_agvofUceXV6795U7Tdwybg",
+            "type": "note",
+            "x": 30,
+            "y": 20,
+            "w": 220,
+            "h": 160,
+            "z": 1,
+            "content": {
+              "text": "survives restarts"
+            },
+            "revision": 2,
+            "createdAt": 1796872294735,
+            "createdBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "updatedAt": 1796872294793,
+            "updatedBy": {
+              "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+              "type": "user",
+              "displayName": "Owner"
+            },
+            "revisions": {
+              "geometry": 2,
+              "layer": 1,
+              "canvas": 1,
+              "content": 1
+            },
+            "summary": "survives restarts",
+            "path": "/w/container-proof/o/ob_s4mpJw9Bz4TPAxIOoGB9GA"
+          }
+        },
+        "continuity": {
+          "checkpoint": {
+            "seq": 9,
+            "at": 1796872294918
           },
-          "revision": 2,
-          "createdAt": 1796865181061,
-          "createdBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "decisions": {
+            "proposed": 0,
+            "accepted": 1,
+            "rejected": 0,
+            "superseded": 0
           },
-          "updatedAt": 1796865181105,
-          "updatedBy": {
-            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
-            "type": "user",
-            "displayName": "Owner"
+          "commitments": {
+            "open": 1,
+            "in_progress": 0,
+            "blocked": 0,
+            "completed": 0,
+            "cancelled": 0
+          }
+        },
+        "packageInstance": {
+          "rid": "pi_-qhVCpOIUnDFyJEEDai_tw",
+          "package": {
+            "id": "checklist",
+            "version": "1.0.0",
+            "artifactSha256": "f7b001d532fcd113887296afebd59a31fbee48954f54ccbf8651d9dbbec5bc60"
           },
-          "revisions": {
-            "geometry": 2,
-            "layer": 1,
-            "canvas": 1,
-            "content": 1
-          },
-          "summary": "survives restarts",
-          "path": "/w/container-proof/o/ob_S2Mh_yKBjO9rdDv8uaU4sQ"
+          "config": {
+            "title": "Launch checks",
+            "maxItems": 5
+          }
         }
       }
     }
