@@ -2,9 +2,11 @@
 /* eslint-disable */
 import { createApi } from "@feltdb/feltkit/client";
 import type * as app_module from "../app.js";
-import type * as inbox_module from "../inbox.js";
-import type * as projects_module from "../projects.js";
-import type * as tasks_module from "../tasks.js";
+import type * as canvases_module from "../canvases.js";
+import type * as objects_module from "../objects.js";
+import type * as relationships_module from "../relationships.js";
+import type * as sharing_module from "../sharing.js";
+import type * as workspaces_module from "../workspaces.js";
 
 /** Typed references to every query and mutation. Type-only imports: no backend code reaches the browser. */
-export const api = createApi<{ "app": typeof app_module; "inbox": typeof inbox_module; "projects": typeof projects_module; "tasks": typeof tasks_module }>();
+export const api = createApi<{ "app": typeof app_module; "canvases": typeof canvases_module; "objects": typeof objects_module; "relationships": typeof relationships_module; "sharing": typeof sharing_module; "workspaces": typeof workspaces_module }>();

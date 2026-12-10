@@ -1,0 +1,226 @@
+/**
+ * The workspace domain, independent of storage, hosting and the canvas component.
+ *
+ * Pure: imported by the FeltKit functions (the authority) and by the browser (for hints only).
+ * Nothing here knows an origin, a database id, or a hosting provider.
+ */
+
+/** Resource identifier prefixes. A resource id (rid) is global, immutable and survives export/import. */
+export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_" } as const;
+export type ResourceKind = keyof typeof RID_PREFIX;
+
+/** urn:collab-space:<kind>:<rid> — the hosting-independent name of a resource. */
+export function urnFor(kind: ResourceKind, rid: string): string {
+  return `urn:collab-space:${kind}:${rid}`;
+}
+
+export function isRid(kind: ResourceKind, value: string): boolean {
+  return value.startsWith(RID_PREFIX[kind]) && /^[a-z]{2}_[A-Za-z0-9_-]{22}$/.test(value);
+}
+
+/** Slugs are lowercase words joined by hyphens. They never contain "_", so they never collide with a rid. */
+export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/;
+export function slugProblem(slug: string): string | null {
+  if (!SLUG_PATTERN.test(slug)) return "A slug is 3–48 lowercase letters, digits and hyphens, starting and ending with a letter or digit.";
+  if (slug.includes("--")) return "A slug cannot contain two hyphens in a row.";
+  return null;
+}
+export function slugify(name: string): string {
+  const base = name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-{2,}/g, "-").slice(0, 48).replace(/-+$/, "");
+  return base.length >= 3 ? base : "";
+}
+
+/* ------------------------------------------------------------------ URL paths (origin-free) */
+
+/** Paths only. The origin is deployment configuration, applied at the edge; it is never stored. */
+export const paths = {
+  workspace: (ref: string) => `/w/${encodeURIComponent(ref)}`,
+  canvas: (ref: string, canvasRid: string) => `/w/${encodeURIComponent(ref)}/c/${encodeURIComponent(canvasRid)}`,
+  object: (ref: string, objectRid: string) => `/w/${encodeURIComponent(ref)}/o/${encodeURIComponent(objectRid)}`,
+  api: (ref: string) => `/v1/workspaces/${encodeURIComponent(ref)}`,
+};
+
+/** Parses /w/<ref>[/c/<canvas>|/o/<object>] (optionally with a trailing ".json"). */
+export function parseWorkspacePath(pathname: string): { ref: string; canvas?: string; object?: string; json: boolean } | null {
+  const m = /^\/w\/([^/]+?)(?:\/(c|o)\/([^/]+?))?(\.json)?\/?$/.exec(pathname);
+  if (!m) return null;
+  const ref = decodeURIComponent(m[1]!);
+  const out: { ref: string; canvas?: string; object?: string; json: boolean } = { ref, json: Boolean(m[4]) };
+  if (m[2] === "c") out.canvas = decodeURIComponent(m[3]!);
+  if (m[2] === "o") out.object = decodeURIComponent(m[3]!);
+  return out;
+}
+
+/* ------------------------------------------------------------------ access */
+
+export type Visibility = "private" | "public";
+export type GrantRole = "viewer" | "editor" | "owner";
+export type AccessLevel = "none" | "read" | "write" | "admin";
+const RANK: Record<AccessLevel, number> = { none: 0, read: 1, write: 2, admin: 3 };
+export const ROLE_LEVEL: Record<GrantRole, AccessLevel> = { viewer: "read", editor: "write", owner: "admin" };
+
+export function atLeast(level: AccessLevel, needed: AccessLevel): boolean {
+  return RANK[level] >= RANK[needed];
+}
+
+export interface GrantLike {
+  principalId: string;
+  role: GrantRole;
+  expiresAt?: number;
+  revokedAt?: number;
+}
+
+export function grantActive(grant: GrantLike, now: number): boolean {
+  return grant.revokedAt === undefined && (grant.expiresAt === undefined || grant.expiresAt > now);
+}
+
+/**
+ * The caller's effective level on a workspace. Ownership, then an active explicit grant, then public
+ * visibility (read only). Knowing a URL grants nothing.
+ */
+export function effectiveLevel(
+  workspace: { ownerId: string; visibility: Visibility },
+  grants: readonly GrantLike[],
+  principalId: string | null,
+  now: number,
+): AccessLevel {
+  let level: AccessLevel = workspace.visibility === "public" ? "read" : "none";
+  if (!principalId) return level;
+  if (workspace.ownerId === principalId) return "admin";
+  for (const g of grants) {
+    if (g.principalId !== principalId || !grantActive(g, now)) continue;
+    const l = ROLE_LEVEL[g.role];
+    if (RANK[l] > RANK[level]) level = l;
+  }
+  return level;
+}
+
+/* ------------------------------------------------------------------ objects */
+
+export const OBJECT_TYPES = ["note", "link", "image", "card", "app"] as const;
+export type ObjectType = (typeof OBJECT_TYPES)[number];
+
+export const APP_STATUSES = ["placeholder", "stopped", "starting", "running", "failed"] as const;
+
+/** Geometry limits: an infinite plane, bounded to keep numbers finite and sane. */
+export const GEOMETRY = { min: -1_000_000, max: 1_000_000, minSize: 24, maxSize: 20_000 };
+
+export const DEFAULT_SIZE: Record<ObjectType, { w: number; h: number }> = {
+  note: { w: 220, h: 160 },
+  link: { w: 280, h: 96 },
+  image: { w: 320, h: 220 },
+  card: { w: 260, h: 180 },
+  app: { w: 420, h: 300 },
+};
+
+export const NOTE_COLORS = ["yellow", "blue", "green", "pink", "purple", "gray"] as const;
+
+function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function str(value: unknown, max: number, required: boolean): string | null | undefined {
+  if (value === undefined || value === null) return required ? null : undefined;
+  if (typeof value !== "string" || value.length > max) return null;
+  return value;
+}
+
+/**
+ * Validates and normalizes typed content. Returns { content } or { problem }. The stored content is
+ * exactly what this returns: unknown keys are dropped, so every stored object has a documented shape.
+ */
+export function normalizeContent(type: ObjectType, raw: unknown): { content: Record<string, unknown> } | { problem: string } {
+  const c = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const color = c.color === undefined ? undefined : (NOTE_COLORS as readonly string[]).includes(c.color as string) ? (c.color as string) : null;
+  if (color === null) return { problem: `color is one of ${NOTE_COLORS.join(", ")}.` };
+  switch (type) {
+    case "note": {
+      const text = str(c.text, 10_000, false);
+      if (text === null) return { problem: "A note's text is a string of at most 10000 characters." };
+      return { content: { text: text ?? "", ...(color ? { color } : {}) } };
+    }
+    case "card": {
+      const title = str(c.title, 200, false);
+      const body = str(c.body, 10_000, false);
+      if (title === null || body === null) return { problem: "A card has a title (≤ 200) and a body (≤ 10000)." };
+      return { content: { title: title ?? "", body: body ?? "", ...(color ? { color } : {}) } };
+    }
+    case "link": {
+      if (!isHttpUrl(c.url)) return { problem: "A link's url is an http(s) URL." };
+      const title = str(c.title, 200, false);
+      if (title === null) return { problem: "A link's title is at most 200 characters." };
+      return { content: { url: c.url, title: title ?? "" } };
+    }
+    case "image": {
+      if (!isHttpUrl(c.src)) return { problem: "An image reference's src is an http(s) URL. (Uploads arrive in a later slice.)" };
+      const alt = str(c.alt, 500, false);
+      if (alt === null) return { problem: "An image's alt text is at most 500 characters." };
+      return { content: { src: c.src, alt: alt ?? "" } };
+    }
+    case "app": {
+      // Application instance: a resource contract, not a screenshot. No runtime in Slice 1, so status is
+      // "placeholder" unless a later runtime reports otherwise.
+      const appId = str(c.appId, 200, true);
+      const appVersion = str(c.appVersion, 64, false);
+      if (!appId) return { problem: "An application instance names its appId." };
+      if (appVersion === null) return { problem: "appVersion is a string of at most 64 characters." };
+      if (c.manifest !== undefined && c.manifest !== null && !isHttpUrl(c.manifest) && !(typeof c.manifest === "string" && c.manifest.startsWith("/"))) return { problem: "manifest is an http(s) URL or a path." };
+      const config = c.config === undefined ? {} : c.config;
+      if (!config || typeof config !== "object" || Array.isArray(config) || JSON.stringify(config).length > 20_000) return { problem: "config is an object (at most 20 KB as JSON)." };
+      const stateRef = str(c.stateRef, 500, false);
+      if (stateRef === null) return { problem: "stateRef is a string reference." };
+      const caps = c.capabilities === undefined ? [] : c.capabilities;
+      if (!Array.isArray(caps) || caps.length > 64 || caps.some((x) => typeof x !== "string" || !/^[a-z][a-z0-9]*(\.[a-z0-9*]+)+$/.test(x))) return { problem: "capabilities is a list of capability names (namespace.operation)." };
+      const status = c.status === undefined ? "placeholder" : c.status;
+      if (!(APP_STATUSES as readonly string[]).includes(status as string)) return { problem: `status is one of ${APP_STATUSES.join(", ")}.` };
+      return { content: { appId, appVersion: appVersion ?? "0.0.0", manifest: (c.manifest as string | undefined) ?? null, config, stateRef: stateRef ?? null, capabilities: caps, status } };
+    }
+  }
+}
+
+export interface Geometry {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function geometryProblem(g: Partial<Geometry>): string | null {
+  for (const k of ["x", "y"] as const) {
+    const v = g[k];
+    if (v !== undefined && (!Number.isFinite(v) || v < GEOMETRY.min || v > GEOMETRY.max)) return `${k} is a finite number within ±${GEOMETRY.max}.`;
+  }
+  for (const k of ["w", "h"] as const) {
+    const v = g[k];
+    if (v !== undefined && (!Number.isFinite(v) || v < GEOMETRY.minSize || v > GEOMETRY.maxSize)) return `${k} is between ${GEOMETRY.minSize} and ${GEOMETRY.maxSize}.`;
+  }
+  return null;
+}
+
+/** Text an agent (or a search) can read without knowing the type's shape. */
+export function summarize(type: ObjectType, content: Record<string, unknown>): string {
+  switch (type) {
+    case "note":
+      return String(content.text ?? "").slice(0, 280);
+    case "card":
+      return [content.title, content.body].filter(Boolean).join(" — ").slice(0, 280);
+    case "link":
+      return `${content.title || content.url}`;
+    case "image":
+      return `${content.alt || "image"} (${content.src})`;
+    case "app":
+      return `application ${content.appId}@${content.appVersion} (${content.status})`;
+  }
+}
+
+/* ------------------------------------------------------------------ export format */
+
+export const EXPORT_FORMAT = "collab-space.workspace/1";
+export const DISCOVERY_PROTOCOL = "collab-space.discovery/1";
+export const API_VERSION = "v1";
