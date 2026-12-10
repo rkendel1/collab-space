@@ -1,4 +1,4 @@
-# Architecture (Slice 1)
+# Architecture (Slices 1–2)
 
 collab-space is a FeltKit application (`npm create feltkit@latest`, FeltKit 0.6.3). Every workspace lives in the
 deployment that serves it. Whoever runs that deployment owns the data, the domain and the accounts. Nothing in
@@ -8,7 +8,9 @@ the domain model or the runtime refers to Boundry.
 browser (React canvas) ──┐                                  ┌── FeltDB state (FELTKIT_STATE_DIR / volume)
 agent (REST, JSON)  ─────┼─► discovery component ─► FeltKit functions ─┤   workspaces, canvases, objects,
 agent (AppPort / MCP) ───┘   /.well-known, /w/, /v1   (one authority)   │   relationships, grants, access_requests,
-                                                                        │   slug_aliases, changes
+                                                                        │   slug_aliases, changes, invitations,
+                                                                        │   presence (leases)
+browser ◄── live queries (objects, presence) and the workspace.cursor channel (never stored)
                                                                         └── FeltKit: accounts, sessions, roles,
                                                                             audit trail, activity log
 ```
@@ -19,13 +21,15 @@ agent (AppPort / MCP) ───┘   /.well-known, /w/, /v1   (one authority)   
 |---|---|---|
 | Workspace | `ws_…` rid; optional unique slug; former slugs in `slug_aliases` | `ownerId`, `visibility` private\|public, `config.defaultCanvas`, `importedFrom` provenance |
 | Canvas | `cv_…` | ordered (`position`), unbounded coordinates, default viewport; a workspace always has at least one |
-| Object | `ob_…` | `type` note\|link\|image\|card\|app, geometry `x y w h z`, typed `content`, `version` |
+| Object | `ob_…` | `type` note\|link\|image\|card\|app, geometry `x y w h z`, typed `content`, `revision` and per-group `revs` (ADR 008) |
 | Application instance | an object of type `app` | `{appId, appVersion, manifest, config, stateRef, capabilities, status}` (ADR 003) |
 | Relationship | `rl_…` | `from`/`to` object rids, `kind` (containment and explicit links) |
 | Participant | FeltKit principal | `user` (account), `agent`, `service`; recorded as `{id, type}` on every write |
-| Grant | record | `principalId`, `role` viewer\|editor\|owner, `expiresAt?`, `revokedAt?` (ADR 005, 007) |
+| Grant | record | `principalId`, `role` viewer\|editor\|owner, `expiresAt?`, `revokedAt?`, `via` direct\|request\|invitation (ADR 005, 007, 011) |
+| Invitation | `iv_…` | role, `intendedFor?`, `expiresAt`, `tokenHash` (the token is never stored), pending → accepted \| revoked (ADR 011) |
+| Presence lease | FeltKit lease | one per connection; holder, type, display name, canvas, activity, object; 30 s TTL (ADR 010) |
 | Access request | record | `pending → approved \| denied`; approval creates a grant |
-| Change | record per write, `seq` per workspace | `op`, resource, actor, time, before/after: workspace history |
+| Change | record per write, `seq` per workspace | `op`, resource, `subjectRid`, actor, time, changed fields' before/after, `fromRevision`/`toRevision`, `fields`, `requestId` (ADR 012) |
 
 Addresses (`paths` in `shared/model.ts`): `/w/{ref}`, `/w/{ref}/c/{canvasRid}`, `/w/{ref}/o/{objectRid}`,
 `/v1/workspaces/{ref}`. `{ref}` = rid, slug or former slug. URN: `urn:collab-space:{kind}:{rid}`.
@@ -34,10 +38,10 @@ Addresses (`paths` in `shared/model.ts`): `/w/{ref}`, `/w/{ref}/c/{canvasRid}`, 
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Pure domain | `shared/model.ts` | ids, slugs, paths, content validation, access levels. No I/O; unit-tested. |
-| Functions | `feltkit/*.ts` | the only code that reads or writes state. Each resolves the workspace, checks the level, writes, and records a change. 28 functions, 23 AppPort capabilities. |
+| Pure domain | `shared/model.ts`, `shared/merge.ts` | ids, slugs, paths, content validation, access levels, `decideUpdate` (revision decisions), three-way text merge. No I/O; unit-tested. |
+| Functions | `feltkit/*.ts` | the only code that reads or writes state. Each resolves the workspace, checks the level, writes, and records a change. 41 functions, 34 AppPort capabilities. |
 | Edge / hosting adapter | `components/discovery.ts` | origin, former-origin redirects, `/.well-known/collab-space`, `/w/` content negotiation, the `/v1` REST mapping. Calls functions over the public HTTP API **as the caller** (forwards the bearer token), so it holds no authority of its own. |
-| UI | `src/*.tsx` | live queries plus the same mutations; nothing the API cannot do. |
+| UI | `src/*.tsx`, `src/presence.ts` | live queries plus the same mutations; nothing the API cannot do. Drafts, conflict dialogs, presence heartbeats and cursor throttling are client state only. |
 
 ## Reuse / build / external assessment
 
@@ -51,7 +55,12 @@ Inspected: FeltKit (repo and installed 0.6.3 docs), AppPort, AuthBoundry, AppBou
 | Roles, audit trail, activity log | **Reuse FeltKit** | `roles` in `app.ts`. Committed mutations are in the append-only audit trail; refusals are in the activity log. |
 | Per-workspace sharing, requests | **Build (app collections)** | FeltKit resource grants refuse ungranted agents, which breaks public agent reads, and have no request flow (ADR 007). |
 | Agent interface | **Reuse AppPort + MCP via FeltKit capabilities**; **build** a thin REST mapping and discovery doc | AppPort/MCP come from `capability:` declarations. REST and `/.well-known/collab-space` exist so an agent with only a URL and an HTTP client can start (ADR 004). |
-| Real-time collaboration | **Reuse FeltKit live queries** | Multiplayer is itself a FeltKit app and uses the same mechanism. Presence and cursors are not in Slice 1. |
+| Real-time collaboration | **Reuse FeltKit live queries** | Multiplayer is itself a FeltKit app and uses the same mechanism. |
+| Concurrency (Slice 2) | **Reuse FeltDB's commit-time read fence; build** revisions + field groups in the app | Spike: FeltDB already refuses truly concurrent writes to one record. What was missing was a revision the client names (ADR 008). No CRDT/OT: the requirements are met by revision checks plus client-side resolution (ADR 009). |
+| Presence (Slice 2) | **Reuse `app.presence`** (leases, expiry timer, live view) | Multiplayer's presence is a hand-built collection with no expiry or session binding (inspected, not reused). |
+| Cursors (Slice 2) | **Reuse `app.channel`** (transient, per-delivery authorization, quota) | No realtime SaaS. Coordinates are never stored; the remaining cost is FeltKit's activity log entry per send (ADR 010). |
+| Invitations (Slice 2) | **Build** (app collection) | FeltKit's guest links are not bound to workspace grants. Tokens are hashed with WebCrypto; generated with `ctx.crypto.token` (ADR 011). |
+| Email delivery | **External, not added** | No verified mail integration; principals have no email. Links are copied (ADR 011). |
 | Rooms, threads, EVE | **Not reused** | Multiplayer's model is conversation and work, not spatial objects. EVE can participate as an ordinary agent principal; nothing depends on it. |
 | FeltKit Boards | **Not reused** | channels, threads and messages, not spatial objects. It is a precedent for app-level scope grants. |
 | Hosting | **Reuse `feltkit build/start/deploy`** | bare Node or the generated container. AppBoundry is not a target yet (exact component route; ADR 006). |
@@ -59,9 +68,12 @@ Inspected: FeltKit (repo and installed 0.6.3 docs), AppPort, AuthBoundry, AppBou
 
 ## Collaboration semantics
 
-- Every open session subscribes to live queries; a write by anyone (UI, REST, MCP) reaches the others
-  (browser test "share the URL: a second browser session … collaborates live").
-- Writes are last-writer-wins on the fields given. `objects:update` takes `expectedVersion` and refuses a stale
-  write with `CONFLICT`; the UI does not send it yet.
-- Every write appends to `changes` with a per-workspace sequence (FeltKit `ctx.db.sequence`), which gives an
-  ordered, paginated history (`workspace.history`, `GET /v1/workspaces/{ref}/history`).
+- Every open session subscribes to live queries; a write by anyone (UI, REST, MCP) reaches the others.
+- **No last-writer-wins.** Every update and delete names `baseRevision`. A change to a field group that changed
+  after it is refused with the current object (ADR 008). The UI keeps the user's draft and asks (ADR 009).
+  Changes to different field groups, such as a move and a text edit, both commit.
+- **Presence** is a lease per tab or agent connection, renewed every 10 s and expiring 30 s after the last
+  heartbeat. Revocation ends it immediately. **Cursors** are channel messages, throttled to one every 80 ms
+  and placed through each viewer's own pan and zoom (ADR 010).
+- Every committed write appends to `changes`, with a per-workspace sequence and the revisions it moved between.
+  This history is the object history and the workspace timeline (ADR 012).

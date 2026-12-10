@@ -5,7 +5,8 @@ Four interfaces call the **same functions** with the same authorization: REST (`
 `{ "ok": false, "error": { "code", "message", "details"? }, "requestId" }`.
 
 Real request/response pairs recorded by the tests: `docs/evidence/http/agent-discovery.json`,
-`domain-change.json`, `export-sample.json`.
+`domain-change.json`, `export-sample.json`, and for Slice 2 `multiplayer-agent-revisions.json` and
+`multiplayer-invitations-and-write-cost.json`.
 
 ## 1. Discovery (no credentials needed)
 
@@ -58,10 +59,21 @@ A URL is never a credential. Public workspaces are readable without a token.
 | GET | `/v1/workspaces/{ref}/export` | owner | `workspaces:exportWorkspace` |
 | POST | `/v1/workspaces/{ref}/access-requests` `{role, message}` | authenticated | `sharing:requestAccess` |
 | POST | `/v1/workspaces/{ref}/objects` `{canvas, type, x, y, w?, h?, content}` | write | `objects:create` |
-| PATCH | `/v1/workspaces/{ref}/objects/{rid}` `{x?, y?, w?, h?, z?, canvas?, content?, expectedVersion?}` | write | `objects:update` |
-| DELETE | `/v1/workspaces/{ref}/objects/{rid}` | write | `objects:remove` |
+| PATCH | `/v1/workspaces/{ref}/objects/{rid}` `{x?, y?, w?, h?, z?, canvas?, content?, baseRevision}` or `If-Match: "<revision>"` | write | `objects:update` |
+| DELETE | `/v1/workspaces/{ref}/objects/{rid}?baseRevision=` or `If-Match: "<revision>"` | write | `objects:remove` |
+| GET | `/v1/workspaces/{ref}/objects/{rid}/history?after=&limit=` | read | `objects:history` |
+| GET | `/v1/workspaces/{ref}/presence` | read | `presence:list` |
+| POST | `/v1/workspaces/{ref}/presence` `{connection, client?, canvas?, activity?, object?}` | read | `presence:join` |
+| PUT | `/v1/workspaces/{ref}/presence/{lease}` `{canvas?, activity?, object?}` | read | `presence:heartbeat` |
+| DELETE | `/v1/workspaces/{ref}/presence/{lease}` | read | `presence:leave` |
+| POST | `/v1/workspaces/{ref}/cursor` `{connection, canvas, x, y}` | read | `presence:cursor` (not stored) |
+| GET | `/v1/workspaces/{ref}/participants` | owner | `sharing:participants` |
+| GET | `/v1/workspaces/{ref}/invitations` | owner | `sharing:invitationList` |
+| POST | `/v1/workspaces/{ref}/invitations` `{role, ttlMs?, intendedFor?, note?}` | owner (people only) | `sharing:invite` |
+| DELETE | `/v1/workspaces/{ref}/invitations/{invitationRid}` | owner | `sharing:revokeInvitation` |
+| POST | `/v1/invitations/accept` `{token}` | authenticated | `sharing:acceptInvitation` |
 
-Success: `{ "ok": true, "value": … }`, 201 for POST. REST forwards the caller's bearer token. **Browser cookies
+Success: `{ "ok": true, "value": … }`, 201 for POST. Object responses carry `ETag: "<revision>"`. REST forwards the caller's bearer token. **Browser cookies
 are not forwarded**: use a token.
 
 ### Example: an agent arriving with only a URL
@@ -79,6 +91,44 @@ curl -X POST -H "$T" -H 'content-type: application/json' \
      $O/v1/workspaces/launch-plan/objects                                # 201, createdBy {id:"agent:…",type:"agent"}
 ```
 
+### Revisions and conflicts (ADR 008)
+
+Every object has a `revision`, which goes up by one per committed change, and `revisions`, the revision at
+which each field group last changed: `geometry` (x, y, w, h), `layer` (z), `canvas` and `content`.
+
+An update or delete must say which revision it is based on. It is refused if a field group it changes has
+changed since that revision. Changes to other groups do not conflict.
+
+```bash
+curl -X PATCH -H "$T" -H 'If-Match: "1"' -H 'content-type: application/json' \
+     -d '{"content":{"text":"agent'"'"'s text"}}' $O/v1/workspaces/ws_…/objects/ob_…
+```
+```json
+HTTP/1.1 409
+{ "ok": false, "error": { "code": "CONFLICT",
+  "message": "This object changed after revision 1 (content): it is at revision 2. Nothing was written.",
+  "details": { "reason": "stale_revision", "rid": "ob_…", "baseRevision": 1, "revision": 2,
+    "conflictingFields": ["content"], "lastChangedBy": { "id": "acct_…", "type": "user", "displayName": "Owner" },
+    "current": { "rid": "ob_…", "revision": 2, "revisions": { "geometry": 1, "layer": 1, "canvas": 1, "content": 2 }, "content": { "text": "owner's text" }, … } } } }
+```
+- The same agent's `{"x": 40, "baseRevision": 1}` succeeds (revision 3), because geometry has not changed
+  since revision 1.
+- A request without a base revision is `INVALID_ARGUMENT` (400). There is no last-save-wins path.
+- Editing a deleted object returns `NOT_FOUND` with `details.reason: "deleted"`, `deletedBy`, `deletedAt` and
+  `lastRevision`.
+- A `CONFLICT` without `details.reason` means a commit raced this one. Nothing was written, and the same call
+  may be sent again. The REST edge does this itself, up to 3 times.
+
+### Presence (ADR 010)
+
+- `POST …/presence` returns `{lease, ttlMs, heartbeatMs, expiresAt, color}`. Renew with
+  `PUT …/presence/{lease}` every `heartbeatMs`.
+- After the lease has ended (expired, revoked, replaced), the heartbeat answers 404 `presence_ended`; join
+  again.
+- The participant list contains `principalId`, `type` (user or agent), `displayName`, `client`, `canvasRid`,
+  `activity` and `objectRid`, but never sessions or credentials.
+- Agents appear in presence like people, but nothing requires them to.
+
 ### Refusal shape
 ```json
 { "ok": false, "error": { "code": "FORBIDDEN", "message": "You do not have access to this workspace. You can request it.",
@@ -86,8 +136,15 @@ curl -X POST -H "$T" -H 'content-type: application/json' \
     "requestAccess": { "capability": "workspace.requestaccess", "function": "sharing:requestAccess",
                        "rest": "POST /v1/workspaces/ws_…/access-requests" } } } }
 ```
-Codes: `UNAUTHORIZED` (no principal), `FORBIDDEN`, `NOT_FOUND`, `INVALID_ARGUMENT`, `CONFLICT` (stale
-`expectedVersion`, taken slug, existing rid on import), `FAILED_PRECONDITION` (e.g. deleting the last canvas).
+Codes:
+- `UNAUTHORIZED`: no principal.
+- `FORBIDDEN`: includes an invitation meant for someone else (`wrong_identity`).
+- `NOT_FOUND`: includes `deleted` and `presence_ended`.
+- `INVALID_ARGUMENT`.
+- `CONFLICT`: `stale_revision`, a commit race, a taken slug, or an existing rid on import.
+- `FAILED_PRECONDITION`: for example deleting the last canvas, or an invitation that is `already_used`,
+  `revoked`, `expired` or has `inviter_lost_access`.
+- `RATE_LIMITED`: the cursor channel quota.
 
 ## 4. Function API (everything, including what REST does not map)
 
@@ -97,14 +154,16 @@ Codes: `UNAUTHORIZED` (no principal), `FORBIDDEN`, `NOT_FOUND`, `INVALID_ARGUMEN
 |---|---|
 | `workspaces` | `create {name, description?, slug?}`, `mine`, `get {ref}`, `update {ref, name?, description?, slug?, visibility?}`, `describe {ref}`, `capabilities {ref}`, `history {ref, after?, limit?}`, `exportWorkspace {ref}`, `importWorkspace {document, keepSlug?}` |
 | `canvases` | `list {ref}`, `create {ref, name}`, `update {rid, name?, viewport?}`, `remove {rid}` |
-| `objects` | `list {ref, canvas?, type?, cursor?, limit?}`, `onCanvas {ref, canvas}` (live), `get {rid}`, `create {ref, canvas, type, x, y, w?, h?, content?}`, `update {rid, …, expectedVersion?}`, `remove {rid}` |
+| `objects` | `list {ref, canvas?, type?, cursor?, limit?}`, `onCanvas {ref, canvas}` (live), `get {rid}`, `create {ref, canvas, type, x, y, w?, h?, content?}`, `update {rid, …, baseRevision}`, `remove {rid, baseRevision}`, `history {rid, after?, limit?}` |
+| `presence` | `join {ref, connection, client?, canvas?, activity?, object?}`, `heartbeat {lease, canvas?, activity?, object?}`, `leave {lease}`, `list {ref}` (live), `cursor {ref, connection, canvas, x, y}` (channel `workspace.cursor`, received with `useEvent`/`client.subscribe` and scope = workspace rid) |
 | `relationships` | `list {ref}`, `create {ref, from, to, kind}`, `remove {rid}` |
-| `sharing` | `list {ref}`, `grant {ref, principalId, role, ttlMs?, note?}`, `revoke {ref, grantId}`, `requestAccess {ref, role?, message?}`, `decide {ref, requestId, approve, role?}`, `myRequests {ref}` |
+| `sharing` | `list {ref}`, `grant {ref, principalId, role, ttlMs?, note?}`, `revoke {ref, grantId}`, `requestAccess {ref, role?, message?}`, `decide {ref, requestId, approve, role?}`, `myRequests {ref}`, `participants {ref}`, `changeRole {ref, grantId, role}`, `invite {ref, role, ttlMs?, intendedFor?, note?}` → `{invitation, token, path}` (token shown once), `invitationList {ref}`, `revokeInvitation {ref, invitation}`, `inspectInvitation {token}`, `acceptInvitation {token}` |
 
 ## 5. AppPort and MCP
 
-FeltKit publishes 23 capabilities (`workspace.*`, `canvas.*`, `object.*`, `relationship.*`) from the same
-functions: manifest at `/appport/manifest`, discovery at `/.well-known/appport`. MCP at `/mcp` with a bearer
+FeltKit publishes 34 capabilities (`workspace.*`, `canvas.*`, `object.*`, `relationship.*`, `presence.*`) from the same
+functions. Agents get the same revision checks, grant scoping and revocation through every interface. There
+is no separate agent endpoint: manifest at `/appport/manifest`, discovery at `/.well-known/appport`. MCP at `/mcp` with a bearer
 token. Tools are named by capability, for example `object_list`, `object_create`.
 
 ## 6. Export format `collab-space.workspace/1`

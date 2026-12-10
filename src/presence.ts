@@ -36,6 +36,8 @@ export function usePresence(workspaceRid: string, enabled: boolean, state: Prese
   const stateRef = useRef(state);
   stateRef.current = state;
   const [idle, setIdle] = useState(false);
+  /** The last heartbeat or join reached the server. False while they fail (network down, server restarting). */
+  const [healthy, setHealthy] = useState(true);
   const lastInput = useRef(Date.now());
 
   const activity = (): Activity => (idle || document.visibilityState === "hidden" ? "idle" : stateRef.current.activity);
@@ -45,6 +47,7 @@ export function usePresence(workspaceRid: string, enabled: boolean, state: Prese
     const r = await join({ ref: workspaceRid, connection, client: "browser", ...(s.canvas ? { canvas: s.canvas } : {}), activity: activity(), ...(s.object ? { object: s.object } : {}) });
     leaseRef.current = r.lease;
     setLease(r.lease);
+    setHealthy(true);
     setHeartbeatMs(r.heartbeatMs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [join, workspaceRid, connection]);
@@ -55,13 +58,14 @@ export function usePresence(workspaceRid: string, enabled: boolean, state: Prese
     const s = stateRef.current;
     try {
       await heartbeat({ lease: l, canvas: s.canvas ?? null, activity: activity(), object: s.object ?? null });
+      setHealthy(true);
     } catch (e) {
       // The lease ended (expired while offline, access revoked, server restarted): join again. A FORBIDDEN
       // join means access is gone; presence stays off.
       if (errorCode(e) === "NOT_FOUND") {
         leaseRef.current = null;
         await doJoin().catch(() => setLease(null));
-      }
+      } else setHealthy(false); // unreachable: keep the lease id and try again soon
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heartbeat, doJoin]);
@@ -79,11 +83,13 @@ export function usePresence(workspaceRid: string, enabled: boolean, state: Prese
   }, [enabled, live, doJoin, leave]);
 
   // Heartbeat on a timer, and promptly when what we are doing changes.
+  // While heartbeats fail, retry every 3 s rather than every heartbeatMs, so the lease is renewed (or rejoined)
+  // as soon as the server is reachable again.
   useEffect(() => {
     if (!lease) return;
-    const t = setInterval(() => void beat(), heartbeatMs);
+    const t = setInterval(() => void beat(), healthy ? heartbeatMs : Math.min(3_000, heartbeatMs));
     return () => clearInterval(t);
-  }, [lease, heartbeatMs, beat]);
+  }, [lease, heartbeatMs, beat, healthy]);
   const key = `${state.canvas}|${state.activity}|${state.object ?? ""}|${idle}`;
   const firstKey = useRef(true);
   useEffect(() => {
@@ -127,7 +133,7 @@ export function usePresence(workspaceRid: string, enabled: boolean, state: Prese
     return () => window.removeEventListener("pagehide", bye);
   }, [leave]);
 
-  return { connection, lease, live };
+  return { connection, lease, live: live && healthy };
 }
 
 export function useParticipants(workspaceRid: string, enabled: boolean) {

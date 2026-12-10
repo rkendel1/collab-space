@@ -302,3 +302,25 @@ test("deleted while editing: the text is kept and can be put back; revoking Lin 
     await lin.ctx.close();
   }
 });
+
+test("a dropped connection: the tab shows it is reconnecting, rejoins on its own, and keeps an unsaved edit", async () => {
+  const { ada, lin } = await pair(`Reconnect ${Date.now()}`);
+  try {
+    await addNote(ada.page, "Offline edit");
+    await obj(lin.page, "Offline edit").dblclick({ position: { x: 10, y: 10 } });
+    await lin.page.getByLabel("Note text").fill("Typed while the network was down");
+    await lin.ctx.setOffline(true);
+    await lin.page.getByTestId("presence-status").getByText("Reconnecting…").waitFor({ timeout: 20_000 });
+    await lin.ctx.setOffline(false);
+    await lin.page.getByTestId("presence-status").getByText("Connected").waitFor({ timeout: 30_000 });
+    // Still present to Ada (rejoined, or the lease never lapsed), and the editor still holds the text.
+    await ada.page.locator('[data-testid="avatar"][data-principal="lin"]').waitFor({ timeout: 15_000 });
+    assert.equal(await lin.page.getByLabel("Note text").inputValue(), "Typed while the network was down");
+    await blank(lin.page);
+    for (const p of [ada.page, lin.page]) await obj(p, "Typed while the network was down").waitFor({ timeout: 15_000 });
+    assert.deepEqual([...ada.errors, ...lin.errors], []);
+  } finally {
+    await ada.ctx.close();
+    await lin.ctx.close();
+  }
+});
