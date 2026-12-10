@@ -8,7 +8,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
@@ -269,6 +269,51 @@ test("zoom and pan change only the view; signing out and back in restores the sa
     await page.goto(`${BASE}${path}`);
     await obj(page, "Stays put").waitFor();
     assert.deepEqual(await boxOf(obj(page, "Stays put")), before);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("a package is introduced through the canvas from its artifact's manifest; the object shows the workspace's instance, not the package", async () => {
+  const manifest = readFileSync(new URL("../fixtures/checklist-1.0.0.manifest.json", import.meta.url), "utf8");
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  try {
+    await newWorkspace(page, `Packages ${Date.now()}`);
+    await page.getByRole("toolbar").getByRole("button", { name: "App" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a package" });
+    await dialog.waitFor();
+    // Not an artifact: refused by name, nothing is added.
+    await dialog.getByLabel("Package manifest (manifest.json)").fill('{"format":"something/1"}');
+    await dialog.getByText(/expected appboundry\.app\/1/).waitFor();
+    // The real artifact's manifest: identity and declarations are read from it; the configuration contract becomes fields.
+    await dialog.getByLabel("Package manifest (manifest.json)").fill(manifest);
+    const identity = dialog.getByTestId("package-identity");
+    await identity.getByText("checklist@1.0.0").waitFor();
+    await identity.getByText(/checklists, items/).waitFor();
+    // The contract requires a title: the field is required, so submitting without one sends nothing.
+    await dialog.getByRole("button", { name: "Add to canvas" }).click();
+    assert.equal(await dialog.getByLabel("title").evaluate((el) => el.validity.valueMissing), true);
+    assert.equal(await page.getByTestId("package-instance").count(), 0);
+    await dialog.getByLabel("title").fill("Launch checks");
+    await dialog.getByLabel("maxItems").fill("5");
+    await page.screenshot({ path: `${SHOTS}/19-package-introduce.png` });
+    await dialog.getByRole("button", { name: "Add to canvas" }).click();
+    await dialog.waitFor({ state: "detached" });
+    const shown = page.getByTestId("package-instance");
+    await shown.waitFor();
+    assert.match(await shown.getAttribute("data-instance"), /^pi_/);
+    assert.match(await shown.getByTestId("package-ref").textContent(), /checklist@1\.0\.0 sha256 [0-9a-f]{12}…/);
+    await shown.getByText("Launch checks").first().waitFor();
+    await shown.getByText("Not bound to a host").waitFor();
+    // The canvas object's own content is only the instance id: the workspace's instance holds the rest.
+    const rid = await page.locator('[data-testid="object"][data-type="app"]').getAttribute("data-rid");
+    assert.notEqual(rid, await shown.getAttribute("data-instance"));
+    await blankAt(page);
+    await page.screenshot({ path: `${SHOTS}/20-package-instance-on-canvas.png` });
+    // It survives a reload: it is stored, not drawn.
+    await page.reload();
+    await page.getByTestId("package-instance").getByText("Launch checks").first().waitFor();
   } finally {
     await ctx.close();
   }

@@ -5,8 +5,15 @@
 import { fail, s } from "@feltdb/feltkit";
 import { DEFAULT_SIZE, OBJECT_TYPES, atLeast, decideUpdate, geometryProblem, initialRevisions, normalizeContent, paths, summarize, urnFor, type ObjectType } from "../shared/model.js";
 import { type Out, changeOut, objectOut } from "./_contracts.js";
-import { app, canvases, changes, objects, workspaces } from "./app.js";
+import { app, canvases, changes, objects, packageInstances, workspaces } from "./app.js";
 import { actorOf, clampLimit, levelOn, newRid, pick, presentChange, record, requireWorkspace, strip, insertDoc } from "./_access.js";
+
+/** An app object that shows a package instance may only show one of this workspace's instances. */
+async function checkInstance(ctx: any, workspaceRid: string, content: Record<string, unknown>) {
+  if (typeof content.instance !== "string") return;
+  const [pi] = await ctx.db.find(packageInstances, { rid: content.instance }, { limit: 1 });
+  if (!pi || pi.workspaceRid !== workspaceRid) fail("INVALID_ARGUMENT", `No package instance ${content.instance} in this workspace.`);
+}
 
 export function presentObject(o: any, workspaceRef: string): Out<typeof objectOut> {
   const { revs, ...rest } = strip(o) as any;
@@ -96,6 +103,7 @@ export const create = app.mutation({
     if (problem) fail("INVALID_ARGUMENT", problem);
     const normalized = normalizeContent(args.type, args.content ?? {});
     if ("problem" in normalized) fail("INVALID_ARGUMENT", normalized.problem);
+    await checkInstance(ctx, w.rid, normalized.content);
     const top = await ctx.db.query(objects, { where: [{ field: "canvasRid", eq: c.rid }], orderBy: [{ field: "z", direction: "desc" }], limit: 1 });
     const now = Date.now();
     const by = actorOf(ctx);
@@ -149,6 +157,7 @@ export const update = app.mutation({
     if (args.content !== undefined) {
       const normalized = normalizeContent(o.type as ObjectType, args.content);
       if ("problem" in normalized) fail("INVALID_ARGUMENT", normalized.problem);
+      await checkInstance(ctx, w.rid, normalized.content);
       requested.content = normalized.content;
     }
     // The decision reads `o`; FeltDB fences that read at commit (ifVersion), so a change committed by

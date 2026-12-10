@@ -407,3 +407,47 @@ async function canRead(db: any, principalId: string, workspaceRid: string): Prom
   const mine = await db.find(grants, { workspaceRid, principalId });
   return effectiveLevel(w, mine, principalId, Date.now()) !== "none";
 }
+
+/**
+ * Package instances (ADR 016, docs/PACKAGES.md): this workspace's use of an independently built package. The record
+ * holds a reference to one exact package artifact (appboundry.app/1: id, version, SHA-256 of its manifest) and this
+ * instance's configuration, checked against the contract the package declares. It never holds the package's code,
+ * artifact or state: those belong to the package and the host that runs it (`binding` says where, once known).
+ * A canvas `app` object only shows an instance; the instance's identity is its own rid, not the object's.
+ */
+const packageRef = s.object({
+  format: s.literal("appboundry.app/1"),
+  id: s.string(),
+  version: s.string(),
+  name: s.string(),
+  description: s.nullable(s.string()),
+  artifactSha256: s.string(),
+  moduleSha256: s.string(),
+  capabilities: s.array(s.string()),
+  requires: s.array(s.string()),
+  owns: s.array(s.string()),
+  permissions: s.object({ network: s.string(), filesystem: s.string(), services: s.array(s.string()) }),
+  instanceCapability: s.nullable(s.string()),
+});
+export const configSchemaShape = s.object({ type: s.literal("object"), properties: s.record(s.record(s.unknown())), required: s.array(s.string()) });
+export const packageRefShape = packageRef;
+
+export const packageInstances = app.collection(
+  "packageInstances",
+  {
+    rid: s.string(),
+    workspaceRid: s.string(),
+    title: s.string({ minLength: 1, maxLength: 120 }),
+    package: packageRef,
+    configSchema: configSchemaShape,
+    config: s.record(s.unknown()),
+    /** Where the package's own host runs this instance, and its id there. Null until someone binds it. */
+    binding: s.nullable(s.object({ endpoint: s.string(), instanceRef: s.string(), boundAt: s.number(), boundBy: actor })),
+    revision: s.number(),
+    createdAt: s.number(),
+    createdBy: actor,
+    updatedAt: s.number(),
+    updatedBy: actor,
+  },
+  { unique: [["rid"]], indexes: [{ fields: ["workspaceRid", "createdAt"] }] },
+);

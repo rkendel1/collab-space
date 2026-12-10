@@ -22,7 +22,7 @@ browser ◄── live queries (objects, presence) and the workspace.cursor chan
 | Workspace | `ws_…` rid; optional unique slug; former slugs in `slug_aliases` | `ownerId`, `visibility` private\|public, `config.defaultCanvas`, `importedFrom` provenance |
 | Canvas | `cv_…` | ordered (`position`), unbounded coordinates, default viewport; a workspace always has at least one |
 | Object | `ob_…` | `type` note\|link\|image\|card\|app, geometry `x y w h z`, typed `content`, `revision` and per-group `revs` (ADR 008) |
-| Application instance | an object of type `app` | `{appId, appVersion, manifest, config, stateRef, capabilities, status}` (ADR 003) |
+| Package instance | `packageInstances` (`pi_`), shown by an `app` object `{ instance }` | package reference (`appboundry.app/1` id, version, manifest SHA-256, capabilities, owned collections, permissions), configuration checked against the package's contract, optional binding to the package's host (ADR 016, docs/PACKAGES.md). Earlier `app` objects `{appId, appVersion, …}` (ADR 003) still load |
 | Relationship | `rl_…` | `from`/`to` object rids, `kind` (containment and explicit links) |
 | Participant | FeltKit principal | `user` (account), `agent`, `service`; recorded as `{id, type}` on every write |
 | Grant | record | `principalId`, `role` viewer\|editor\|owner, `expiresAt?`, `revokedAt?`, `via` direct\|request\|invitation (ADR 005, 007, 011) |

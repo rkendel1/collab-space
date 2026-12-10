@@ -10,6 +10,7 @@ import { useMutation, useQueryState } from "@feltdb/feltkit/react";
 import { Alert, Button, Dialog, EmptyState, ErrorPanel, Form, StatusIndicator, TextField } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
 import { DEFAULT_SIZE, GEOMETRY, NOTE_COLORS, participantPaint, type ObjectType } from "../shared/model";
+import { PackageDialog } from "./PackageDialog";
 import { mergeContent } from "../shared/merge";
 import { useCursorSender, useRemoteCursors, type Activity, type PresenceState } from "./presence";
 import { errorCode } from "./util";
@@ -69,6 +70,11 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
   const createObj = useMutation(api.objects.create);
   const updateObj = useMutation(api.objects.update);
   const removeObj = useMutation(api.objects.remove);
+  // Package instances shown by app objects (ADR 016): the object holds only the instance id.
+  const instancesQ = useQueryState(api.packages.list, { ref: workspace.rid });
+  const instances = useMemo(() => Object.fromEntries((instancesQ.data?.items ?? []).map((x) => [x.rid, x])), [instancesQ.data]);
+  const introducePkg = useMutation(api.packages.introduce);
+  const [introducing, setIntroducing] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(canvas.viewport);
@@ -381,6 +387,23 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
     }
   };
 
+  const introduce = async (manifest: string, config: Record<string, unknown>) => {
+    const r = viewportRef.current!.getBoundingClientRect();
+    const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+    const size = DEFAULT_SIZE.app;
+    const { x, y } = freeSpot(objects, Math.round(c.x - size.w / 2), Math.round(c.y - size.h / 2), size.w, size.h);
+    setIntroducing(true);
+    try {
+      const pi = await introducePkg({ ref: workspace.rid, manifest, config, canvas: canvas.rid, x, y });
+      setDialog(null);
+      setSelected(pi.shownOn[0]?.object ?? null);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setIntroducing(false);
+    }
+  };
+
   const recreate = async (c: ContentConflict) => {
     try {
       const o = (await createObj({ ref: workspace.rid, canvas: canvas.rid, type: c.type, ...c.geometry, content: c.mine })) as Obj;
@@ -406,7 +429,7 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
           <Button size="sm" label="Card" onClick={() => add("card", { title: "", body: "" })} />
           <Button size="sm" label="Link" onClick={() => setDialog("link")} />
           <Button size="sm" label="Image" onClick={() => setDialog("image")} />
-          <Button size="sm" label="App" attrs={{ title: "An application instance (runtime arrives in a later slice)" }} onClick={() => setDialog("app")} />
+          <Button size="sm" label="App" attrs={{ title: "Add a package from its artifact (an instance of an independently built application)" }} onClick={() => setDialog("app")} />
         </div>
       )}
       <div className="collab-space-canvas__zoom" role="group" aria-label="Zoom">
@@ -465,6 +488,7 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
               conflicted={notice?.rid === o.rid || conflict?.rid === o.rid}
               canWrite={canWrite}
               remote={remoteOn[o.rid] ?? []}
+              instance={typeof o.content.instance === "string" ? (instances[o.content.instance] ?? null) : undefined}
               onChange={(content) => editBase.current?.rid === o.rid && (editBase.current.value = content)}
               onSave={(content) => finishEditing(records.find((r) => r.rid === o.rid) ?? o, content)}
             />
@@ -496,7 +520,8 @@ export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, con
           </div>
         )}
       </div>
-      {dialog && <AddDialog type={dialog} onClose={() => setDialog(null)} onAdd={(content) => (setDialog(null), add(dialog, content))} />}
+      {dialog === "app" && <PackageDialog busy={introducing} onClose={() => setDialog(null)} onIntroduce={(manifest, config) => void introduce(manifest, config)} />}
+      {dialog && dialog !== "app" && <AddDialog type={dialog} onClose={() => setDialog(null)} onAdd={(content) => (setDialog(null), add(dialog, content))} />}
       {conflict && (
         <ConflictDialog
           c={conflict}
@@ -648,7 +673,9 @@ function fit(objects: Obj[], el: HTMLDivElement | null, setView: (v: View) => vo
 
 type Remote = { name: string; color: string; activity: string };
 
-function ObjectView({ o, selected, editing, conflicted, canWrite, remote, onChange, onSave }: { o: Obj; selected: boolean; editing: boolean; conflicted: boolean; canWrite: boolean; remote: Remote[]; onChange: (content: Record<string, unknown>) => void; onSave: (content: Record<string, unknown>) => void }) {
+type Instance = { rid: string; title: string; package: { id: string; version: string; artifactSha256: string; capabilities: string[]; owns: string[] }; config: Record<string, unknown>; binding: { endpoint: string; instanceRef: string } | null };
+
+function ObjectView({ o, selected, editing, conflicted, canWrite, remote, instance, onChange, onSave }: { o: Obj; selected: boolean; editing: boolean; conflicted: boolean; canWrite: boolean; remote: Remote[]; instance?: Instance | null; onChange: (content: Record<string, unknown>) => void; onSave: (content: Record<string, unknown>) => void }) {
   const c = o.content;
   const color = c.color ?? (o.type === "note" ? "yellow" : undefined);
   const first = remote[0];
@@ -686,13 +713,39 @@ function ObjectView({ o, selected, editing, conflicted, canWrite, remote, onChan
         </div>
       )}
       {o.type === "image" && <img className="image" src={c.src} alt={c.alt ?? ""} draggable={false} referrerPolicy="no-referrer" />}
-      {o.type === "app" && (
+      {o.type === "app" && instance !== undefined && (
+        <div className="app" data-testid="package-instance" data-instance={String(c.instance)}>
+          {instance ? (
+            <>
+              <div className="app-head">
+                <span className="app-title">{instance.title}</span>
+                <StatusIndicator label={instance.binding ? "Bound to its host" : "Not bound to a host"} attrs={{ "data-testid": "package-binding" }} />
+              </div>
+              <div className="app-id" data-testid="package-ref">
+                {instance.package.id}@{instance.package.version} <span className="muted" title={instance.package.artifactSha256}>sha256 {instance.package.artifactSha256.slice(0, 12)}…</span>
+              </div>
+              <dl className="app-config">
+                {Object.entries(instance.config).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="app-caps muted">The package owns its data ({instance.package.owns.join(", ") || "none"}); this workspace holds the reference and configuration.</div>
+            </>
+          ) : (
+            <div className="app-body muted">This object shows package instance {String(c.instance)}, which is not in this workspace any more.</div>
+          )}
+        </div>
+      )}
+      {o.type === "app" && instance === undefined && (
         <div className="app">
           <div className="app-head">
             <span className="app-id">{c.appId}</span> <span className="muted">@{c.appVersion}</span>
             <StatusIndicator label={String(c.status)} />
           </div>
-          <div className="app-body muted">Application instance. Its runtime arrives in a later slice; this record is the real resource it will run from.</div>
+          <div className="app-body muted">An unverified application description (no package artifact behind it). Add a package from its artifact to place a real instance.</div>
           {Array.isArray(c.capabilities) && c.capabilities.length > 0 && <div className="app-caps">Capabilities: {c.capabilities.join(", ")}</div>}
         </div>
       )}

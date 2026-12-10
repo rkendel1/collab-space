@@ -1,0 +1,14 @@
+{
+  "name": "checklist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An example package: a checklist application that runs on its own and can be placed in a Collab Space workspace. It does not depend on Collab Space.",
+  "type": "module",
+  "scripts": {
+    "build:artifact": "feltkit build --target appboundry",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@feltdb/feltkit": "0.6.3"
+  }
+}

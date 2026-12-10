@@ -1,6 +1,6 @@
 # ADR 003: Application instances are resources, not embeds
 
-Status: accepted (Slice 1: placeholder only)
+Status: superseded by ADR 016 for new instances (a package artifact reference and a workspace instance record). Objects of this form still load, shown as unverified descriptions.
 
 ## Context
 Workspaces will host running applications. If an "app" is an iframe URL, the workspace cannot reason about
