@@ -108,7 +108,7 @@ test("invitation link: Lin accepts once; presence shows both people; the link ca
     await ada.page.getByTestId("invitations-done").getByText(/accepted by/).waitFor();
     await ada.page.screenshot({ path: `${SHOTS}/10-participants-and-invitations.png` });
 
-    // The same link again: already used (Lin can still open the workspace: her grant, not the link, is her access).
+    // The same link again: already used (Lin can still open the workspace: the grant, not the link, is what gives access).
     await lin.page.goto(link);
     await lin.page.getByTestId("invitation-state").getByText("This invitation was already used.").waitFor();
     await lin.page.getByRole("button", { name: "Open the workspace" }).waitFor();
@@ -141,7 +141,7 @@ test("live cursors follow each viewer's own zoom and pan; selection and editing 
     await ada.page.mouse.move(1000, 560, { steps: 4 });
     await ada.page.mouse.up();
 
-    // Lin points at the note's top-left corner; Ada sees Lin's cursor at that corner on her screen.
+    // Lin points at the note's top-left corner; Ada sees Lin's cursor at that corner on Ada's own screen.
     const lb = await obj(lin.page, "Target").boundingBox();
     await lin.page.mouse.move(lb.x + 2, lb.y + 2);
     await lin.page.mouse.move(lb.x + 1, lb.y + 1);
@@ -186,7 +186,7 @@ test("simultaneous text edits: the second save is refused, the draft is kept, an
     // Lin saves first.
     await blank(lin.page);
     await obj(lin.page, "Line one, said Lin").waitFor();
-    // Ada is told while still editing, and nothing she typed is lost.
+    // Ada is told while still editing, and nothing Ada typed is lost.
     await ada.page.getByTestId("edit-warning").waitFor({ timeout: 15_000 });
     assert.equal(await ada.page.getByLabel("Note text").inputValue(), "Line one\nLine two\nLine three, said Ada");
     await blank(ada.page);
@@ -201,7 +201,7 @@ test("simultaneous text edits: the second save is refused, the draft is kept, an
     // Both see the combined text.
     for (const p of [ada.page, lin.page]) await obj(p, "Line one, said Lin").getByText(/Line three, said Ada/).waitFor({ timeout: 15_000 });
 
-    // Now both change the same line: no automatic combination; Lin keeps her version.
+    // Now both change the same line: no automatic combination; Lin keeps Lin's own version.
     await obj(ada.page, "said Lin").dblclick({ position: { x: 10, y: 10 } });
     await obj(lin.page, "said Lin").dblclick({ position: { x: 10, y: 10 } });
     await ada.page.getByLabel("Note text").fill("Ada rewrote everything");
@@ -214,7 +214,7 @@ test("simultaneous text edits: the second save is refused, the draft is kept, an
     assert.equal(await d2.getByTestId("conflict-merged").count(), 0, "overlapping edits are not merged");
     await d2.getByText("cannot be combined automatically").waitFor();
     await lin.page.screenshot({ path: `${SHOTS}/13-conflict-dialog-overlap.png` });
-    // Manual reconcile, prefilled with her own text.
+    // Manual reconcile, prefilled with Lin's own text.
     await d2.getByRole("button", { name: "Reconcile manually" }).click();
     const box = lin.page.getByLabel("Reconciled text");
     assert.equal(await box.inputValue(), "Lin rewrote everything");
@@ -236,7 +236,7 @@ test("simultaneous moves: a stale move is held, not lost; unrelated fields (move
     await obj(lin.page, "Mover").waitFor();
     const startLeft = await obj(ada.page, "Mover").evaluate((el) => parseFloat(el.style.left));
 
-    // Ada starts dragging (her gesture is based on the current revision)…
+    // Ada starts dragging (the gesture is based on the current revision)…
     const ab = await obj(ada.page, "Mover").boundingBox();
     await ada.page.mouse.move(ab.x + 10, ab.y + 10);
     await ada.page.mouse.down();
@@ -251,7 +251,7 @@ test("simultaneous moves: a stale move is held, not lost; unrelated fields (move
     await ada.page.mouse.up();
     const notice = ada.page.getByTestId("conflict-notice");
     await notice.getByText(/Lin.*changed this note \(geometry\)/).waitFor({ timeout: 15_000 });
-    // Ada's draft stays on her screen until she decides.
+    // Ada's draft stays on screen until Ada decides.
     assert.equal(await obj(ada.page, "Mover").evaluate((el) => parseFloat(el.style.left)), startLeft + 200);
     await ada.page.screenshot({ path: `${SHOTS}/14-move-conflict.png` });
     await notice.getByRole("button", { name: "Apply my change" }).click();
@@ -280,7 +280,7 @@ test("simultaneous moves: a stale move is held, not lost; unrelated fields (move
   }
 });
 
-test("deleted while editing: the text is kept and can be put back; revoking Lin ends her access and her presence", async () => {
+test("deleted while editing: the text is kept and can be put back; revoking Lin ends Lin's access and presence", async () => {
   const { ada, lin } = await pair(`Revoke ${Date.now()}`);
   try {
     await addNote(ada.page, "Soon gone");
@@ -295,7 +295,7 @@ test("deleted while editing: the text is kept and can be put back; revoking Lin 
     await dialog.getByRole("button", { name: "Put it back as a new note" }).click();
     for (const p of [ada.page, lin.page]) await obj(p, "Lin's unsaved words").waitFor({ timeout: 15_000 });
 
-    // Revoke: Lin's workspace closes, her presence ends at once (not after the lease would expire).
+    // Revoke: Lin's workspace closes, Lin's presence ends at once (not after the lease would expire).
     await ada.page.locator('[data-testid="avatar"][data-principal="lin"]').waitFor({ timeout: 15_000 });
     await ada.page.getByRole("button", { name: "Share / invite" }).click();
     await ada.page.getByTestId("grants").locator('li[data-principal="lin"]').getByRole("button", { name: "Revoke" }).click();

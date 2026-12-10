@@ -95,7 +95,7 @@ test("presence: a heartbeat keeps it and reports activity; without one it expire
     const linNow = (await t.as("ada").query(api.presence.list, { ref: ws.rid })).participants.find((p) => p.principalId === "lin")!;
     assert.deepEqual([linNow.activity, linNow.objectRid, linNow.canvasRid], ["editing", note.rid, canvas.rid]);
 
-    // Lin's connection drops after that heartbeat (her lease runs to t=50 s). Ada keeps renewing.
+    // Lin's connection drops after that heartbeat (Lin's lease runs to t=50 s). Ada keeps renewing.
     await clock.advance(15_000); // t=35 s
     await t.as("ada").mutation(api.presence.heartbeat, { lease: ada.lease, activity: "idle" });
     assert.deepEqual(await here(), ["ada", "lin"], "within the TTL Lin is still shown");
@@ -103,7 +103,7 @@ test("presence: a heartbeat keeps it and reports activity; without one it expire
     assert.deepEqual(await here(), ["ada"], "a disconnected participant disappears when the lease expires");
     assert.equal((await t.as("ada").query(api.presence.list, { ref: ws.rid })).participants[0]!.activity, "idle");
 
-    // Lin's network comes back: her heartbeat says the presence ended, she joins again and is back.
+    // Lin's network comes back: Lin's heartbeat says the presence ended; Lin joins again and is back.
     assert.equal((await refusal(t.as("lin").mutation(api.presence.heartbeat, { lease: lin.lease }))).details.reason, "presence_ended");
     await t.as("lin").mutation(api.presence.join, { ref: ws.rid, connection: "tab-lin-1", canvas: canvas.rid });
     assert.deepEqual(await here(), ["ada", "lin"], "reconnection restores presence");
@@ -170,14 +170,14 @@ test("invitations: a link grants its role once; the token is never stored or lis
     assert.equal(JSON.stringify(listed).includes(inv.token), false, "the token is not listed");
     assert.equal(JSON.stringify(listed).includes("tokenHash"), false);
 
-    // Before accepting, Bob sees what it offers; he has no access yet.
+    // Before accepting, Bob sees what it offers; Bob has no access yet.
     const seen = await t.as(bob).query(api.sharing.inspectInvitation, { token: inv.token });
     assert.deepEqual([seen.workspace.rid, seen.role, seen.usable, seen.yourLevel, seen.invitedBy.id], [ws.rid, "editor", true, "none", "ada"]);
     await assert.rejects(t.as(bob).query(api.workspaces.get, { ref: ws.rid }), { code: "FORBIDDEN" });
 
     const ok = await t.as(bob).mutation(api.sharing.acceptInvitation, { token: inv.token });
     assert.deepEqual([ok.status, ok.workspace, ok.role], ["accepted", ws.rid, "editor"]);
-    // The grant is the authorization, not the token: Bob writes with his own session.
+    // The grant is the authorization, not the token: Bob writes with Bob's own session.
     const canvas = (await t.as(bob).query(api.canvases.list, { ref: ws.rid })).items[0]!;
     await t.as(bob).mutation(api.objects.create, { ref: ws.rid, canvas: canvas.rid, type: "note", x: 0, y: 0, content: { text: "hi" } });
 

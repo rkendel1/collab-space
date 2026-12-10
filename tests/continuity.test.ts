@@ -360,7 +360,7 @@ test("continuity: a new agent discovers, requests access, is granted, reads wher
   }
 });
 
-test("persistence: continuity records survive a restart; export (format 2) and import keep ids, statuses, revisions, references and history; format 1 still imports", async () => {
+test("persistence: continuity records survive a restart; export (format 3) and import keep ids, statuses, revisions, references and history; format 1 still imports", async () => {
   const dir = mkdtempSync(join(tmpdir(), "collab-continuity-"));
   const storage = { kind: "local", path: join(dir, "state") } as any;
   let doc: any;
