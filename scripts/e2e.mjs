@@ -17,6 +17,10 @@
  *                                       the real AppBoundry runtime (A → Collab Space → B), plus the promotion UI.
  *                                       ENVIRONMENT-DEPENDENT: needs a Meetings checkout (MEETINGS_DIR) and
  *                                       APPBOUNDRY_BIN; without them it is reported as skipped, never as passed
+ *   +  tests/e2e/artifact.e2e.mjs     — Slice 5: the built AppBoundry artifact (scripts/build-artifact.mjs) on the
+ *                                       real AppBoundry runtime: installation A bound to a real Meetings,
+ *                                       standalone B, restart, export/restore, upgrade/incompatible/rollback,
+ *                                       the same UI in a browser. ENVIRONMENT-DEPENDENT like the cross-product e2e
  *
  * Every child runs without FELTDB_* variables, so a FeltDB connection configured in the shell for some
  * other application is never followed. FeltKit allows one development server per project: if one is
@@ -57,6 +61,8 @@ step("build", FELTKIT, ["build"]);
 step("HTTP / deployment e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/http.e2e.mjs"]);
 step("package composition e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/package.e2e.mjs"]);
 step("cross-product e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/crossproduct.e2e.mjs"]);
+step("AppBoundry artifact build", process.execPath, ["scripts/build-artifact.mjs"]);
+step("AppBoundry artifact e2e (environment-dependent)", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/artifact.e2e.mjs"]);
 
 let dev;
 if (await up(BASE)) {
