@@ -168,7 +168,7 @@ test("share the URL: a second browser session requests access, is approved, coll
     const requests = a.getByTestId("requests");
     await requests.getByText("lin").waitFor();
     await requests.getByRole("button", { name: "Approve" }).click();
-    await a.getByTestId("grants").getByText("lin").waitFor();
+    await a.getByTestId("grants").getByText("lin", { exact: true }).waitFor();
 
     // Lin's view opens without a reload, and they can edit.
     await obj(b, "Owner's note").waitFor({ timeout: 15_000 });
@@ -192,7 +192,7 @@ test("share the URL: a second browser session requests access, is approved, coll
     await c.getByTestId("access-screen").waitFor();
 
     // Revoke Lin: their session loses access on its next read (live).
-    await a.getByTestId("grants").locator("li", { hasText: "lin" }).getByRole("button", { name: "Revoke" }).click();
+    await a.getByTestId("grants").locator('li[data-principal="lin"]').getByRole("button", { name: "Revoke" }).click();
     await b.getByTestId("access-screen").waitFor({ timeout: 15_000 });
     assert.equal(await b.locator('[data-testid="object"]').count(), 0);
   } finally {

@@ -57,10 +57,11 @@ test("objects: create, move, resize, layer, edit, delete — with history and pr
     assert.equal(link.z > note.z, true, "new objects go on top");
     assert.deepEqual(appInst.content, { appId: "feltkit.tasks", appVersion: "0.1.0", manifest: null, config: { project: "launch" }, stateRef: null, capabilities: ["tasks.read"], status: "placeholder" });
 
-    const moved = await ada.mutation(api.objects.update, { rid: note.rid, x: 500, y: 600, w: 300, h: 200 });
+    const moved = await ada.mutation(api.objects.update, { rid: note.rid, x: 500, y: 600, w: 300, h: 200, baseRevision: note.revision });
     assert.deepEqual([moved.x, moved.y, moved.w, moved.h, moved.rid], [500, 600, 300, 200, note.rid], "identity is independent of position");
-    await ada.mutation(api.objects.update, { rid: note.rid, content: { text: "edited" } });
-    await ada.mutation(api.objects.remove, { rid: card.rid });
+    assert.equal(moved.revision, 2);
+    await ada.mutation(api.objects.update, { rid: note.rid, content: { text: "edited" }, baseRevision: moved.revision });
+    await ada.mutation(api.objects.remove, { rid: card.rid, baseRevision: card.revision });
 
     const onCanvas = await ada.query(api.objects.onCanvas, { ref: ws.rid, canvas: canvas.rid });
     assert.deepEqual(onCanvas.map((o) => o.rid).sort(), [note.rid, link.rid, appInst.rid].sort());
@@ -69,7 +70,7 @@ test("objects: create, move, resize, layer, edit, delete — with history and pr
 
     // Invalid content and geometry are refused server-side.
     await assert.rejects(ada.mutation(api.objects.create, { ref: ws.rid, canvas: canvas.rid, type: "link", x: 0, y: 0, content: { url: "javascript:alert(1)" } }), { code: "INVALID_ARGUMENT" });
-    await assert.rejects(ada.mutation(api.objects.update, { rid: note.rid, w: 1 }), { code: "INVALID_ARGUMENT" });
+    await assert.rejects(ada.mutation(api.objects.update, { rid: note.rid, w: 1, baseRevision: 3 }), { code: "INVALID_ARGUMENT" });
 
     const h = await ada.query(api.workspaces.history, { ref: ws.rid });
     const ops = h.items.map((c) => c.op);
@@ -77,7 +78,7 @@ test("objects: create, move, resize, layer, edit, delete — with history and pr
     assert.deepEqual(h.items.map((c) => c.seq), [1, 2, 3, 4, 5, 6, 7, 8, 9], "history is gap-free and ordered");
     const deleted = h.items.at(-1)!;
     assert.equal((deleted.before as any).content.title, "Goal", "a deleted object's last state is kept");
-    assert.deepEqual(deleted.actor, { id: "ada", type: "user" });
+    assert.deepEqual([deleted.actor.id, deleted.actor.type], ["ada", "user"]);
   } finally {
     await t.close();
   }
@@ -166,12 +167,12 @@ test("sharing: request → approve → write; revoke stops it on the next call",
 
     await t.as("ada").mutation(api.sharing.revoke, { ref: ws.rid, grantId: decision.grantId! });
     await assert.rejects(t.as(scout).query(api.objects.get, { rid: made.rid }), { code: "FORBIDDEN" });
-    await assert.rejects(t.as(scout).mutation(api.objects.update, { rid: made.rid, x: 9 }), { code: "FORBIDDEN" });
+    await assert.rejects(t.as(scout).mutation(api.objects.update, { rid: made.rid, x: 9, baseRevision: made.revision }), { code: "FORBIDDEN" });
 
     // A viewer grant reads but cannot write.
     await t.as("ada").mutation(api.sharing.grant, { ref: ws.rid, principalId: "bob", role: "viewer" });
     assert.equal((await t.as(bob).query(api.objects.list, { ref: ws.rid })).items.length, 1);
-    await assert.rejects(t.as(bob).mutation(api.objects.remove, { rid: made.rid }), { code: "FORBIDDEN" });
+    await assert.rejects(t.as(bob).mutation(api.objects.remove, { rid: made.rid, baseRevision: made.revision }), { code: "FORBIDDEN" });
     assert.deepEqual((await t.as(bob).query(api.workspaces.mine)).map((w) => w.rid), [ws.rid], "shared workspaces appear in the grantee's list");
   } finally {
     await t.close();
@@ -211,14 +212,18 @@ test("state survives an application restart (same FeltDB storage, new process in
     const { ws, canvas } = await seed(first);
     rid = ws.rid;
     noteRid = (await first.as("ada").mutation(api.objects.create, { ref: ws.rid, canvas: canvas.rid, type: "note", x: 42, y: 43, content: { text: "durable" } })).rid;
-    await first.as("ada").mutation(api.objects.update, { rid: noteRid, x: 100 });
+    await first.as("ada").mutation(api.objects.update, { rid: noteRid, x: 100, baseRevision: 1 });
   } finally {
     await first.close();
   }
   const second = await createTestApp({ storage });
   try {
     const o = await second.as("ada").query(api.objects.get, { rid: noteRid });
-    assert.deepEqual([o.x, o.y, o.content.text, o.workspaceRid], [100, 43, "durable", rid]);
+    assert.deepEqual([o.x, o.y, o.content.text, o.workspaceRid, o.revision], [100, 43, "durable", rid, 2]);
+    // Revisions and history survive the restart, and the revision check still holds after it.
+    await assert.rejects(second.as("ada").mutation(api.objects.update, { rid: noteRid, x: 5, baseRevision: 1 }), { code: "CONFLICT" });
+    const oh = await second.as("ada").query(api.objects.history, { rid: noteRid });
+    assert.deepEqual(oh.items.map((c) => [c.op, c.fromRevision ?? null, c.toRevision ?? null]), [["object.created", null, 1], ["object.updated", 1, 2]]);
     assert.equal((await second.as("ada").query(api.workspaces.history, { ref: rid })).items.length, 4);
   } finally {
     await second.close();
@@ -251,7 +256,7 @@ test("portability: export from one deployment, import into another — same iden
     assert.equal(rel.relationships[0]!.kind, "references");
     const hist = await b.query(api.workspaces.history, { ref: ws.rid });
     assert.equal(hist.items[0]!.op, "workspace.created");
-    assert.deepEqual(hist.items[0]!.actor, { id: "ada", type: "user" }, "provenance survives the move");
+    assert.deepEqual(hist.items[0]!.actor, { id: "ada", type: "user", displayName: "Ada Lovelace" }, "provenance survives the move");
     assert.equal(hist.items.at(-1)!.op, "workspace.imported");
     await assert.rejects(b.as("lin").mutation(api.workspaces.importWorkspace, { document: doc as any }), { code: "CONFLICT" }, "importing twice is refused");
   } finally {

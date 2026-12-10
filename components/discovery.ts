@@ -79,14 +79,28 @@ const REST = [
   { method: "GET", path: "/v1/workspaces/{ref}/canvases", kind: "query", fn: "canvases:list" },
   { method: "GET", path: "/v1/workspaces/{ref}/objects", kind: "query", fn: "objects:list", query: ["canvas", "type", "cursor", "limit"] },
   { method: "GET", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "query", fn: "objects:get" },
+  { method: "GET", path: "/v1/workspaces/{ref}/objects/{rid}/history", kind: "query", fn: "objects:history", query: ["after", "limit"] },
   { method: "GET", path: "/v1/workspaces/{ref}/applications", kind: "query", fn: "objects:list", query: ["cursor", "limit"], fixed: { type: "app" } },
   { method: "GET", path: "/v1/workspaces/{ref}/relationships", kind: "query", fn: "relationships:list" },
   { method: "GET", path: "/v1/workspaces/{ref}/history", kind: "query", fn: "workspaces:history", query: ["after", "limit"] },
   { method: "GET", path: "/v1/workspaces/{ref}/export", kind: "query", fn: "workspaces:exportWorkspace" },
   { method: "POST", path: "/v1/workspaces/{ref}/access-requests", kind: "mutation", fn: "sharing:requestAccess", body: ["role", "message"] },
   { method: "POST", path: "/v1/workspaces/{ref}/objects", kind: "mutation", fn: "objects:create", body: ["canvas", "type", "x", "y", "w", "h", "content"] },
-  { method: "PATCH", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:update", body: ["x", "y", "w", "h", "z", "canvas", "content", "expectedVersion"] },
-  { method: "DELETE", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:remove" },
+  // baseRevision: in the body, or as If-Match: "<revision>" (the ETag a GET of the object returns).
+  { method: "PATCH", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:update", body: ["x", "y", "w", "h", "z", "canvas", "content", "baseRevision"] },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/objects/{rid}", kind: "mutation", fn: "objects:remove", query: ["baseRevision"] },
+  // Presence (ADR 010): join, renew, leave, list; cursor positions are sent, never stored.
+  { method: "GET", path: "/v1/workspaces/{ref}/presence", kind: "query", fn: "presence:list" },
+  { method: "POST", path: "/v1/workspaces/{ref}/presence", kind: "mutation", fn: "presence:join", body: ["connection", "client", "canvas", "activity", "object"] },
+  { method: "PUT", path: "/v1/workspaces/{ref}/presence/{lease}", kind: "mutation", fn: "presence:heartbeat", body: ["canvas", "activity", "object"], args: { lease: "lease" } },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/presence/{lease}", kind: "mutation", fn: "presence:leave", args: { lease: "lease" } },
+  { method: "POST", path: "/v1/workspaces/{ref}/cursor", kind: "mutation", fn: "presence:cursor", body: ["connection", "canvas", "x", "y"] },
+  // Participants and invitations (ADR 011). Owner access, except accepting.
+  { method: "GET", path: "/v1/workspaces/{ref}/participants", kind: "query", fn: "sharing:participants" },
+  { method: "GET", path: "/v1/workspaces/{ref}/invitations", kind: "query", fn: "sharing:invitationList" },
+  { method: "POST", path: "/v1/workspaces/{ref}/invitations", kind: "mutation", fn: "sharing:invite", body: ["role", "ttlMs", "intendedFor", "note"] },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/invitations/{invitation}", kind: "mutation", fn: "sharing:revokeInvitation", args: { ref: "ref", invitation: "invitation" } },
+  { method: "POST", path: "/v1/invitations/accept", kind: "mutation", fn: "sharing:acceptInvitation", body: ["token"], args: {} },
 ] as const;
 
 type Route = (typeof REST)[number];
@@ -118,6 +132,12 @@ async function callAsCaller(request: IncomingMessage, kind: "query" | "mutation"
     body = { ok: false, error: { code: "INTERNAL", message: "Unexpected response from the application." } };
   }
   return { status: response.status, body };
+}
+
+/** FeltDB's "a record you read changed before commit": nothing written, retryable (not a revision conflict). */
+function isCommitRace(body: any): boolean {
+  const e = body?.error;
+  return e?.code === "CONFLICT" && !e.details?.reason && e.details?.feltdbCode === "PRECONDITION_FAILED";
 }
 
 function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -220,14 +240,16 @@ export default defineComponent((ctx) => {
     if (!found) return send(response, 404, { ok: false, error: { code: "NOT_FOUND", message: `No ${method} ${url.pathname}. See ${origin}/v1.` } });
     const { route, params } = found;
     const args: Record<string, unknown> = {};
-    if (route.fn.startsWith("objects:") && params.rid) args.rid = params.rid;
+    // Path parameters → function arguments: declared per route, or by default {ref} (and {rid} for objects).
+    if ("args" in route) for (const [arg, param] of Object.entries(route.args as Record<string, string>)) args[arg] = params[param];
+    else if (route.fn.startsWith("objects:") && params.rid) args.rid = params.rid;
     else args.ref = params.ref;
     if (route.fn === "objects:create") args.ref = params.ref;
     if ("query" in route) {
       for (const q of route.query) {
         const v = url.searchParams.get(q);
         if (v === null) continue;
-        args[q] = q === "limit" || q === "after" ? Number(v) : v;
+        args[q] = q === "limit" || q === "after" || q === "baseRevision" ? Number(v) : v;
       }
     }
     if ("fixed" in route) Object.assign(args, route.fixed);
@@ -240,9 +262,17 @@ export default defineComponent((ctx) => {
       }
       for (const k of route.body) if (body[k] !== undefined) args[k] = body[k];
     }
-    const result = await callAsCaller(request, route.kind, route.fn, args);
+    const ifMatch = /^(?:W\/)?"?(\d+)"?$/.exec(String(request.headers["if-match"] ?? "").trim());
+    if (ifMatch && args.baseRevision === undefined && (route.fn === "objects:update" || route.fn === "objects:remove")) args.baseRevision = Number(ifMatch[1]);
+    let result = await callAsCaller(request, route.kind, route.fn, args);
+    // A commit-time race (someone committed between this call's read and its commit) is a CONFLICT that wrote
+    // nothing and is safe to retry. Running it again gives the real answer: applied (the other change touched
+    // other fields), or stale_revision with the current object. Bounded; the revision check itself never retries.
+    for (let attempt = 0; attempt < 3 && route.kind === "mutation" && isCommitRace(result.body); attempt++) result = await callAsCaller(request, route.kind, route.fn, args);
     if (!result.body?.ok) return send(response, result.status, result.body);
-    return send(response, method === "POST" ? 201 : 200, { ok: true, value: result.body.value });
+    const value = result.body.value;
+    const etag = route.fn.startsWith("objects:") && typeof value?.revision === "number" && typeof value?.rid === "string" ? { etag: `"${value.revision}"` } : {};
+    return send(response, method === "POST" ? 201 : 200, { ok: true, value }, etag);
   }
 
   return {

@@ -14,7 +14,28 @@ service, no external database and no AI provider. The operator owns the state, t
 | `FELTDB_*` | **must be unset** | The container image refuses them. With bare `feltkit start`, `FELTDB_URL` would point the app at a remote FeltDB instead. |
 
 TLS termination is the operator's job (a reverse proxy or the platform in front of the process). Email (sign-up
-verification, password reset) is not configured in Slice 1; accounts are email and password.
+verification, password reset, invitations) is not configured; accounts are email and password, and
+invitation links are copied by the owner (ADR 011).
+
+## Multiplayer (Slice 2): no extra service
+
+- Presence, cursors, conflict detection and invitations add **no runtime service**: no realtime provider,
+  message broker, Redis, mail server, EVE or model provider.
+- Presence leases and their expiry timer and cursor channel delivery run inside the FeltKit process. Revisions
+  and invitations are FeltDB records in the same state directory.
+- Live updates and cursor messages reach browsers over the connection the FeltKit client already holds to the
+  same origin. A reverse proxy must pass it through as for Slice 1; nothing new needs to be opened.
+- **One process per state directory**, as before. Presence and channel delivery are per process, so two
+  processes behind a load balancer would not see each other's cursors. FeltDB's state lock already refuses a
+  second process on the same volume.
+- **Write cost to budget for** (measured, ADR 010):
+  - a heartbeat per open tab every 10 s, a lease renewal and its audit record;
+  - one activity-log entry per cursor send, at most 12.5 per second per moving pointer, bounded to the
+    newest 2000 entries. FeltKit 0.6.3 ignores the app's request to log refusals only.
+- After a restart, open tabs see their heartbeat refused (`presence_ended`) or their lease expire, and join
+  again on their own. Object revisions, history and invitations are durable: `tests/e2e/http.e2e.mjs`
+  restarts a production server and checks that the revision and object history survived the restart and that
+  a stale write is still refused.
 
 ## Option A: bare Node
 
@@ -67,4 +88,5 @@ server running, issue an API key from Studio (`FELTKIT_DASHBOARD=1`, `npx feltki
 - **AppBoundry** (`feltkit deploy --target appboundry`): `feltkit build` reports the app is not portable because
   AppBoundry routes components by prefix and this app needs the exact route `/.well-known/collab-space`.
 - Hosted targets FeltKit offers (Vercel, Cloudflare, Fly.io, app + separate FeltDB) were not exercised.
-- Multi-instance or multi-region: one process owns the state.
+- Multi-instance or multi-region: one process owns the state (and, since Slice 2, the presence leases and the
+  cursor channel).

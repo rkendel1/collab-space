@@ -13,13 +13,17 @@ import { changes, grants, slugAliases, workspaces } from "./app.js";
 type Ctx = {
   db: { get: any; find: any; query: any; count: any };
   auth: { principal: { id: string; type: string; displayName?: string; roles: string[] } | null };
-  now?: () => number;
+  requestId?: string;
 };
 export type WorkspaceDoc = Doc<typeof workspaces.shape>;
 
-export function actorOf(ctx: Ctx): { id: string; type: "user" | "agent" | "service" | "anonymous" } {
+export type Actor = { id: string; type: "user" | "agent" | "service" | "anonymous"; displayName?: string };
+
+/** The verified caller as recorded on writes: id, type (person, agent, service) and display name. Never a credential. */
+export function actorOf(ctx: Ctx): Actor {
   const p = ctx.auth.principal;
-  return p ? { id: p.id, type: p.type as "user" | "agent" | "service" } : { id: "anonymous", type: "anonymous" };
+  if (!p) return { id: "anonymous", type: "anonymous" };
+  return { id: p.id, type: p.type as Actor["type"], ...(p.displayName ? { displayName: p.displayName } : {}) };
 }
 
 /** A new resource id: prefix + 22 base64url characters (128 random bits from FeltKit's CSPRNG). */
@@ -71,7 +75,12 @@ export async function requireWorkspace(ctx: Ctx, ref: string, needed: AccessLeve
   return { workspace: found.workspace, level, viaAlias: found.viaAlias };
 }
 
-/** Appends to the workspace's history, in the mutation's own transaction, ordered by a FeltDB sequence. */
+/**
+ * Appends to the workspace's history, in the mutation's own transaction (it commits with the change or not
+ * at all), ordered by a FeltDB sequence per workspace. Only committed changes are here: a refused or
+ * conflicting call writes nothing (those are in FeltKit's activity log). `revision` and `fields` are given
+ * for object changes; before/after then hold only those fields.
+ */
 export async function record(
   ctx: Ctx & { db: { insert: any; sequence(name: string): Promise<number> } },
   workspaceRid: string,
@@ -79,6 +88,7 @@ export async function record(
   resource: { kind: ResourceKind; rid: string },
   before?: unknown,
   after?: unknown,
+  extra: { fromRevision?: number; toRevision?: number; fields?: string[] } = {},
 ): Promise<void> {
   const seq = await ctx.db.sequence(`changes:${workspaceRid}`);
   await ctx.db.insert(changes, {
@@ -86,11 +96,27 @@ export async function record(
     seq,
     op,
     resource,
+    subjectRid: resource.rid,
     actor: actorOf(ctx),
     at: Date.now(),
+    ...(extra.fromRevision === undefined ? {} : { fromRevision: extra.fromRevision }),
+    ...(extra.toRevision === undefined ? {} : { toRevision: extra.toRevision }),
+    ...(extra.fields ? { fields: extra.fields } : {}),
+    ...(ctx.requestId ? { requestId: ctx.requestId } : {}),
     ...(before === undefined ? {} : { before: strip(before) }),
     ...(after === undefined ? {} : { after: strip(after) }),
   });
+}
+
+/** A history record as published (storage id, version and index field removed). */
+export function presentChange(c: Record<string, unknown>): any {
+  const { subjectRid: _s, ...rest } = strip(c) as Record<string, unknown>;
+  return rest;
+}
+
+/** The fields of `record` named in `fields` (history keeps only what changed). */
+export function pick(record: Record<string, unknown>, fields: string[]): Record<string, unknown> {
+  return Object.fromEntries(fields.map((f) => [f, record[f]]));
 }
 
 /** A record as published: storage internals (FeltDB id, version) removed. */

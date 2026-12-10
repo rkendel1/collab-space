@@ -1,24 +1,69 @@
 /**
  * The infinite canvas: a projection of the canvas's objects (a live query over FeltDB records).
- * Local state is only the viewport and in-flight drafts while a pointer drags or resizes; the result is
- * written with objects:update, and the live query brings back the authoritative record.
+ * Local state is the viewport and in-flight drafts while a pointer drags or resizes, or a text editor is open;
+ * the result is written with objects:update naming the revision the edit started from (ADR 008), and the
+ * live query brings back the authoritative record. A refused (stale) write never drops the user's edit: the
+ * draft is kept and the conflict is shown with its choices (ADR 009).
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
 import { api } from "../feltkit/_generated/api";
 import { DEFAULT_SIZE, GEOMETRY, NOTE_COLORS, type ObjectType } from "../shared/model";
+import { mergeContent } from "../shared/merge";
+import { useCursorSender, useRemoteCursors, type Activity, type PresenceState } from "./presence";
+import { errorCode } from "./util";
 
-type Obj = { rid: string; type: ObjectType; x: number; y: number; w: number; h: number; z: number; content: Record<string, any>; updatedAt: number; createdBy: { id: string; type: string } };
+type Actor = { id: string; type: string; displayName?: string };
+type Obj = { rid: string; type: ObjectType; x: number; y: number; w: number; h: number; z: number; content: Record<string, any>; updatedAt: number; createdBy: Actor; updatedBy: Actor; revision: number; revisions: Record<string, number> };
 type Draft = Partial<Pick<Obj, "x" | "y" | "w" | "h">>;
 type View = { x: number; y: number; zoom: number };
 type Gesture =
   | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
-  | { kind: "move"; rid: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; last?: Draft }
-  | { kind: "resize"; rid: string; sx: number; sy: number; ow: number; oh: number; last?: Draft };
+  | { kind: "move"; rid: string; base: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; last?: Draft }
+  | { kind: "resize"; rid: string; base: number; sx: number; sy: number; ow: number; oh: number; last?: Draft };
+type Participant = { lease: string; principalId: string; type: string; displayName: string; color: string; connection: string; canvasRid: string | null; activity: string; objectRid: string | null };
+/** A refused write the user decides about: what was tried, what is there now, and the ways forward. */
+type Notice = { rid: string; text: string; actions: { label: string; run: () => void }[] };
+/** A content edit that could not be saved as is: stale (someone else changed it), deleted, or refused. */
+type ContentConflict = { rid: string; type: ObjectType; kind: "stale" | "deleted" | "failed"; base: Record<string, any>; mine: Record<string, any>; theirs?: Obj; by?: Actor; geometry: { x: number; y: number; w: number; h: number }; baseRevision: number; message?: string };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const who = (a?: Actor | null) => (a ? a.displayName || a.id : "Someone");
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { workspace: { rid: string }; canvas: { rid: string; viewport: View; name: string }; canWrite: boolean; focusObject?: string; onError: (e: unknown) => void }) {
+function staleOf(e: unknown): { current: Obj; conflictingFields: string[]; lastChangedBy: Actor } | null {
+  const d = (e as { details?: any })?.details;
+  return errorCode(e) === "CONFLICT" && d?.reason === "stale_revision" ? d : null;
+}
+function deletedOf(e: unknown): { deletedBy?: Actor } | null {
+  const d = (e as { details?: any })?.details;
+  return errorCode(e) === "NOT_FOUND" && (d?.reason === "deleted" || d?.reason === "not_found") ? d : null;
+}
+/** Two writes committed at the same instant: FeltDB refused one without writing (not a stale revision). Safe to send again. */
+async function sendWithRetry<T>(call: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (i >= 3 || errorCode(e) !== "CONFLICT" || staleOf(e)) throw e;
+      await new Promise((r) => setTimeout(r, 30 + Math.random() * 70));
+    }
+  }
+}
+
+interface CanvasProps {
+  workspace: { rid: string };
+  canvas: { rid: string; viewport: View; name: string };
+  canWrite: boolean;
+  signedIn: boolean;
+  focusObject?: string;
+  connection: string;
+  participants: Participant[];
+  onActivity: (s: PresenceState) => void;
+  onError: (e: unknown) => void;
+}
+
+export function Canvas({ workspace, canvas, canWrite, signedIn, focusObject, connection, participants, onActivity, onError }: CanvasProps) {
   const state = useQueryState(api.objects.onCanvas, { ref: workspace.rid, canvas: canvas.rid });
   const createObj = useMutation(api.objects.create);
   const updateObj = useMutation(api.objects.update);
@@ -29,22 +74,53 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [selected, setSelected] = useState<string | null>(focusObject ?? null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ObjectType | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [conflict, setConflict] = useState<ContentConflict | null>(null);
   const gesture = useRef<Gesture | null>(null);
+  /** The revision and content an open editor started from, and its current (unsaved) value. */
+  const editBase = useRef<{ rid: string; revision: number; content: Record<string, any>; value: Record<string, any> } | null>(null);
+  /** Revisions this tab wrote: it has seen its own write even before the live query brings it back. */
+  const ownRevision = useRef<Record<string, number>>({});
 
-  const objects = useMemo(() => ((state.data ?? []) as Obj[]).map((o) => ({ ...o, ...drafts[o.rid] })), [state.data, drafts]);
+  const records = (state.data ?? []) as Obj[];
+  const objects = useMemo(() => records.map((o) => ({ ...o, ...drafts[o.rid] })), [records, drafts]);
+  const baseOf = (o: Obj) => Math.max(o.revision, ownRevision.current[o.rid] ?? 0);
+  const wrote = (o: { rid: string; revision: number }) => {
+    ownRevision.current[o.rid] = Math.max(ownRevision.current[o.rid] ?? 0, o.revision);
+  };
 
   // Center an addressed object (/w/<ref>/o/<rid>) once it is loaded.
   const focused = useRef(false);
   useLayoutEffect(() => {
     if (!focusObject || focused.current || !state.data || !viewportRef.current) return;
-    const o = (state.data as Obj[]).find((x) => x.rid === focusObject);
+    const o = records.find((x) => x.rid === focusObject);
     if (!o) return;
     focused.current = true;
     const r = viewportRef.current.getBoundingClientRect();
     setView((v) => ({ ...v, x: r.width / 2 - (o.x + o.w / 2) * v.zoom, y: r.height / 2 - (o.y + o.h / 2) * v.zoom }));
     setSelected(o.rid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusObject, state.data]);
+
+  // Presence: tell the others what this tab is doing (canvas, activity, object). Throttling is the heartbeat's.
+  const activity: Activity = editing ? "editing" : moving ? "moving" : selected ? "selecting" : "viewing";
+  const activeObject = editing ?? moving ?? selected;
+  useEffect(() => onActivity({ canvas: canvas.rid, activity, object: activeObject }), [canvas.rid, activity, activeObject, onActivity]);
+
+  const sendCursor = useCursorSender(workspace.rid, connection, canvas.rid, signedIn);
+  const live = new Set(participants.map((p) => p.connection));
+  const cursors = useRemoteCursors(workspace.rid, connection, canvas.rid, signedIn).filter((c) => live.has(c.connection));
+  // Who else is selecting, moving or editing what, on this canvas.
+  const remoteOn = useMemo(() => {
+    const m: Record<string, { name: string; color: string; activity: string }[]> = {};
+    for (const p of participants) {
+      if (p.connection === connection || p.canvasRid !== canvas.rid || !p.objectRid) continue;
+      (m[p.objectRid] ??= []).push({ name: p.displayName, color: p.color, activity: p.activity });
+    }
+    return m;
+  }, [participants, connection, canvas.rid]);
 
   const toWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -80,14 +156,15 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
-  // Drafts are dropped once the authoritative record reflects them.
+  // Drafts are dropped once the authoritative record reflects them. A draft held by an open conflict stays.
   useEffect(() => {
     if (!state.data) return;
     setDrafts((d) => {
       let changed = false;
       const next = { ...d };
       for (const [rid, draft] of Object.entries(d)) {
-        const o = (state.data as Obj[]).find((x) => x.rid === rid);
+        if (notice?.rid === rid) continue;
+        const o = records.find((x) => x.rid === rid);
         if (!o || (Object.keys(draft) as (keyof Draft)[]).every((k) => o[k] === draft[k])) {
           delete next[rid];
           changed = true;
@@ -95,36 +172,117 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
       }
       return changed ? next : d;
     });
-  }, [state.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.data, notice]);
 
-  const commit = async (rid: string, patch: Draft) => {
+  /** The last geometry and type seen for each object, to recreate a deleted one where it was. */
+  const lastSeen = useRef<Record<string, Obj>>({});
+  for (const o of records) lastSeen.current[o.rid] = o;
+
+  // The object being edited was deleted (by someone else): keep the unsaved text and say so.
+  useEffect(() => {
+    const b = editBase.current;
+    // Only an object this tab has seen and no longer sees: a note just created may not be in the live query yet.
+    const last = lastSeen.current[b?.rid ?? ""];
+    if (!editing || !state.data || !b || !last || records.some((o) => o.rid === editing)) return;
+    setConflict({ rid: b.rid, type: (last?.type ?? "note") as ObjectType, kind: "deleted", base: b.content, mine: b.value, geometry: geometryOf(last), baseRevision: b.revision });
+    editBase.current = null;
+    setEditing(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.data, editing]);
+
+  const dropDraft = (rid: string) =>
+    setDrafts((d) => {
+      const { [rid]: _, ...rest } = d;
+      return rest;
+    });
+
+  /** Geometry or layer: on a stale revision the draft stays on screen and the user chooses. */
+  const commitGeometry = async (rid: string, patch: Draft | { z: number }, base: number, what = "moving it") => {
     try {
-      await updateObj({ rid, ...patch });
+      wrote(await sendWithRetry(() => updateObj({ rid, ...patch, baseRevision: base })));
+      setNotice((n) => (n?.rid === rid ? null : n));
     } catch (e) {
-      setDrafts((d) => {
-        const { [rid]: _, ...rest } = d;
-        return rest;
-      });
-      onError(e);
+      const st = staleOf(e);
+      if (st) {
+        setNotice({
+          rid,
+          text: `${who(st.lastChangedBy)} changed this ${st.current.type} (${st.conflictingFields.join(", ")}) while you were ${what}. Your change is not saved yet.`,
+          actions: [
+            { label: "Apply my change", run: () => void commitGeometry(rid, patch, st.current.revision, what) },
+            { label: "Keep theirs", run: () => (setNotice(null), dropDraft(rid)) },
+          ],
+        });
+        return;
+      }
+      dropDraft(rid);
+      const gone = deletedOf(e);
+      if (gone) setNotice({ rid, text: `This object was deleted${gone.deletedBy ? ` by ${who(gone.deletedBy)}` : ""}.`, actions: [{ label: "OK", run: () => setNotice(null) }] });
+      else onError(e);
     }
+  };
+
+  /** Content: on a stale revision, the edit is kept and the conflict dialog compares it with the current version. */
+  const saveContent = async (o: { rid: string; type: ObjectType; geometry: ContentConflict["geometry"] }, base: Record<string, any>, mine: Record<string, any>, baseRevision: number) => {
+    try {
+      wrote(await sendWithRetry(() => updateObj({ rid: o.rid, content: mine, baseRevision })));
+      setConflict(null);
+    } catch (e) {
+      const st = staleOf(e);
+      const gone = !st && deletedOf(e);
+      if (st) setConflict({ rid: o.rid, type: o.type, kind: "stale", base, mine, theirs: st.current, by: st.lastChangedBy, geometry: o.geometry, baseRevision });
+      else if (gone) setConflict({ rid: o.rid, type: o.type, kind: "deleted", base, mine, by: gone.deletedBy, geometry: o.geometry, baseRevision });
+      else setConflict({ rid: o.rid, type: o.type, kind: "failed", base, mine, geometry: o.geometry, baseRevision, message: (e as Error)?.message });
+    }
+  };
+
+  const startEditing = (o: Obj) => {
+    setSelected(o.rid);
+    editBase.current = { rid: o.rid, revision: baseOf(o), content: o.content, value: o.content };
+    setEditing(o.rid);
+  };
+
+  const finishEditing = (o: Obj, content: Record<string, any>) => {
+    const b = editBase.current;
+    editBase.current = null;
+    setEditing(null);
+    if (!b || b.rid !== o.rid || same(content, b.content)) return;
+    void saveContent({ rid: o.rid, type: o.type, geometry: geometryOf(o) }, b.content, content, b.revision);
   };
 
   const remove = useCallback(
     async (rid: string) => {
+      const o = records.find((x) => x.rid === rid);
+      if (!o) return;
       setSelected(null);
-      try {
-        await removeObj({ rid });
-      } catch (e) {
-        onError(e);
-      }
+      const attempt = async (base: number) => {
+        try {
+          await sendWithRetry(() => removeObj({ rid, baseRevision: base }));
+          setNotice((n) => (n?.rid === rid ? null : n));
+        } catch (e) {
+          const st = staleOf(e);
+          if (st)
+            setNotice({
+              rid,
+              text: `${who(st.lastChangedBy)} changed this ${st.current.type} after you selected it. It was not deleted.`,
+              actions: [
+                { label: "Delete anyway", run: () => void attempt(st.current.revision) },
+                { label: "Keep it", run: () => setNotice(null) },
+              ],
+            });
+          else if (!deletedOf(e)) onError(e);
+        }
+      };
+      await attempt(baseOf(o));
     },
-    [removeObj, onError],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [records, removeObj, onError],
   );
 
   // Keyboard: Delete/Backspace removes the selection, Escape clears it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (editing || (e.target as HTMLElement)?.closest("input, textarea, select, [contenteditable]")) return;
+      if (editing || conflict || (e.target as HTMLElement)?.closest("input, textarea, select, [contenteditable]")) return;
       if ((e.key === "Delete" || e.key === "Backspace") && selected && canWrite) {
         e.preventDefault();
         void remove(selected);
@@ -132,7 +290,7 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, editing, canWrite, remove]);
+  }, [selected, editing, conflict, canWrite, remove]);
 
   const onPointerDown = (e: RPointerEvent) => {
     if (e.button !== 0) return;
@@ -145,10 +303,13 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
     if (objEl) {
       const rid = objEl.dataset.rid!;
       const o = objects.find((x) => x.rid === rid)!;
+      const rec = records.find((x) => x.rid === rid)!;
       setSelected(rid);
-      if (!canWrite || editing === rid) return;
-      if (target.dataset.handle === "resize") gesture.current = { kind: "resize", rid, sx: e.clientX, sy: e.clientY, ow: o.w, oh: o.h };
-      else gesture.current = { kind: "move", rid, sx: e.clientX, sy: e.clientY, ox: o.x, oy: o.y, moved: false };
+      if (!canWrite || editing === rid || notice?.rid === rid) return;
+      // The gesture is based on the revision on screen now.
+      const base = baseOf(rec);
+      if (target.dataset.handle === "resize") gesture.current = { kind: "resize", rid, base, sx: e.clientX, sy: e.clientY, ow: o.w, oh: o.h };
+      else gesture.current = { kind: "move", rid, base, sx: e.clientX, sy: e.clientY, ox: o.x, oy: o.y, moved: false };
     } else {
       setSelected(null);
       setEditing(null);
@@ -157,17 +318,25 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
   };
 
   const onPointerMove = (e: RPointerEvent) => {
+    if (signedIn && viewportRef.current) {
+      const p = toWorld(e.clientX, e.clientY);
+      if (p.x >= GEOMETRY.min && p.x <= GEOMETRY.max && p.y >= GEOMETRY.min && p.y <= GEOMETRY.max) sendCursor(p.x, p.y);
+    }
     const g = gesture.current;
     if (!g) return;
     const dx = e.clientX - g.sx;
     const dy = e.clientY - g.sy;
     if (g.kind === "pan") setView((v) => ({ ...v, x: g.vx + dx, y: g.vy + dy }));
     else if (g.kind === "move") {
-      if (Math.abs(dx) + Math.abs(dy) > 2) g.moved = true;
+      if (!g.moved && Math.abs(dx) + Math.abs(dy) > 2) {
+        g.moved = true;
+        setMoving(g.rid);
+      }
       const last = { x: Math.round(g.ox + dx / view.zoom), y: Math.round(g.oy + dy / view.zoom) };
       g.last = last;
       setDrafts((d) => ({ ...d, [g.rid]: last }));
     } else {
+      if (moving !== g.rid) setMoving(g.rid);
       const last = { w: Math.round(clamp(g.ow + dx / view.zoom, GEOMETRY.minSize, GEOMETRY.maxSize)), h: Math.round(clamp(g.oh + dy / view.zoom, GEOMETRY.minSize, GEOMETRY.maxSize)) };
       g.last = last;
       setDrafts((d) => ({ ...d, [g.rid]: last }));
@@ -178,27 +347,22 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
   const onDoubleClick = (e: React.MouseEvent) => {
     if (!canWrite) return;
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-rid]");
-    const o = el && objects.find((x) => x.rid === el.dataset.rid);
-    if (o && (o.type === "note" || o.type === "card")) {
-      setSelected(o.rid);
-      setEditing(o.rid);
-    }
+    const o = el && records.find((x) => x.rid === el.dataset.rid);
+    if (o && (o.type === "note" || o.type === "card")) startEditing(o);
   };
 
   const onPointerUp = () => {
     const g = gesture.current;
     gesture.current = null;
+    setMoving(null);
     if (!g || g.kind === "pan") return;
     // The gesture's own last geometry: pointermove state updates are batched, so a closure may be stale.
     const draft = g.last;
     if (g.kind === "move" && !g.moved) {
-      setDrafts((d) => {
-        const { [g.rid]: _, ...rest } = d;
-        return rest;
-      });
+      dropDraft(g.rid);
       return;
     }
-    if (draft) void commit(g.rid, draft);
+    if (draft) void commitGeometry(g.rid, draft, g.base, g.kind === "move" ? "moving it" : "resizing it");
   };
 
   const add = async (type: ObjectType, content: Record<string, unknown>) => {
@@ -207,15 +371,31 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
     const size = DEFAULT_SIZE[type];
     const { x, y } = freeSpot(objects, Math.round(c.x - size.w / 2), Math.round(c.y - size.h / 2), size.w, size.h);
     try {
-      const o = await createObj({ ref: workspace.rid, canvas: canvas.rid, type, x, y, content });
+      const o = (await createObj({ ref: workspace.rid, canvas: canvas.rid, type, x, y, content })) as Obj;
+      wrote(o);
+      if (type === "note" || type === "card") startEditing(o);
+      else setSelected(o.rid);
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const recreate = async (c: ContentConflict) => {
+    try {
+      const o = (await createObj({ ref: workspace.rid, canvas: canvas.rid, type: c.type, ...c.geometry, content: c.mine })) as Obj;
+      wrote(o);
+      setConflict(null);
       setSelected(o.rid);
-      if (type === "note" || type === "card") setEditing(o.rid);
     } catch (e) {
       onError(e);
     }
   };
 
   const sel = objects.find((o) => o.rid === selected) ?? null;
+  const selRec = records.find((o) => o.rid === selected) ?? null;
+  const editingRec = records.find((o) => o.rid === editing) ?? null;
+  // Someone else changed the content of what this tab is editing: say so now, not only at save time.
+  const changedUnderEditor = editingRec && editBase.current && editingRec.revisions.content > editBase.current.revision ? editingRec.updatedBy : null;
 
   return (
     <div className="canvas-wrap">
@@ -242,32 +422,218 @@ export function Canvas({ workspace, canvas, canWrite, focusObject, onError }: { 
         </button>
         <button onClick={() => fit(objects, viewportRef.current, setView)}>Fit</button>
       </div>
-      {sel && canWrite && !editing && (
+      {sel && selRec && canWrite && !editing && !notice && (
         <div className="selection-bar">
           {(sel.type === "note" || sel.type === "card") && (
             <>
               {NOTE_COLORS.map((c) => (
-                <button key={c} className={`swatch ${c}`} aria-label={`Color ${c}`} onClick={() => updateObj({ rid: sel.rid, content: { ...sel.content, color: c } }).catch(onError)} />
+                <button
+                  key={c}
+                  className={`swatch ${c}`}
+                  aria-label={`Color ${c}`}
+                  onClick={() => void saveContent({ rid: selRec.rid, type: selRec.type, geometry: geometryOf(selRec) }, selRec.content, { ...selRec.content, color: c }, baseOf(selRec))}
+                />
               ))}
-              <button onClick={() => setEditing(sel.rid)}>Edit</button>
+              <button onClick={() => startEditing(selRec)}>Edit</button>
             </>
           )}
-          <button onClick={() => updateObj({ rid: sel.rid, z: Math.max(0, ...objects.map((o) => o.z)) + 1 }).catch(onError)}>Bring to front</button>
-          <button className="danger" onClick={() => remove(sel.rid)}>
+          <button onClick={() => void commitGeometry(selRec.rid, { z: Math.max(0, ...records.map((o) => o.z)) + 1 }, baseOf(selRec), "bringing it to front")}>Bring to front</button>
+          <button className="danger" onClick={() => remove(selRec.rid)}>
             Delete
           </button>
+        </div>
+      )}
+      {notice && (
+        <div className="conflict-bar" role="alert" data-testid="conflict-notice">
+          <span>{notice.text}</span>
+          {notice.actions.map((a) => (
+            <button key={a.label} className={a.label.startsWith("Apply") || a.label.startsWith("Delete") ? "primary" : "secondary"} onClick={a.run}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {changedUnderEditor && (
+        <div className="conflict-bar soft" role="status" data-testid="edit-warning">
+          {who(changedUnderEditor)} changed this while you are editing. Your text is kept; you will compare both versions when you save.
         </div>
       )}
       <div ref={viewportRef} className="viewport" data-testid="canvas" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.zoom}px ${24 * view.zoom}px` }}>
         <div className="layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
           {objects.map((o) => (
-            <ObjectView key={o.rid} o={o} selected={o.rid === selected} editing={o.rid === editing} canWrite={canWrite} onSave={(content) => (setEditing(null), updateObj({ rid: o.rid, content }).catch(onError))} />
+            <ObjectView
+              key={o.rid}
+              o={o}
+              selected={o.rid === selected}
+              editing={o.rid === editing}
+              conflicted={notice?.rid === o.rid || conflict?.rid === o.rid}
+              canWrite={canWrite}
+              remote={remoteOn[o.rid] ?? []}
+              onChange={(content) => editBase.current?.rid === o.rid && (editBase.current.value = content)}
+              onSave={(content) => finishEditing(records.find((r) => r.rid === o.rid) ?? o, content)}
+            />
           ))}
         </div>
+        {/* Other people's pointers: canvas coordinates placed through this tab's own pan and zoom. */}
+        {cursors.map((c) => {
+          const p = participants.find((x) => x.connection === c.connection);
+          return (
+            <div key={c.connection} className="remote-cursor" data-testid="remote-cursor" data-principal={c.principalId} style={{ transform: `translate(${view.x + c.x * view.zoom}px, ${view.y + c.y * view.zoom}px)`, color: p?.color ?? "#888" }}>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1 1 L1 13 L4.5 9.5 L7 15 L9 14 L6.5 8.5 L11.5 8.5 Z" fill="currentColor" stroke="white" strokeWidth="1" />
+              </svg>
+              <span className="remote-cursor-label" style={{ background: p?.color ?? "#888" }}>
+                {c.displayName}
+                {c.principalType === "agent" ? " · agent" : ""}
+              </span>
+            </div>
+          );
+        })}
         {state.data && objects.length === 0 && <div className="empty muted">{canWrite ? "Empty canvas. Add a note, card or link from the toolbar." : "Nothing on this canvas yet."}</div>}
         {state.error && <div className="empty error-text">{state.error.message}</div>}
       </div>
       {dialog && <AddDialog type={dialog} onClose={() => setDialog(null)} onAdd={(content) => (setDialog(null), add(dialog, content))} />}
+      {conflict && (
+        <ConflictDialog
+          c={conflict}
+          onUseTheirs={() => setConflict(null)}
+          onSave={(content) => (conflict.theirs ? saveContent({ rid: conflict.rid, type: conflict.type, geometry: conflict.geometry }, conflict.theirs.content, content, conflict.theirs.revision) : undefined)}
+          onRecreate={() => recreate(conflict)}
+          onRetry={() => void saveContent({ rid: conflict.rid, type: conflict.type, geometry: conflict.geometry }, conflict.base, conflict.mine, conflict.baseRevision)}
+        />
+      )}
+    </div>
+  );
+}
+
+const geometryOf = (o?: { x: number; y: number; w: number; h: number }) => (o ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: 0, y: 0, w: 220, h: 160 });
+
+/**
+ * A content edit that could not be saved as it was. Nothing is discarded unless the user says so.
+ *  - stale:   someone saved a different version first. Compare; use theirs, keep mine, merge (text only, when
+ *             the three-way merge is clean), or reconcile by hand. Whatever is chosen is saved on top of
+ *             their revision, so it is checked again.
+ *  - deleted: the object is gone. Copy the text, or put it back as a new object.
+ *  - failed:  any other refusal (access, validation). Copy the text, or try again.
+ */
+function ConflictDialog({ c, onUseTheirs, onSave, onRecreate, onRetry }: { c: ContentConflict; onUseTheirs: () => void; onSave: (content: Record<string, any>) => void; onRecreate: () => void; onRetry: () => void }) {
+  const fields = c.type === "card" ? (["title", "body"] as const) : (["text"] as const);
+  const merged = c.theirs ? mergeContent(c.type, c.base, c.mine, c.theirs.content) : null;
+  // "Keep my version": what I changed (relative to what I started from), on top of the saved version.
+  const keepMine = c.theirs ? { ...c.theirs.content, ...Object.fromEntries(Object.entries(c.mine).filter(([k, v]) => !same(v, c.base[k]))) } : c.mine;
+  const [manual, setManual] = useState<Record<string, any> | null>(null);
+  const textOf = (content: Record<string, any>) => fields.map((f) => content[f] ?? "").join("\n\n");
+  const copy = () => void navigator.clipboard?.writeText(textOf(c.mine)).catch(() => {});
+  const thing = c.type === "card" ? "card" : "note";
+  return (
+    <div className="dialog-backdrop">
+      <div className="card stack dialog conflict-dialog" role="dialog" aria-label="Resolve conflict" data-testid="conflict-dialog" data-kind={c.kind}>
+        {c.kind === "stale" && c.theirs && (
+          <>
+            <h2>{who(c.by)} changed this {thing} while you were editing</h2>
+            <p className="muted">Nothing was overwritten. Your version is kept here until you choose. Revision {c.theirs.revision} is the one saved now.</p>
+            {manual ? (
+              <div className="stack">
+                {fields.map((f) => (
+                  <label key={f} className="field">
+                    <span>{f}</span>
+                    <textarea aria-label={`Reconciled ${f}`} value={manual[f] ?? ""} onChange={(e) => setManual({ ...manual, [f]: e.target.value })} rows={f === "title" ? 1 : 6} />
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <div className="compare">
+                <section data-testid="conflict-mine">
+                  <h3>Your version</h3>
+                  {fields.map((f) => (
+                    <pre key={f} className={same(c.mine[f], c.theirs!.content[f]) ? "" : "diff"}>{c.mine[f] || "—"}</pre>
+                  ))}
+                </section>
+                <section data-testid="conflict-theirs">
+                  <h3>
+                    Saved version <span className="muted">by {who(c.by)}</span>
+                  </h3>
+                  {fields.map((f) => (
+                    <pre key={f} className={same(c.mine[f], c.theirs!.content[f]) ? "" : "diff"}>{c.theirs!.content[f] || "—"}</pre>
+                  ))}
+                </section>
+                {merged?.clean && (
+                  <section data-testid="conflict-merged">
+                    <h3>Both combined</h3>
+                    {fields.map((f) => (
+                      <pre key={f}>{(merged.content as any)[f] || "—"}</pre>
+                    ))}
+                  </section>
+                )}
+              </div>
+            )}
+            {!merged?.clean && !manual && <p className="hint">The two versions change the same lines, so they cannot be combined automatically.</p>}
+            <div className="row wrap">
+              {manual ? (
+                <>
+                  <button onClick={() => onSave({ ...c.theirs!.content, ...manual })}>Save reconciled version</button>
+                  <button className="ghost" onClick={() => setManual(null)}>
+                    Back
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="secondary" onClick={onUseTheirs}>
+                    Use saved version
+                  </button>
+                  <button onClick={() => onSave(keepMine)}>Keep my version</button>
+                  {merged?.clean && <button onClick={() => onSave(merged.content)}>Use both combined</button>}
+                  <button className="secondary" onClick={() => setManual(Object.fromEntries(fields.map((f) => [f, merged?.clean ? (merged.content as any)[f] : c.mine[f]])))}>Reconcile manually</button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {c.kind === "deleted" && (
+          <>
+            <h2>This {thing} was deleted{c.by ? ` by ${who(c.by)}` : ""} while you were editing</h2>
+            <p className="muted">Your text was not saved anywhere yet. It is here:</p>
+            <div className="compare">
+              <section data-testid="conflict-mine">
+                {fields.map((f) => (
+                  <pre key={f}>{c.mine[f] || "—"}</pre>
+                ))}
+              </section>
+            </div>
+            <div className="row wrap">
+              <button onClick={onRecreate}>Put it back as a new {thing}</button>
+              <button className="secondary" onClick={copy}>
+                Copy text
+              </button>
+              <button className="ghost" onClick={onUseTheirs}>
+                Discard my text
+              </button>
+            </div>
+          </>
+        )}
+        {c.kind === "failed" && (
+          <>
+            <h2>Your change was not saved</h2>
+            <p className="error-text">{c.message}</p>
+            <div className="compare">
+              <section data-testid="conflict-mine">
+                {fields.map((f) => (
+                  <pre key={f}>{c.mine[f] || "—"}</pre>
+                ))}
+              </section>
+            </div>
+            <div className="row wrap">
+              <button onClick={onRetry}>Try again</button>
+              <button className="secondary" onClick={copy}>
+                Copy text
+              </button>
+              <button className="ghost" onClick={onUseTheirs}>
+                Discard
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -297,15 +663,31 @@ function fit(objects: Obj[], el: HTMLDivElement | null, setView: (v: View) => vo
   setView({ zoom, x: r.width / 2 - ((minX + maxX) / 2) * zoom, y: r.height / 2 - ((minY + maxY) / 2) * zoom });
 }
 
-function ObjectView({ o, selected, editing, canWrite, onSave }: { o: Obj; selected: boolean; editing: boolean; canWrite: boolean; onSave: (content: Record<string, unknown>) => void }) {
+type Remote = { name: string; color: string; activity: string };
+
+function ObjectView({ o, selected, editing, conflicted, canWrite, remote, onChange, onSave }: { o: Obj; selected: boolean; editing: boolean; conflicted: boolean; canWrite: boolean; remote: Remote[]; onChange: (content: Record<string, unknown>) => void; onSave: (content: Record<string, unknown>) => void }) {
   const c = o.content;
   const color = c.color ?? (o.type === "note" ? "yellow" : undefined);
+  const first = remote[0];
   return (
-    <div className={`obj obj-${o.type} ${color ? `c-${color}` : ""} ${selected ? "selected" : ""}`} data-rid={o.rid} data-type={o.type} data-testid="object" style={{ left: o.x, top: o.y, width: o.w, height: o.h, zIndex: selected ? 1_000_000 : o.z }}>
-      {o.type === "note" && (editing ? <NoteEditor text={c.text ?? ""} onSave={(text) => onSave({ ...c, text })} /> : <div className="note-text">{c.text || <span className="placeholder">{canWrite ? "Double-click to write" : ""}</span>}</div>)}
+    <div
+      className={`obj obj-${o.type} ${color ? `c-${color}` : ""} ${selected ? "selected" : ""} ${conflicted ? "conflicted" : ""} ${first ? "remote-active" : ""}`}
+      data-rid={o.rid}
+      data-type={o.type}
+      data-revision={o.revision}
+      data-testid="object"
+      style={{ left: o.x, top: o.y, width: o.w, height: o.h, zIndex: selected ? 1_000_000 : o.z, ...(first ? { outlineColor: first.color } : {}) }}
+    >
+      {first && (
+        <div className="remote-tag" data-testid="remote-indicator" style={{ background: first.color }}>
+          {first.name} {first.activity === "editing" ? "is editing" : first.activity === "moving" ? "is moving" : "selected"}
+          {remote.length > 1 ? ` +${remote.length - 1}` : ""}
+        </div>
+      )}
+      {o.type === "note" && (editing ? <NoteEditor text={c.text ?? ""} onChange={(text) => onChange({ ...c, text })} onSave={(text) => onSave({ ...c, text })} /> : <div className="note-text">{c.text || <span className="placeholder">{canWrite ? "Double-click to write" : ""}</span>}</div>)}
       {o.type === "card" &&
         (editing ? (
-          <CardEditor title={c.title ?? ""} body={c.body ?? ""} onSave={(title, body) => onSave({ ...c, title, body })} />
+          <CardEditor title={c.title ?? ""} body={c.body ?? ""} onChange={(title, body) => onChange({ ...c, title, body })} onSave={(title, body) => onSave({ ...c, title, body })} />
         ) : (
           <>
             <div className="card-title">{c.title || <span className="placeholder">Untitled</span>}</div>
@@ -344,12 +726,12 @@ function hostOf(url: string) {
   }
 }
 
-function NoteEditor({ text, onSave }: { text: string; onSave: (text: string) => void }) {
+function NoteEditor({ text, onChange, onSave }: { text: string; onChange: (text: string) => void; onSave: (text: string) => void }) {
   const [value, setValue] = useState(text);
-  return <textarea className="editor" autoFocus value={value} maxLength={10_000} onChange={(e) => setValue(e.target.value)} onBlur={() => onSave(value)} onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLTextAreaElement).blur()} aria-label="Note text" />;
+  return <textarea className="editor" autoFocus value={value} maxLength={10_000} onChange={(e) => (setValue(e.target.value), onChange(e.target.value))} onBlur={() => onSave(value)} onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLTextAreaElement).blur()} aria-label="Note text" />;
 }
 
-function CardEditor({ title, body, onSave }: { title: string; body: string; onSave: (title: string, body: string) => void }) {
+function CardEditor({ title, body, onChange, onSave }: { title: string; body: string; onChange: (title: string, body: string) => void; onSave: (title: string, body: string) => void }) {
   const [t, setT] = useState(title);
   const [b, setB] = useState(body);
   const ref = useRef<HTMLDivElement>(null);
@@ -361,8 +743,8 @@ function CardEditor({ title, body, onSave }: { title: string; body: string; onSa
         if (!ref.current?.contains(e.relatedTarget as Node)) onSave(t, b);
       }}
     >
-      <input autoFocus value={t} maxLength={200} onChange={(e) => setT(e.target.value)} placeholder="Title" aria-label="Card title" />
-      <textarea value={b} maxLength={10_000} onChange={(e) => setB(e.target.value)} placeholder="Details" aria-label="Card body" />
+      <input autoFocus value={t} maxLength={200} onChange={(e) => (setT(e.target.value), onChange(e.target.value, b))} placeholder="Title" aria-label="Card title" />
+      <textarea value={b} maxLength={10_000} onChange={(e) => (setB(e.target.value), onChange(t, e.target.value))} placeholder="Details" aria-label="Card body" />
     </div>
   );
 }

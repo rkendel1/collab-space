@@ -9,7 +9,8 @@ It is a [FeltKit](https://getfeltkit.com) application (`npm create feltkit@lates
 deployment owns its workspaces, accounts, data and domain. No Boundry service is needed to run, share or
 move a workspace.
 
-**Status: Slice 1** (addressable, persistent, shareable workspace). See [docs/STATUS.md](docs/STATUS.md) for
+**Status: Slice 2** (multiplayer collaboration, presence and conflict safety), on top of Slice 1 (addressable,
+persistent, shareable workspace). See [docs/STATUS.md](docs/STATUS.md) for
 what is implemented, incomplete and blocked, and [docs/EVIDENCE.md](docs/EVIDENCE.md) for the proof.
 
 ## Run it
@@ -27,8 +28,8 @@ to that FeltDB instead of local state.
 ## Test it
 
 ```bash
-npm test               # domain and model tests against an isolated FeltDB (13)
-npm run test:e2e       # build; production servers over HTTP (4); a real browser against the dev server (4)
+npm test               # domain, concurrency, collaboration and model tests against an isolated FeltDB (30)
+npm run test:e2e       # build; production servers over HTTP (6); one browser session (4); two signed-in sessions (6)
 npm run test:container # after building the image (docs/DEPLOYMENT.md): container restart and replacement keep state
 npm run typecheck
 ```
@@ -37,6 +38,9 @@ npm run typecheck
 
 - **People:** create a workspace, add objects from the toolbar, double-click a note or card to edit it, drag to move,
   use the corner handle to resize, and use Share to copy addresses, make it public, or grant and approve access.
+  Owners create invitation links under Share / invite. Everyone in a workspace sees the others' avatars,
+  cursors, and what they are selecting or editing. If someone else saved first, you get a dialog that keeps
+  your edit and lets you choose what to save.
 - **Agents:** `GET /.well-known/collab-space`, then `GET /w/{ref}` with `Accept: application/json`. See
   [docs/API.md](docs/API.md).
 
@@ -44,10 +48,11 @@ npm run typecheck
 
 | Path | What |
 |---|---|
-| `shared/model.ts` | pure domain: ids, URNs, paths, slugs, content validation, access levels |
-| `feltkit/` | the application: collections (`app.ts`) and functions (workspaces, canvases, objects, relationships, sharing) |
+| `shared/model.ts` | pure domain: ids, URNs, paths, slugs, content validation, access levels, revision decisions |
+| `shared/merge.ts` | three-way text merge (notes and cards only) |
+| `feltkit/` | the application: collections (`app.ts`) and functions (workspaces, canvases, objects, relationships, sharing, presence) |
 | `components/discovery.ts` | edge: origin and redirects, `/.well-known/collab-space`, `/w/` JSON, `/v1` REST |
-| `src/` | React UI: home, workspace, canvas, share panel |
+| `src/` | React UI: home, workspace, canvas, conflict dialogs, presence and cursors, share panel, invitation page |
 | `tests/` | domain and model tests (`feltkit test`); `tests/e2e/` HTTP and browser tests |
 | `scripts/` | `e2e.mjs` (one-command acceptance), `container-smoke.sh` |
 | `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [API](docs/API.md), [DEPLOYMENT](docs/DEPLOYMENT.md), [STATUS](docs/STATUS.md), [EVIDENCE](docs/EVIDENCE.md), [ADRs](docs/adr/) |
@@ -61,3 +66,8 @@ npm run typecheck
 5. [Authorization independent of addressing](docs/adr/005-authorization-independent-of-addressing.md)
 6. [Hosting, storage and domain are replaceable](docs/adr/006-hosting-storage-domain-replaceable.md)
 7. [Workspace grants in application state](docs/adr/007-workspace-grants-in-app-state.md)
+8. [Object revisions and field groups](docs/adr/008-object-revisions-and-field-groups.md)
+9. [Conflict resolution and merge scope](docs/adr/009-conflict-resolution-and-merge-scope.md)
+10. [Presence leases and the cursor channel](docs/adr/010-presence-leases-and-cursor-channel.md)
+11. [Invitations](docs/adr/011-invitations.md)
+12. [History contract](docs/adr/012-history-contract.md)

@@ -1,0 +1,92 @@
+[
+  {
+    "label": "owner creates an invitation",
+    "request": {
+      "method": "POST",
+      "path": "/v1/workspaces/ws_u3IV6nUgx8tl2ZM5nxUeOA/invitations",
+      "body": {
+        "role": "editor",
+        "ttlMs": 3600000
+      }
+    },
+    "status": 201,
+    "response": {
+      "ok": true,
+      "value": {
+        "invitation": {
+          "rid": "iv_A6bl_IPc92zJFxCLTo1rng",
+          "workspaceRid": "ws_u3IV6nUgx8tl2ZM5nxUeOA",
+          "role": "editor",
+          "status": "pending",
+          "createdAt": 1796865099213,
+          "createdBy": {
+            "id": "acct_9057178f1b2d7232db7d0fcdd9688b38",
+            "type": "user",
+            "displayName": "Owner"
+          },
+          "expiresAt": 1796868699213,
+          "state": "pending"
+        },
+        "token": "bAbtjOq0SnkZQDvTXmj6KTkdg2OH1IBdfJerXuqcv_g",
+        "path": "/invite#bAbtjOq0SnkZQDvTXmj6KTkdg2OH1IBdfJerXuqcv_g"
+      }
+    }
+  },
+  {
+    "label": "guest accepts",
+    "request": {
+      "method": "POST",
+      "path": "/v1/invitations/accept",
+      "body": {
+        "token": "…"
+      }
+    },
+    "status": 201,
+    "response": {
+      "ok": true,
+      "value": {
+        "status": "accepted",
+        "workspace": "ws_u3IV6nUgx8tl2ZM5nxUeOA",
+        "path": "/w/invited",
+        "role": "editor",
+        "grantId": "mxgv33zm4111fdde3098"
+      }
+    }
+  },
+  {
+    "label": "the same link again",
+    "request": {
+      "method": "POST",
+      "path": "/v1/invitations/accept",
+      "body": {
+        "token": "…"
+      }
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "error": {
+        "code": "FAILED_PRECONDITION",
+        "message": "This invitation was already used.",
+        "details": {
+          "reason": "already_used"
+        }
+      },
+      "requestId": "req_6be46fef-6e97-45c8-aae0-c2fa31f58bc4"
+    }
+  },
+  {
+    "label": "FeltDB records written (from the journal)",
+    "cursorSends": 200,
+    "cursorWrites": {
+      "_feltkit_activity": 200
+    },
+    "heartbeats": 10,
+    "heartbeatWrites": {
+      "presence": 50,
+      "_feltkit_audit": 10,
+      "_feltkit_collections": 10,
+      "_feltkit_activity": 10
+    }
+  }
+]

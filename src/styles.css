@@ -95,7 +95,7 @@ textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
 .row-end { display: flex; justify-content: flex-end; }
 .small-text { font-size: 13px; margin: 4px 0; }
 
-button.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+button.primary, .card button:not([class]), .share button:not([class]) { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
 button.secondary { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 button.secondary:hover { border-color: var(--muted); }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -229,3 +229,36 @@ button.danger { color: var(--danger); }
 .dialog h2 { margin: 0; font-size: 16px; }
 @media (max-width: 860px) { .home { grid-template-columns: 1fr; } .share { position: absolute; right: 0; top: 0; bottom: 0; z-index: 10; } }
 .grants button { padding: 2px 8px; font-size: 13px; }
+
+/* ---- Slice 2: presence, cursors, conflicts, invitations ---- */
+.presence { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.presence-status { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.presence-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.presence-status.on::before { background: #22c55e; }
+.avatars { display: flex; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 600; border: 2px solid var(--surface); margin-left: -6px; cursor: default; }
+.avatar:first-child { margin-left: 0; }
+.avatar.idle { opacity: .45; }
+.avatar.agent { border-radius: 7px; }
+.avatar.more { background: var(--muted); }
+.presence-count { font-size: 12px; white-space: nowrap; }
+.remote-cursor { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; transition: transform 90ms linear; }
+.remote-cursor-label { position: absolute; left: 14px; top: 14px; color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.obj.remote-active { outline: 2px dashed; outline-offset: 3px; }
+.obj.selected.remote-active { outline-style: solid; outline-color: var(--accent) !important; }
+/* Inside the object (objects clip their content): top-right, over the content. */
+.remote-tag { position: absolute; top: 4px; right: 4px; z-index: 2; color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+.obj.conflicted, .obj.selected.remote-active.conflicted { outline: 2px solid var(--warn) !important; outline-offset: 3px; }
+.conflict-bar { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 14px; display: flex; align-items: center; gap: 8px; max-width: min(720px, 92%); padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; }
+.conflict-bar.soft { top: auto; bottom: 14px; }
+.conflict-bar button { white-space: nowrap; }
+.conflict-dialog { width: min(820px, 94vw); max-height: 90vh; overflow: auto; }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.compare section { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; }
+.compare h3 { margin: 0 0 6px; font-size: 13px; }
+.compare pre { white-space: pre-wrap; word-break: break-word; margin: 0 0 6px; font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+.compare pre.diff { background: var(--warn-soft); }
+.conflict-dialog textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.row.wrap, .grant-form.wrap { flex-wrap: wrap; }
+.dot-color { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.small { font-size: 12px; }

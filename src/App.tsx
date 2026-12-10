@@ -3,6 +3,7 @@ import { useConnectionState, useFeltKit, useSession } from "@feltdb/feltkit/reac
 import { parseWorkspacePath } from "../shared/model";
 import { ResetForm, SignedOut } from "./auth";
 import { Home } from "./Home";
+import { Invite } from "./Invite";
 import { ThemeToggle } from "./theme";
 import { describeError, navigate, usePathname } from "./util";
 import { WorkspaceView } from "./WorkspaceView";
@@ -21,7 +22,7 @@ export function App() {
   // Workspace addresses are left alone: a public workspace is readable without signing in.
   const tried = useRef(false);
   useEffect(() => {
-    if (!route && session && !principal && session.devUsers.length && !tried.current) {
+    if (!route && path !== "/invite" && session && !principal && session.devUsers.length && !tried.current) {
       tried.current = true;
       void signInAsDevUser(session.devUsers[0]!.id);
     }
@@ -97,6 +98,8 @@ export function App() {
             <ResetForm token={resetToken} onDone={() => (setResetToken(null), inform("Your password is set. Other sessions were signed out."))} />
           </div>
         </div>
+      ) : path === "/invite" ? (
+        <Invite key={principal?.id ?? "anon"} signedIn={Boolean(principal)} onError={report} />
       ) : route ? (
         <WorkspaceView key={route.ref} route={route} signedIn={Boolean(principal)} principalId={principal?.id ?? null} onError={report} onInfo={inform} />
       ) : !principal ? (
