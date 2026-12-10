@@ -101,6 +101,31 @@ export const grantOut = s.object({
   revokedAt: s.optional(s.number()),
   revokedBy: s.optional(s.string()),
   note: s.optional(s.string()),
+  principalType: s.optional(s.string()),
+  displayName: s.optional(s.string()),
+  via: s.optional(s.enum(["direct", "request", "invitation"])),
+  invitationRid: s.optional(s.string()),
+  changedAt: s.optional(s.number()),
+  changedBy: s.optional(s.string()),
+});
+
+export const invitationOut = s.object({
+  rid: s.string(),
+  workspaceRid: s.string(),
+  role: s.enum(["viewer", "editor"]),
+  intendedFor: s.optional(s.string()),
+  note: s.optional(s.string()),
+  status: s.enum(["pending", "accepted", "revoked"]),
+  /** status, with a pending invitation past its expiry shown as "expired". */
+  state: s.enum(["pending", "accepted", "revoked", "expired"]),
+  createdAt: s.number(),
+  createdBy: actorOut,
+  expiresAt: s.number(),
+  acceptedAt: s.optional(s.number()),
+  acceptedBy: s.optional(actorOut),
+  grantId: s.optional(s.string()),
+  revokedAt: s.optional(s.number()),
+  revokedBy: s.optional(s.string()),
 });
 
 const record = s.record(s.unknown());

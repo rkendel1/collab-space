@@ -7,7 +7,7 @@
  * the `rid` field, which survives export and import into any other deployment.
  */
 import { feltkit, s } from "@feltdb/feltkit";
-import { OBJECT_TYPES, initialRevisions } from "../shared/model.js";
+import { OBJECT_TYPES, effectiveLevel, initialRevisions } from "../shared/model.js";
 
 export const app = feltkit({
   name: "collab-space",
@@ -142,6 +142,14 @@ export const grants = app.collection(
     revokedAt: s.optional(s.number()),
     revokedBy: s.optional(s.string()),
     note: s.optional(s.string({ maxLength: 500 })),
+    /** Slice 2: who the grant is for, as known when it was made, and how it came about. */
+    principalType: s.optional(s.string()),
+    displayName: s.optional(s.string()),
+    via: s.optional(s.enum(["direct", "request", "invitation"])),
+    invitationRid: s.optional(s.string()),
+    /** Set when the role was changed after the grant was made. */
+    changedAt: s.optional(s.number()),
+    changedBy: s.optional(s.string()),
   },
   { indexes: [{ fields: ["workspaceRid"] }, { fields: ["principalId"] }] },
 );
@@ -199,3 +207,84 @@ app.migration("slice-2: object revisions and history subjects", async (m) => {
   await m.update(objects, (o) => (typeof o.revision === "number" ? undefined : { ...o, revision: 1, revs: initialRevisions(1) }));
   await m.update(changes, (c) => (typeof c.subjectRid === "string" ? undefined : { ...c, subjectRid: (c.resource as { rid: string }).rid }));
 });
+
+/**
+ * Invitations (Slice 2, ADR 011): a link that lets whoever holds it, or only the principal it names, accept a
+ * grant once. Only a SHA-256 hash of the token is stored; the token itself is shown once, to its creator.
+ * Accepting creates an ordinary grant; the invitation is never itself an authorization.
+ */
+export const invitations = app.collection(
+  "invitations",
+  {
+    rid: s.string(),
+    workspaceRid: s.string(),
+    tokenHash: s.string(),
+    role: s.enum(["viewer", "editor"]),
+    /** When set, only this principal may accept. */
+    intendedFor: s.optional(s.string()),
+    note: s.optional(s.string({ maxLength: 500 })),
+    status: s.enum(["pending", "accepted", "revoked"]),
+    createdAt: s.number(),
+    createdBy: actor,
+    expiresAt: s.number(),
+    acceptedAt: s.optional(s.number()),
+    acceptedBy: s.optional(actor),
+    grantId: s.optional(s.string()),
+    revokedAt: s.optional(s.number()),
+    revokedBy: s.optional(s.string()),
+  },
+  { unique: [["rid"], ["tokenHash"]], indexes: [{ fields: ["workspaceRid"] }] },
+);
+
+/**
+ * Presence (Slice 2, ADR 010): who is in a workspace now, as FeltKit leases. One lease per browser tab or
+ * agent connection (key: workspace + connection), held by the verified principal, bound to its session,
+ * ending when not renewed within ttlMs, when its session ends, or when the holder's access is revoked.
+ * Ended leases are deleted (history: false): presence is never workspace content.
+ */
+export const PRESENCE_TTL_MS = 30_000;
+export const presence = app.presence(
+  "presence",
+  {
+    workspaceRid: s.string(),
+    connection: s.string({ minLength: 8, maxLength: 64 }),
+    displayName: s.string({ maxLength: 120 }),
+    client: s.enum(["browser", "agent", "api"]),
+    canvasRid: s.optional(s.string()),
+    activity: s.enum(["viewing", "selecting", "editing", "moving", "idle"]),
+    objectRid: s.optional(s.string()),
+    /** Server time of the last non-idle report. */
+    activeAt: s.number(),
+  },
+  { ttlMs: PRESENCE_TTL_MS, history: false, indexes: [{ fields: ["workspaceRid"] }] },
+);
+
+/**
+ * Live cursors (ADR 010): transient messages scoped to one workspace, never written to FeltDB. Receiving one
+ * needs read access to that workspace, checked when subscribing and again before every delivery, so a
+ * revoked participant receives nothing more. The sender's identity is set by the server, never the client.
+ */
+export const cursors = app.channel("workspace.cursor", {
+  message: s.object({
+    connection: s.string(),
+    principalId: s.string(),
+    principalType: s.string(),
+    displayName: s.string(),
+    canvasRid: s.string(),
+    x: s.number(),
+    y: s.number(),
+  }),
+  access: { send: "workspaces.read", receive: "workspaces.read" },
+  authorize: { receive: async ({ principal, scope, db }) => (principal ? canRead(db, principal.id, scope) : false) },
+  maxBytes: 1024,
+  // A browser sends at most ~12 per second; this bounds a misbehaving sender, per principal.
+  quota: { per: "principal", limit: 2400, windowMs: 60_000 },
+  description: "Cursor positions in a workspace, in canvas coordinates.",
+});
+
+async function canRead(db: any, principalId: string, workspaceRid: string): Promise<boolean> {
+  const [w] = await db.find(workspaces, { rid: workspaceRid }, { limit: 1 });
+  if (!w) return false;
+  const mine = await db.find(grants, { workspaceRid, principalId });
+  return effectiveLevel(w, mine, principalId, Date.now()) !== "none";
+}

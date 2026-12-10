@@ -6,7 +6,7 @@
  */
 
 /** Resource identifier prefixes. A resource id (rid) is global, immutable and survives export/import. */
-export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_" } as const;
+export const RID_PREFIX = { workspace: "ws_", canvas: "cv_", object: "ob_", relationship: "rl_", invitation: "iv_" } as const;
 export type ResourceKind = keyof typeof RID_PREFIX;
 
 /** urn:collab-space:<kind>:<rid> — the hosting-independent name of a resource. */
@@ -279,3 +279,18 @@ export function decideUpdate(
   for (const g of groups) revs[g] = revision;
   return { kind: "apply", fields, groups, revision, revs };
 }
+
+// ── Participants (Slice 2) ───────────────────────────────────────────────────────────────────────────
+
+/** Distinguishable participant colours (cursor, avatar, selection), chosen by principal id: stable everywhere. */
+export const PARTICIPANT_COLORS = ["#e5484d", "#0090ff", "#30a46c", "#f76b15", "#8e4ec6", "#d6409f", "#12a594", "#ab6400"] as const;
+export function colorFor(principalId: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < principalId.length; i++) h = Math.imul(h ^ principalId.charCodeAt(i), 16777619);
+  return PARTICIPANT_COLORS[(h >>> 0) % PARTICIPANT_COLORS.length]!;
+}
+
+/** Invitations: what an invitation may grant, and for how long at most. */
+export const INVITATION_ROLES = ["viewer", "editor"] as const;
+export const INVITATION_MAX_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const INVITATION_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
