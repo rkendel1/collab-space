@@ -216,3 +216,49 @@ test("an object address opens the workspace focused on that object", async () =>
     await ctx.close();
   }
 });
+
+test("zoom and pan change only the view; signing out and back in restores the same workspace", async () => {
+  const ctx = await browser.newContext({ viewport });
+  try {
+    const page = await ctx.newPage();
+    const path = await newWorkspace(page, `View ${Date.now()}`);
+    await addNote(page, "Stays put");
+    const before = await boxOf(obj(page, "Stays put"));
+    const layer = page.locator('[data-testid="canvas"] .layer');
+    const transform = () => layer.evaluate((el) => el.style.transform);
+
+    // Zoom in twice and out once: 100% → 120% → 144% → 120%.
+    const level = page.getByTestId("zoom-level");
+    const start = await level.textContent();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    const zoomed = await level.textContent();
+    assert.notEqual(zoomed, start);
+    assert.match(await transform(), /scale\(1\.2\)/);
+
+    // Pan: drag the empty background.
+    const t0 = await transform();
+    await page.mouse.move(1100, 650);
+    await page.mouse.down();
+    await page.mouse.move(1000, 600, { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(await transform(), t0, "dragging the background pans the view");
+
+    // The object's stored geometry did not change: view state is not workspace state.
+    assert.deepEqual(await reloadAndBox(page, "Stays put"), before);
+
+    // Sign out: the private workspace is closed to this browser.
+    await page.getByLabel("Signed in as").selectOption("");
+    await page.getByRole("button", { name: "Request access" }).or(page.getByText(/sign in/i).first()).first().waitFor();
+    assert.equal(await obj(page, "Stays put").count(), 0);
+
+    // Sign back in as the owner: everything is there.
+    await page.getByLabel("Signed in as").selectOption("ada");
+    await page.goto(`${BASE}${path}`);
+    await obj(page, "Stays put").waitFor();
+    assert.deepEqual(await boxOf(obj(page, "Stays put")), before);
+  } finally {
+    await ctx.close();
+  }
+});
