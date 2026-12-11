@@ -5,6 +5,7 @@ import { api } from "../feltkit/_generated/api";
 import { parseWorkspacePath, paths } from "../shared/model";
 import { workplaceReturnUrl, type Here } from "../shared/navigation";
 import { ResetForm, SignedOut } from "./auth";
+import { useSingleSignOn } from "./sso";
 import { Home } from "./Home";
 import { Invite } from "./Invite";
 import { describeError, navigate, usePathname } from "./util";
@@ -51,6 +52,8 @@ export function App() {
   const inform = (text: string) => setNotice({ tone: "info", text });
 
   const client = useFeltKit();
+  // Single sign-on as the only way in: a signed-out page goes straight to the provider (src/sso.ts).
+  useSingleSignOn({ ready: Boolean(session), signedIn: Boolean(principal), settings: session?.accounts, failed: notice?.tone === "critical", start: (id) => void client.signInWith(id) });
   const [resetToken, setResetToken] = useState<string | null>(null);
   useEffect(() => {
     void client.handleRedirect().then((r) => {

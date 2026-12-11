@@ -7,6 +7,7 @@
  * the `rid` field, which survives export and import into any other deployment.
  */
 import { feltkit, s } from "@feltdb/feltkit";
+import { singleSignOn } from "./_sso.js";
 import { decisionOrigin } from "./_contracts.js";
 import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, initialRevisions } from "../shared/model.js";
 
@@ -20,6 +21,9 @@ import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RE
  * an artifact is refused (the exact route), never built wrongly.
  */
 const EDGE = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.COLLAB_SPACE_HOST !== "appboundry";
+
+/** The deployment's single sign-on (feltkit/_sso.ts): with it, the only way in. */
+const sso = singleSignOn();
 
 export const app = feltkit({
   name: "collab-space",
@@ -35,7 +39,7 @@ export const app = feltkit({
   },
   // Accounts: e-mail + password, stored (hashed) in this deployment's FeltDB. No external identity provider and
   // no Boundry account is required. A new account is a member.
-  auth: { accounts: { roles: ["member"] } },
+  auth: { accounts: { roles: ["member"], ...(sso ? { password: false } : {}) }, ...(sso ? { providers: sso.providers } : {}) },
   dev: {
     users: [
       { id: "ada", name: "Ada Lovelace", roles: ["member", "admin"] },

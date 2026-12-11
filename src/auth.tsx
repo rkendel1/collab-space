@@ -3,10 +3,11 @@ import { useState } from "react";
 import { useFeltKit } from "@feltdb/feltkit/react";
 import { Alert, Button, Form, PageHeader, TextField } from "@stack-ui/react";
 import { describeError } from "./util";
+import { startSingleSignOn } from "./sso";
 
 export function SignedOut(props: {
   devUsers: Array<{ id: string; name: string; roles: string[] }>;
-  accounts: { signUp: boolean; email?: boolean; providers?: Array<{ id: string; name: string }> } | null;
+  accounts: { signUp: boolean; email?: boolean; password?: boolean; magicLink?: boolean; providers?: Array<{ id: string; name: string }> } | null;
   onDevSignIn: (id: string) => void;
   onSignIn: (input: { email: string; password: string }) => Promise<void>;
   onSignUp: (input: { email: string; password: string; name?: string }) => Promise<void>;
@@ -22,6 +23,8 @@ export function SignedOut(props: {
             ))}
           </div>
         </>
+      ) : props.accounts && props.accounts.password === false ? (
+        <ProviderSignIn providers={props.accounts.providers ?? []} />
       ) : props.accounts ? (
         <AccountForm signUpOpen={props.accounts.signUp} email={Boolean(props.accounts.email)} providers={props.accounts.providers ?? []} onSignIn={props.onSignIn} onSignUp={props.onSignUp} />
       ) : (
@@ -83,6 +86,26 @@ function SessionForm() {
       <Form label="Sign in with a session" submitLabel="Sign in" busy={busy} onSubmit={() => void submit()}>
         <TextField id="auth-session" label="Session" type="password" autocomplete="off" spellcheck="false" value={token} onChange={setToken} placeholder="abs_…" required error={error ?? undefined} />
       </Form>
+    </>
+  );
+}
+
+
+/**
+ * Single sign-on is the only way in (feltkit/_sso.ts): no password form, no sign-up. With one provider the page has
+ * already gone to it (src/sso.ts); this is what shows while it goes, after a failed attempt, or after signing out.
+ */
+function ProviderSignIn(props: { providers: Array<{ id: string; name: string }> }) {
+  const client = useFeltKit();
+  return (
+    <>
+      <PageHeader title="Sign in" description="Sign in with your organization account. The first time, your account here is made for you." />
+      <div className="collab-space-stack">
+        {props.providers.map((p) => (
+          <Button key={p.id} label={`Continue with ${p.name}`} onClick={() => startSingleSignOn((id) => client.signInWith(id), p.id)} />
+        ))}
+        {props.providers.length === 0 && <Alert tone="critical">This deployment has no sign-in provider configured. Ask its operator.</Alert>}
+      </div>
     </>
   );
 }
