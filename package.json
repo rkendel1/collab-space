@@ -17,6 +17,7 @@
     "check:stack-ui": "node scripts/stack-ui-conformance.mjs"
   },
   "dependencies": {
+    "@appport/protocol": "1.8.0",
     "@feltdb/feltkit": "^0.6.3",
     "@stack-ui/core": "0.11.0",
     "@stack-ui/react": "0.11.0",
