@@ -4,6 +4,7 @@
  *   GET /.well-known/collab-space      the deployment's discovery document (protocol, endpoints, auth)
  *   GET /w/<ref>[/c/<rid>|/o/<rid>]    a workspace address: HTML for browsers, JSON for agents
  *                                      (Accept: application/json, ?format=json, or a ".json" suffix)
+ *   GET /v1/ui                         the AppPort/ui/1 navigation publication (shared/navigation.ts), public
  *   /v1/...                            the versioned REST API over the application's functions
  *
  * Authority: none of its own. Every read of workspace data is made *as the caller*: the request's
@@ -18,6 +19,8 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineComponent } from "@feltdb/feltkit";
+import { filterUiContribution, validateUiContribution, UI_DISCOVERY_PATH } from "@appport/protocol";
+import { UI_CONTRIBUTION } from "../shared/navigation.js";
 import { API_VERSION, DISCOVERY_PROTOCOL, EXPORT_FORMAT, OBJECT_TYPES, parseWorkspacePath } from "../shared/model.js";
 
 const MAX_BODY = 1024 * 1024;
@@ -209,6 +212,9 @@ function wantsJson(request: IncomingMessage, url: URL, suffix: boolean): boolean
   return json !== -1 && (html === -1 || json < html);
 }
 
+/** Validated once, at load: an invalid publication is a bug that stops the edge, never a document served. */
+const UI_DOCUMENT = filterUiContribution(validateUiContribution(UI_CONTRIBUTION), []);
+
 export default defineComponent((ctx) => {
   const config = edgeConfig();
   ctx.log.info(`discovery edge: origin ${config.origin ?? "(from each request's Host)"}${config.aliases.length ? `, aliases ${config.aliases.join(", ")}` : ""}`);
@@ -334,6 +340,12 @@ export default defineComponent((ctx) => {
           return send(response, 200, discoveryDocument(originFor(request)), { "cache-control": "public, max-age=300" });
         }
         if (url.pathname.startsWith("/w/")) return await handleWorkspaceUrl(request, response, url);
+        if (url.pathname === UI_DISCOVERY_PATH) {
+          if ((request.method ?? "GET") !== "GET") return send(response, 405, { ok: false, error: { code: "METHOD_NOT_ALLOWED", message: "GET only." } });
+          // The same document for every caller: the surfaces any member can open, no resource and no caller
+          // detail. Filtering by the caller's capabilities is the protocol's (none is required by these surfaces).
+          return send(response, 200, UI_DOCUMENT, { "cache-control": "no-store" });
+        }
         return await handleRest(request, response, url);
       } catch (error) {
         ctx.log.error(`discovery edge: ${(error as Error).stack ?? error}`);

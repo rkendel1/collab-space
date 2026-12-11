@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useConnectionState, useFeltKit, useSession } from "@feltdb/feltkit/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useConnectionState, useFeltKit, useQueryState, useSession } from "@feltdb/feltkit/react";
 import { Alert, Button, FreshnessLabel, Loading, Select, Shell, readThemePreference, setThemePreference, type ThemePreference } from "@stack-ui/react";
+import { api } from "../feltkit/_generated/api";
 import { parseWorkspacePath, paths } from "../shared/model";
+import { workplaceReturnUrl, type Here } from "../shared/navigation";
 import { ResetForm, SignedOut } from "./auth";
 import { Home } from "./Home";
 import { Invite } from "./Invite";
@@ -58,9 +60,18 @@ export function App() {
     });
   }, [client]);
 
+  // Back to Workplace, when this deployment names one (WORKPLACE_ORIGIN). The link carries what is on screen,
+  // by rid; Workplace re-checks it against this app's own publication (GET /v1/ui) before it keeps it.
+  const workplace = useQueryState(api.navigation.workplace, {});
+  const [here, setHere] = useState<Here>({ surface: "workspaces" });
+  const onHere = useCallback((h: Here) => setHere(h), []);
+  const shown: Here = route ? here : { surface: "workspaces" };
+  const workplaceOrigin = workplace.data?.origin ?? null;
+
   const navigation = [
     { id: "workspaces", label: "Workspaces", href: "/", current: !route && path !== "/invite" },
     ...(route ? [{ id: "workspace", label: "This workspace", href: paths.workspace(route.ref), current: true }] : []),
+    ...(workplaceOrigin ? [{ id: "workplace", label: "Back to Workplace", detail: "Leaves Collab Space", href: workplaceReturnUrl(workplaceOrigin, shown), group: "Workplace", order: 100 }] : []),
   ];
 
   const account = (
@@ -83,7 +94,7 @@ export function App() {
     <Shell
       product={{ name: "Collab Space", homeHref: "/" }}
       navigation={navigation}
-      onNavigate={(href) => navigate(href)}
+      onNavigate={(href) => (/^https?:\/\//.test(href) ? window.location.assign(href) : navigate(href))}
       account={account}
       theme={{ preference: theme, onChange: (p) => setTheme(setThemePreference(p)) }}
       sidebarCollapsed={collapsed}
@@ -113,7 +124,7 @@ export function App() {
       ) : path === "/invite" ? (
         <Invite key={principal?.id ?? "anon"} signedIn={Boolean(principal)} onError={report} />
       ) : route ? (
-        <WorkspaceView key={route.ref} route={route} signedIn={Boolean(principal)} principalId={principal?.id ?? null} onError={report} onInfo={inform} />
+        <WorkspaceView key={route.ref} route={route} signedIn={Boolean(principal)} principalId={principal?.id ?? null} onError={report} onInfo={inform} onHere={onHere} />
       ) : !principal ? (
         <SignedOut devUsers={session.devUsers} accounts={session.accounts ?? null} onDevSignIn={(id) => signInAsDevUser(id).catch(report)} onSignIn={signIn} onSignUp={signUp} />
       ) : (

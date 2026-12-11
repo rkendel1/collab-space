@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryState } from "@feltdb/feltkit/react";
 import { Button, Checkbox, ConfirmAction, Dialog, EmptyState, Form, Loading, PageHeader, Select, StatusIndicator, Tabs, TextField } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
@@ -8,6 +8,7 @@ import { usePresence, useParticipants, type PresenceState } from "./presence";
 import { useHostFeatures } from "./host";
 import { WorkPanel, useWorkPanelState, type Detail } from "./Work";
 import { absolute, errorCode, navigate } from "./util";
+import type { Here } from "../shared/navigation";
 
 interface Props {
   route: { ref: string; canvas?: string; object?: string; session?: string; decision?: string; commitment?: string };
@@ -15,6 +16,8 @@ interface Props {
   principalId: string | null;
   onError: (e: unknown) => void;
   onInfo: (text: string) => void;
+  /** What is on screen, by rid, for the Workplace link (shared/navigation.ts). */
+  onHere?: (here: Here) => void;
 }
 
 const LEVEL_LABEL: Record<AccessLevel, string> = { admin: "Owner", write: "Can edit", read: "Read only" } as Record<AccessLevel, string>;
@@ -69,7 +72,7 @@ function useFillViewport() {
   return ref;
 }
 
-export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }: Props) {
+export function WorkspaceView({ route, signedIn, principalId, onError, onInfo, onHere }: Props) {
   const fill = useFillViewport();
   const ws = useQueryState(api.workspaces.get, { ref: route.ref });
   const canvases = useQueryState(api.canvases.list, ws.data ? { ref: ws.data.rid } : "skip");
@@ -108,13 +111,24 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo }:
   const canWrite = atLeast(level, "write");
   const ref = w.slug ?? w.rid;
   const list = canvases.data.items;
+  // An address names one resource. If it does not resolve, say so: never show another canvas in its place.
+  if (route.canvas && !list.some((c) => c.rid === route.canvas)) {
+    return <Missing what="canvas" workspaceHref={paths.workspace(ref)} />;
+  }
+  if (route.object && !route.canvas && target.error) {
+    return <Missing what="object" workspaceHref={paths.workspace(ref)} />;
+  }
+  if (route.object && !route.canvas && !target.data) return <Loading what="object" />;
   const wanted = route.canvas ?? target.data?.canvasRid ?? (detail ? lastCanvas.current : null);
   const current = list.find((c) => c.rid === wanted) ?? list.find((c) => c.rid === w.config.defaultCanvas) ?? list[0]!;
   lastCanvas.current = current.rid;
   const close = () => setAsking(null);
 
+  const here: Here = detail ? { surface: "workspace", type: detail.kind, workspaceRid: w.rid, id: detail.rid } : { surface: "workspace", type: "canvas", workspaceRid: w.rid, id: current.rid };
+
   return (
     <div className="collab-space-workspace" ref={fill}>
+      {onHere && <ReportHere here={here} onHere={onHere} />}
       <div className="collab-space-workspace__bar">
         <div className="collab-space-workspace__title">
           <h1 data-testid="workspace-name">{w.name}</h1>
@@ -261,6 +275,23 @@ function Avatars({ participants, principalId, connected, signedIn, available }: 
       <span className="collab-space-muted" data-testid="participant-count">
         {list.length} here
       </span>
+    </div>
+  );
+}
+
+/** Tells the shell what is on screen, after render (a child so it runs after the early returns above). */
+function ReportHere({ here, onHere }: { here: Here; onHere: (here: Here) => void }) {
+  const key = JSON.stringify(here);
+  useEffect(() => onHere(JSON.parse(key) as Here), [key, onHere]);
+  return null;
+}
+
+/** An address inside a workspace that names nothing (it never existed, or it was deleted). */
+function Missing({ what, workspaceHref }: { what: "canvas" | "object"; workspaceHref: string }) {
+  return (
+    <div className="collab-space-narrow" data-testid="missing-resource" data-missing={what}>
+      <EmptyState headingLevel={1} title={`This ${what} does not exist`} body={`Nothing in this workspace has that ${what} address. It may have been deleted. Nothing else was opened in its place.`} />
+      <Button variant="secondary" label="Open the workspace" onClick={() => navigate(workspaceHref)} />
     </div>
   );
 }
