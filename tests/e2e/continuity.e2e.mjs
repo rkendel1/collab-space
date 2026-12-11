@@ -46,7 +46,13 @@ async function session(user) {
   if (user) {
     await page.getByLabel("Signed in as").selectOption(user);
     await page.getByRole("heading", { name: "Workspaces" }).waitFor();
-  } else await page.getByLabel("Signed in as").selectOption("");
+  } else {
+    // The home screen signs in as the first dev user on first load (src/App.tsx). Sign out only once that sign-in
+    // has finished, or its answer can land after the sign-out and leave this context signed in.
+    await page.getByRole("heading", { name: "Workspaces", exact: true }).waitFor();
+    await page.getByLabel("Signed in as").selectOption("");
+    await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
+  }
   return { ctx, page, errors };
 }
 

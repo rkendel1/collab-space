@@ -9,6 +9,6 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@feltdb/feltkit": "0.6.3"
+    "@feltdb/feltkit": "0.6.4"
   }
 }

@@ -12,7 +12,7 @@
   },
   "producer": {
     "name": "feltkit",
-    "version": "0.6.3"
+    "version": "0.6.4"
   },
   "application": {
     "id": "checklist",
@@ -22,13 +22,13 @@
   },
   "module": {
     "path": "module.wasm",
-    "sha256": "d9a92a819fa56de974a4415f3c176d66793e5fc1b17467fc66776f2b516c68f2",
-    "size": 4186431,
+    "sha256": "933b4bb36bf1977a43a6d5b47af52fbc693fa8c0235cf36b877229bdc6216aae",
+    "size": 4194378,
     "imports": [],
     "program": {
       "section": "appboundry.program",
-      "sha256": "192d4a375d137da9c732d7c33bb54bf6247a2a6ab2c557e88f41c69e02364aa5",
-      "size": 274889
+      "sha256": "6d1db48af114e34e855d57d96adf499374af784b9760b930533e5045ec699549",
+      "size": 282836
     }
   },
   "functions": [
