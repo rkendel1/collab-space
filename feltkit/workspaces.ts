@@ -178,7 +178,9 @@ export const describe = app.query({
       authentication: { schemes: ["bearer"], note: "Send Authorization: Bearer <FeltKit session token or API key>. A URL is never a credential." },
       request: { ...(hostFeatures.edge ? { method: "POST", path: `${paths.api(w.rid)}/access-requests` } : {}), body: { role: "viewer | editor", message: "string" }, capability: "workspace.requestaccess", requires: "an authenticated principal" },
     };
-    const identity = { id: urnFor("workspace", w.rid), rid: w.rid, canonicalPath: paths.workspace(w.slug ?? w.rid), permalinkPath: paths.workspace(w.rid), resolvedFromAlias: found.viaAlias };
+    // A slug is derived from the workspace's name: only those who may read it are given it (an outsider holding the
+    // id, or a former slug, is told the permalink).
+    const identity = { id: urnFor("workspace", w.rid), rid: w.rid, canonicalPath: paths.workspace(atLeast(level, "read") ? (w.slug ?? w.rid) : w.rid), permalinkPath: paths.workspace(w.rid), resolvedFromAlias: found.viaAlias };
     if (!atLeast(level, "read")) return { status: "access_required" as const, protocol: DISCOVERY_PROTOCOL, identity, access };
     const canvasCount = await ctx.db.count(canvases, { workspaceRid: w.rid });
     const objectCount = await ctx.db.count(objects, { workspaceRid: w.rid });
@@ -347,6 +349,13 @@ export const importWorkspace = app.mutation({
     for (const x of [...list(doc.sessions), ...list(doc.decisions), ...list(doc.commitments)]) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A session, decision or commitment belongs to another workspace.");
     for (const x of list(doc.packageInstances)) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A package instance belongs to another workspace.");
     for (const x of list(doc.decisionConsumers)) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A decision consumer belongs to another workspace.");
+    // Relationships and history restore this workspace's own records only: an export never carries another
+    // workspace's, so one that does is not an export of this workspace (it would write into that one).
+    for (const x of list(doc.relationships)) if (x.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A relationship belongs to another workspace.");
+    for (const h of list(doc.history)) if (h.workspaceRid !== src.rid) fail("INVALID_ARGUMENT", "A history entry belongs to another workspace.");
+    // A consumer is recorded against one of this workspace's decisions, carried in the same document.
+    const decisionRids = new Set(list(doc.decisions).map((d: any) => d.rid));
+    for (const x of list(doc.decisionConsumers)) if (!decisionRids.has(x.decisionRid)) fail("INVALID_ARGUMENT", "A decision consumer names a decision this document does not carry.");
     let slug: string | undefined;
     if (keepSlug !== false && typeof src.slug === "string") slug = (await uniqueSlug(ctx, src.slug)) === src.slug ? src.slug : undefined;
     const now = Date.now();

@@ -264,3 +264,59 @@ test("portability: export from one deployment, import into another — same iden
     await b.close();
   }
 });
+
+test("import: a document can only restore its own workspace; nothing in it lands in, or points into, another one", async () => {
+  const t = await createTestApp();
+  try {
+    // Ada's private workspace, which Lin can name (its rid) but not read.
+    const { ws: victim, canvas } = await seed(t);
+    await t.as("ada").mutation(api.objects.create, { ref: victim.rid, canvas: canvas.rid, type: "note", x: 0, y: 0, content: { text: "board only" } });
+    const before = (await t.as("ada").query(api.workspaces.history, { ref: victim.rid })).items.length;
+    // Lin exports her own workspace and re-imports it under a fresh rid with planted records.
+    const own = await t.as("lin").mutation(api.workspaces.create, { name: "Lin's", visibility: "private" });
+    const base = await t.as("lin").query(api.workspaces.exportWorkspace, { ref: own.rid });
+    // Every id in the document gets a per-attempt suffix, so each attempt is a new, otherwise valid workspace.
+    const ids = new Set<string>();
+    const walk = (v: any): void => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (typeof x === "string" && (k === "rid" || k === "id" || k.endsWith("Rid"))) ids.add(x); else walk(x); } };
+    walk(base);
+    const fresh = (tag: string) => {
+      let text = JSON.stringify(base);
+      for (const id of [...ids].sort((a, b) => b.length - a.length)) text = text.split(`"${id}"`).join(`"${id === own.rid ? "ws_planted" : id}${tag}"`).split(`:${id}"`).join(`:${id === own.rid ? "ws_planted" : id}${tag}"`);
+      const d = JSON.parse(text);
+      d.workspace.slug = `planted-${tag}`; d.identity.slug = `planted-${tag}`; d.identity.aliases = [];
+      return d;
+    };
+    const forged = { id: "ada", type: "user", displayName: "Ada Lovelace" };
+    const plants: Array<[string, (d: any) => void]> = [
+      ["history into another workspace", (d) => d.history.push({ ...d.history[0], workspaceRid: victim.rid, op: "workspace.deleted", actor: forged, resource: { kind: "workspace", rid: victim.rid } })],
+      ["a relationship into another workspace", (d) => d.relationships.push({ rid: "rel_planted1", workspaceRid: victim.rid, from: "obj_a", to: "obj_b", kind: "references", createdAt: 1, createdBy: forged })],
+      ["a consumer of a decision it does not carry", (d) => d.decisionConsumers.push({ key: "k_planted", workspaceRid: d.workspace.rid, decisionRid: "dec_elsewhere", consumer: "x", lastReadRevision: 1, recordedAt: 1 })],
+    ];
+    let i = 0;
+    for (const [what, plant] of plants) {
+      const d = fresh(String(i++)); plant(d);
+      await assert.rejects(t.as("lin").mutation(api.workspaces.importWorkspace, { document: d }), (e: any) => e.code === "INVALID_ARGUMENT", what);
+    }
+    const after = await t.as("ada").query(api.workspaces.history, { ref: victim.rid });
+    assert.equal(after.items.length, before, "the victim's history is untouched");
+    assert.equal((await t.as("ada").query(api.relationships.list, { ref: victim.rid })).relationships.length, 0, "and its relationships");
+    // The unmodified document still imports.
+    assert.equal((await t.as("lin").mutation(api.workspaces.importWorkspace, { document: fresh("ok") })).rid, "ws_plantedok");
+  } finally { await t.close(); }
+});
+
+test("discovery: someone who cannot read a private workspace learns its id, never its name-derived address", async () => {
+  const t = await createTestApp();
+  try {
+    const { ws } = await seed(t);
+    await t.as("ada").mutation(api.workspaces.update, { ref: ws.rid, slug: "acquire-initech" });
+    const outsider = await t.as("lin").query(api.workspaces.describe, { ref: ws.rid });
+    assert.equal(outsider.status, "access_required");
+    assert.equal(outsider.identity!.canonicalPath, outsider.identity!.permalinkPath, "only the permalink");
+    assert.doesNotMatch(JSON.stringify(outsider), /initech|launch-plan/, "neither the current slug nor a former one");
+    const viaOld = await t.as("lin").query(api.workspaces.describe, { ref: "launch-plan" });
+    assert.doesNotMatch(viaOld.identity!.canonicalPath, /initech/, "a former slug does not lead an outsider to the new one");
+    const owner = await t.as("ada").query(api.workspaces.describe, { ref: ws.rid });
+    assert.match(owner.identity!.canonicalPath, /acquire-initech/, "readers keep the readable address");
+  } finally { await t.close(); }
+});
