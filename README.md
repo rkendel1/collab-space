@@ -31,8 +31,8 @@ to that FeltDB instead of local state.
 ## Test it
 
 ```bash
-npm test               # domain, concurrency, collaboration, continuity, package and model tests on an isolated FeltDB (47)
-npm run test:e2e       # build; HTTP (7); package built in isolation (1); browser (5); two sessions (6); continuity (1)
+npm test               # domain, concurrency, collaboration, continuity, package, feature and model tests on an isolated FeltDB (75)
+npm run test:e2e       # build; HTTP (7); package built in isolation (1); browser (5); two sessions (6); continuity (1); canvas (5); features (8, two of them need stand-ins)
 npm run check:stack-ui # stack-ui conformance over rendered screens, CSS and source (needs the dev server; docs/STACK-UI.md)
 npm run test:container # after building the image (docs/DEPLOYMENT.md): container restart and replacement keep state
 npm run typecheck
@@ -48,6 +48,9 @@ npm run typecheck
   your edit and lets you choose what to save. **Work** opens the panel beside the canvas: sessions, decisions
   (proposed, then explicitly accepted), commitments, and My work. **App** adds a running web app by its address,
   or a package from its artifact's manifest.
+- **Working together:** upload images and files, @mention people in comments, run a shared timer or a vote,
+  start a video call, ask AI to suggest, summarize or group notes, and send items to Slack or Jira
+  ([docs/FEATURES.md](docs/FEATURES.md), including what the operator has to configure).
 - **Agents:** `GET /.well-known/collab-space`, then `GET /w/{ref}` with `Accept: application/json`. To pick up
   where things stand, `GET /v1/workspaces/{ref}/continuity`, then `?since=<seq>` on later visits. See
   [docs/API.md](docs/API.md).

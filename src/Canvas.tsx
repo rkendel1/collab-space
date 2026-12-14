@@ -20,6 +20,10 @@ import { ObjectView } from "./canvas/ObjectView";
 import { CommentThread, Minimap, Search } from "./canvas/Panels";
 import { Toolbar, type Pen, type Tool } from "./canvas/Toolbar";
 import type { Template } from "./canvas/templates";
+import { AssistDialog, type Group } from "./collab/Assist";
+import { ConnectDialog, type Issue } from "./collab/Connect";
+import { Facilitation, useVote } from "./collab/Facilitation";
+import { useFileLinks, useUpload } from "./collab/uploads";
 import { isReply, who, type Actor, type Box, type LinkSpec, type Obj, type Point, type Rel, type Spec, type View } from "./canvas/types";
 import { snapshot, staleOf, useBoard, type Patch, type Step } from "./canvas/useBoard";
 import { useCursorSender, useRemoteCursors, type Activity, type PresenceState } from "./presence";
@@ -37,7 +41,7 @@ type Gesture =
 type Participant = { lease: string; principalId: string; type: string; displayName: string; color: string; connection: string; canvasRid: string | null; activity: string; objectRid: string | null };
 /** A refused write the user decides about: what was tried, what is there now, and the ways forward. */
 type Notice = { rid: string; text: string; actions: { label: string; run: () => void }[] };
-type Dialogs = { kind: "link" | "image" } | { kind: "app"; manifest?: string } | { kind: "item-link"; rid: string } | null;
+type Dialogs = { kind: "link" | "image" } | { kind: "app"; manifest?: string } | { kind: "assist" } | { kind: "connect" } | { kind: "item-link"; rid: string } | null;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const GRID = 24;
@@ -59,13 +63,15 @@ interface CanvasProps {
   /** Whether live presence and cursors run here (the host provides them, and the viewer is signed in). */
   presence: boolean;
   focusObject?: string;
+  /** Uploads, AI, Slack and Jira, timer, votes and mentions: offered by FeltKit's runtime only. */
+  extras: boolean;
   connection: string;
   participants: Participant[];
   onActivity: (s: PresenceState) => void;
   onError: (e: unknown) => void;
 }
 
-export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presence, focusObject, connection, participants, onActivity, onError }: CanvasProps) {
+export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presence, focusObject, extras, connection, participants, onActivity, onError }: CanvasProps) {
   const ref = workspace.slug ?? workspace.rid;
   const state = useQueryState(api.objects.onCanvas, { ref: workspace.rid, canvas: canvas.rid });
   const relState = useQueryState(api.relationships.onCanvas, { ref: workspace.rid, canvas: canvas.rid });
@@ -107,6 +113,12 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
   const written = useRef<Record<string, Obj>>({});
 
   const records = (state.data ?? []) as Obj[];
+  const fileLinks = useFileLinks(workspace.rid, records, extras && signedIn);
+  const upload = useUpload(workspace.rid);
+  const picker = useRef<HTMLInputElement>(null);
+  const vote = useVote(workspace.rid, canvas.rid, extras, onError);
+  const [starting, setStarting] = useState<"timer" | "vote" | null>(null);
+  const people = useQueryState(api.mentions.members, extras && canWrite ? { ref: workspace.rid } : "skip");
   const objects = useMemo(() => records.map((o) => ({ ...o, ...drafts[o.rid] })), [records, drafts]);
   const shown = useMemo(() => objects.filter((o) => !isReply(o)), [objects]);
   const rels = (relState.data ?? []) as Rel[];
@@ -488,6 +500,69 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
     } else void add("note", { text: value.slice(0, 10_000), color: "yellow" }, DEFAULT_SIZE.note, at);
   };
 
+  /** Uploads files and places them side by side from a point. */
+  const addFiles = async (files: File[], at: Point) => {
+    let x = at.x;
+    const made: string[] = [];
+    for (const file of files.slice(0, 20)) {
+      try {
+        const u = await upload(file);
+        const [o] = await create([{ type: u.type, x: Math.round(x - (made.length ? 0 : u.size.w / 2)), y: Math.round(at.y - u.size.h / 2), ...u.size, content: u.content }]);
+        if (o) (made.push(o.rid), (x = o.x + o.w + GRID));
+      } catch (e) {
+        onError(e);
+      }
+    }
+    if (made.length) select(made);
+  };
+
+  /** Where new material goes: under what is already there. */
+  const below = (): Point => {
+    const c = middle();
+    const extent = shown.length ? bounds(shown) : null;
+    return extent ? { x: Math.round(extent.x), y: Math.round(extent.y + extent.h + 80) } : { x: Math.round(c.x), y: Math.round(c.y) };
+  };
+  const addSuggestions = async (notes: string[]) => {
+    const at = below();
+    const size = DEFAULT_SIZE.note;
+    const made = await create(notes.map((text, i) => ({ type: "note" as const, x: at.x + (i % 5) * (size.w + GRID), y: at.y + Math.floor(i / 5) * (size.h + GRID), ...size, content: { text, color: "purple" } })));
+    if (made.length) (select(made.map((o) => o.rid)), fitBox(bounds(made), 1));
+  };
+  const addSummary = async (text: string) => {
+    const at = below();
+    const [o] = await create([{ type: "text", ...at, w: 480, h: Math.min(600, 80 + Math.ceil(text.length / 50) * 24), content: { text } }]);
+    if (o) (select([o.rid]), fitBox(o, 1));
+  };
+  /** One frame per theme, its items moved into it in a column. */
+  const arrangeGroups = async (groups: Group[]) => {
+    const at = below();
+    const moves: { rid: string; patch: Draft; base: number }[] = [];
+    let x = at.x;
+    const framed = groups.map((g) => {
+      const items = g.objects.map((rid) => latest(rid)).filter((o): o is Obj => Boolean(o) && !o!.content.locked);
+      const width = Math.max(DEFAULT_SIZE.note.w, ...items.map((o) => o.w)) + GRID * 2;
+      let y = at.y + GRID * 2;
+      for (const o of items) {
+        moves.push({ rid: o.rid, patch: { x: x + GRID, y }, base: baseOf(o) });
+        y += o.h + GRID;
+      }
+      const frame = { type: "frame" as const, x, y: at.y, w: width, h: y - at.y, content: { title: g.title } };
+      x += width + GRID * 2;
+      return frame;
+    });
+    await create(framed);
+    setDrafts((d) => ({ ...d, ...Object.fromEntries(moves.map((m) => [m.rid, m.patch])) }));
+    await commitAll(moves, "grouping them");
+    fitBox({ x: at.x, y: at.y, w: x - at.x, h: Math.max(...framed.map((f) => f.h)) }, 1);
+  };
+  const importIssue = async (issue: Issue) => {
+    const size = DEFAULT_SIZE.card;
+    const c = middle();
+    const spot = freeSpot(shown.filter((o) => o.type !== "frame"), Math.round(c.x - size.w / 2), Math.round(c.y - size.h / 2), size.w, size.h);
+    const [o] = await create([{ type: "card", ...spot, ...size, content: { title: `${issue.key} ${issue.title}`.slice(0, 200), body: `${issue.status} · ${issue.assignee}`, link: issue.url } }]);
+    if (o) select([o.rid]);
+  };
+
   const group = (on: boolean) => patchContent(selection, { group: on ? newGroup() : undefined });
   const restack = (front: boolean) => {
     const zs = records.map((o) => o.z);
@@ -608,6 +683,8 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
     };
     const onPaste = (e: ClipboardEvent) => {
       if (!canWrite || busy() || typing(e)) return;
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (files.length && extras) return void (e.preventDefault(), void addFiles(files, middle()));
       const text = e.clipboardData?.getData("text/plain");
       if (!text) return;
       e.preventDefault();
@@ -860,6 +937,48 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
           onStamp={(emoji) => void add("stamp", { emoji })}
           onDialog={(kind) => setDialog({ kind })}
           onTemplate={(t) => void useTemplate(t)}
+          extras={
+            extras
+              ? [
+                  { label: "Upload", title: "Upload images and files", run: () => picker.current?.click() },
+                  { label: "AI", title: "Suggest, summarize and group with AI", run: () => setDialog({ kind: "assist" }) },
+                  { label: "Integrations", title: "Slack and Jira", run: () => setDialog({ kind: "connect" }) },
+                  { label: "Timer", title: "Shared countdown timer", run: () => setStarting((v) => (v === "timer" ? null : "timer")) },
+                  { label: "Voting", title: "Dot voting", run: () => setStarting((v) => (v === "vote" ? null : "vote")) },
+                ]
+              : []
+          }
+        />
+      )}
+      {extras && (
+        <>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            data-testid="file-picker"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              if (files.length) void addFiles(files, middle());
+            }}
+          />
+          <Facilitation workspaceRid={workspace.rid} canvasRid={canvas.rid} canWrite={canWrite} round={vote.round} onVote={vote.run} onError={onError} menu={starting} onMenu={setStarting} />
+        </>
+      )}
+      {dialog?.kind === "assist" && (
+        <AssistDialog workspaceRid={workspace.rid} canvasRid={canvas.rid} selection={selection} onNotes={(n) => void addSuggestions(n)} onSummary={(t) => void addSummary(t)} onGroups={(g) => void arrangeGroups(g)} onClose={() => setDialog(null)} onError={onError} />
+      )}
+      {dialog?.kind === "connect" && (
+        <ConnectDialog
+          workspaceRid={workspace.rid}
+          selected={selectedItems}
+          onFiled={(rid, issue) => patchContent([rid], { link: issue.url })}
+          onImport={(issue) => void importIssue(issue)}
+          onRefresh={(rid, issue) => latest(rid)?.type === "card" && patchContent([rid], { title: `${issue.key} ${issue.title}`.slice(0, 200), body: `${issue.status} · ${issue.assignee}` })}
+          onClose={() => setDialog(null)}
+          onError={onError}
         />
       )}
       <div className="collab-space-canvas__zoom" role="group" aria-label="Zoom">
@@ -906,6 +1025,7 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
           root={comment}
           replies={records.filter((o) => o.content.parent === comment.rid).sort((a, b) => a.createdAt - b.createdAt)}
           canWrite={canWrite}
+          people={(people.data ?? []).map((p: { name: string }) => p.name)}
           onSave={(text) => patchContent([comment.rid], { text })}
           onReply={(text) => void create([{ type: "comment", x: comment.x, y: comment.y, w: comment.w, h: comment.h, content: { text, parent: comment.rid } }])}
           onResolve={() => patchContent([comment.rid], { resolved: !comment.content.resolved })}
@@ -971,6 +1091,7 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
           e.preventDefault();
           const file = droppedFile(e);
           if (file) void file.text().then((manifest) => setDialog({ kind: "app", manifest }));
+          else if (extras && e.dataTransfer.files.length) void addFiles([...e.dataTransfer.files], toWorld(e.clientX, e.clientY));
           else pasteText(e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain"), toWorld(e.clientX, e.clientY));
         }}
         style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${GRID * view.zoom}px ${GRID * view.zoom}px` }}
@@ -991,6 +1112,12 @@ export function Canvas({ workspace, canvas, canvases, canWrite, signedIn, presen
               onChange={(content) => editBase.current?.rid === o.rid && (editBase.current.value = content)}
               onSave={(content) => finishEditing(records.find((r) => r.rid === o.rid) ?? o, content)}
               onFollow={follow}
+              fileUrl={typeof o.content.file === "string" ? fileLinks[o.content.file] : undefined}
+              vote={
+                vote.round && signedIn && o.type !== "frame" && o.type !== "comment"
+                  ? { mine: vote.round.mine[o.rid] ?? 0, total: vote.round.totals ? (vote.round.totals[o.rid] ?? 0) : null, left: vote.round.votesPerPerson - vote.round.used, cast: (delta) => vote.cast(o.rid, delta) }
+                  : undefined
+              }
             />
           ))}
           <Connectors rels={rels} boxes={boxes} selected={selectedRel} preview={tool === "select" || tool === "connect" ? preview : null} />

@@ -100,7 +100,7 @@ export function effectiveLevel(
 
 /* ------------------------------------------------------------------ objects */
 
-export const OBJECT_TYPES = ["note", "link", "image", "card", "app", "shape", "text", "frame", "draw", "stamp", "table", "embed", "comment"] as const;
+export const OBJECT_TYPES = ["note", "link", "image", "card", "app", "shape", "text", "frame", "draw", "stamp", "table", "embed", "comment", "file"] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
 export const APP_STATUSES = ["placeholder", "stopped", "starting", "running", "failed"] as const;
@@ -122,6 +122,7 @@ export const DEFAULT_SIZE: Record<ObjectType, { w: number; h: number }> = {
   table: { w: 420, h: 160 },
   embed: { w: 640, h: 420 },
   comment: { w: 40, h: 40 },
+  file: { w: 280, h: 72 },
 };
 
 export const NOTE_COLORS = ["yellow", "blue", "green", "pink", "purple", "gray", "red", "orange", "white", "black"] as const;
@@ -227,6 +228,15 @@ function normalizeCommon(c: Record<string, unknown>): { content: Record<string, 
   return { content: out };
 }
 
+/** What an item records about an uploaded file. The bytes are the host's (feltkit/media.ts). */
+function uploadOf(c: Record<string, unknown>): Record<string, unknown> | null {
+  const file = str(c.file, 200, true);
+  const name = str(c.name, 255, true);
+  const contentType = str(c.contentType, 127, false);
+  if (!file || !name || contentType === null || typeof c.size !== "number" || !(c.size >= 0)) return null;
+  return { file, name, contentType: contentType ?? "application/octet-stream", size: c.size };
+}
+
 /** An optional value from a fixed list: undefined when absent, null when it is not on the list. */
 function oneOf(value: unknown, allowed: readonly string[]): string | null | undefined {
   if (value === undefined || value === null) return undefined;
@@ -258,10 +268,19 @@ function normalizeTyped(type: ObjectType, raw: unknown): { content: Record<strin
       return { content: { url: c.url, title: title ?? "" } };
     }
     case "image": {
-      if (!isHttpUrl(c.src)) return { problem: "An image reference's src is an http(s) URL. (Uploads arrive in a later slice.)" };
       const alt = str(c.alt, 500, false);
       if (alt === null) return { problem: "An image's alt text is at most 500 characters." };
+      // An uploaded picture names its file; otherwise the picture is at an address.
+      if (c.file !== undefined) {
+        const upload = uploadOf(c);
+        return upload ? { content: { ...upload, alt: alt ?? "" } } : { problem: "An uploaded image has a file id, name, contentType and size." };
+      }
+      if (!isHttpUrl(c.src)) return { problem: "An image's src is an http(s) URL, or it names an uploaded file." };
       return { content: { src: c.src, alt: alt ?? "" } };
+    }
+    case "file": {
+      const upload = uploadOf(c);
+      return upload ? { content: upload } : { problem: "A file item has a file id, name, contentType and size." };
     }
     case "app": {
       // A package instance on the canvas (ADR 016): the canvas object only *shows* the workspace's instance
@@ -380,7 +399,9 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
     case "link":
       return `${content.title || content.url}`;
     case "image":
-      return `${content.alt || "image"} (${content.src})`;
+      return `${content.alt || "image"} (${content.src ?? content.name})`;
+    case "file":
+      return `file ${content.name}`;
     case "app":
       return `application ${content.appId}@${content.appVersion} (${content.status})`;
     case "shape":

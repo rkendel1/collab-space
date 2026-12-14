@@ -5,6 +5,7 @@
 import { fail, s } from "@feltdb/feltkit";
 import { DEFAULT_SIZE, OBJECT_TYPES, atLeast, decideUpdate, geometryProblem, initialRevisions, normalizeContent, paths, summarize, urnFor, type ObjectType } from "../shared/model.js";
 import { type Out, changeOut, objectOut } from "./_contracts.js";
+import { hostFeatures } from "./_host.js";
 import { app, canvases, changes, objects, packageInstances, workspaces } from "./app.js";
 import { actorOf, clampLimit, levelOn, newRid, pick, presentChange, record, requireWorkspace, strip, insertDoc, removeConnectors } from "./_access.js";
 
@@ -14,6 +15,11 @@ async function checkReferences(ctx: any, workspaceRid: string, content: Record<s
   if (typeof content.parent === "string") {
     const [parent] = await ctx.db.find(objects, { rid: content.parent }, { limit: 1 });
     if (!parent || parent.workspaceRid !== workspaceRid || parent.type !== "comment") fail("INVALID_ARGUMENT", `No comment ${content.parent} in this workspace.`);
+  }
+  // An uploaded file is one of this workspace's own.
+  if (typeof content.file === "string") {
+    if (!hostFeatures.media) fail("FAILED_PRECONDITION", "This installation does not take uploaded files.");
+    await hostFeatures.media.check(ctx, workspaceRid, content.file);
   }
   if (typeof content.instance !== "string") return;
   const [pi] = await ctx.db.find(packageInstances, { rid: content.instance }, { limit: 1 });
@@ -115,6 +121,7 @@ export const create = app.mutation({
     const rid = await newRid(ctx, "object");
     const o = await insertDoc(ctx, objects, { rid, workspaceRid: w.rid, canvasRid: c.rid, type: args.type, ...geo, z: (top.records[0]?.z ?? 0) + 1, content: normalized.content, revision: 1, revs: initialRevisions(1), createdAt: now, createdBy: by, updatedAt: now, updatedBy: by });
     await record(ctx, w.rid, "object.created", { kind: "object", rid }, undefined, o, { toRevision: 1 });
+    if (o.type === "comment") await hostFeatures.mentions?.onComment(ctx, w, o, "");
     return presentObject(o, w.slug ?? w.rid);
   },
 });
@@ -184,6 +191,7 @@ export const update = app.mutation({
     const changed = decision.fields;
     const next = await ctx.db.patch(objects, o.id, { ...pick(requested, changed), revision: decision.revision, revs: decision.revs, updatedAt: Date.now(), updatedBy: actorOf(ctx) });
     await record(ctx, w.rid, "object.updated", { kind: "object", rid: o.rid }, pick(o, changed), pick(next, changed), { fromRevision: o.revision, toRevision: decision.revision, fields: changed });
+    if (o.type === "comment" && changed.includes("content")) await hostFeatures.mentions?.onComment(ctx, w, next, String((o.content as any).text ?? ""));
     return presentObject(next, ref);
   },
 });

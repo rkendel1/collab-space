@@ -28,8 +28,8 @@ const OUT = resolve(outArg > 0 ? process.argv[outArg + 1] : join(PROJECT, "dist-
 
 /** The artifact's backend: every module is a symlink to the FeltKit project's, except the host adapter and host module. */
 export const ARTIFACT_OWN = ["host.ts"];
-/** FeltKit-only modules: not in the artifact (presence: no host interface). host.ts is each project's own host module. */
-export const FELTKIT_ONLY = ["presence.ts"];
+/** FeltKit-only modules: not in the artifact (no host interface for presence, channels, files or the inbox). host.ts is each project's own host module. */
+export const FELTKIT_ONLY = ["presence.ts", "media.ts", "mentions.ts", "facilitation.ts", "calls.ts", "integrations.ts", "ai.ts"];
 
 function fail(message) {
   console.error(`build-artifact: ${message}`);

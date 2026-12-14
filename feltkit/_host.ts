@@ -23,7 +23,11 @@ export const hostFeatures: {
   host: HostKind | null;
   presence: { endIfNoAccess: (ctx: any, workspace: { rid: string; ownerId: string; visibility: string }, principalId: string) => Promise<number> } | null;
   edge: boolean;
-} = { host: null, presence: null, edge: false };
+  /** Uploaded files (feltkit/media.ts): refuses content naming a file that is not this workspace's. */
+  media: { check: (ctx: any, workspaceRid: string, fileId: string) => Promise<void> } | null;
+  /** Tells people they were mentioned or answered in a comment (feltkit/mentions.ts). */
+  mentions: { onComment: (ctx: any, workspace: any, comment: any, previousText: string) => Promise<void> } | null;
+} = { host: null, presence: null, edge: false, media: null, mentions: null };
 
 
 /**

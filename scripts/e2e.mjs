@@ -102,5 +102,6 @@ step("browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/
 step("multiplayer browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/collab.e2e.mjs"], { E2E_BASE_URL: BASE });
 step("continuity browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/continuity.e2e.mjs"], { E2E_BASE_URL: BASE });
 step("canvas browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/canvas.e2e.mjs"], { E2E_BASE_URL: BASE });
+step("features browser e2e", process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/features.e2e.mjs"], { E2E_BASE_URL: BASE });
 console.log("\n✓ end-to-end acceptance passed");
 process.exit(0); // the development server child would otherwise keep this process alive; exit stops it

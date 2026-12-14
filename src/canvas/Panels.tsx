@@ -40,9 +40,12 @@ export function Search({ objects, summary, onGo, onClose }: { objects: Obj[]; su
   );
 }
 
-export function CommentThread({ root, replies, canWrite, onSave, onReply, onResolve, onDelete, onClose }: { root: Obj; replies: Obj[]; canWrite: boolean; onSave: (text: string) => void; onReply: (text: string) => void; onResolve: () => void; onDelete: () => void; onClose: () => void }) {
+export function CommentThread({ root, replies, canWrite, people = [], onSave, onReply, onResolve, onDelete, onClose }: { root: Obj; replies: Obj[]; canWrite: boolean; people?: string[]; onSave: (text: string) => void; onReply: (text: string) => void; onResolve: () => void; onDelete: () => void; onClose: () => void }) {
   const [text, setText] = useState("");
   const starting = !root.content.text;
+  // "@" and the start of a name at the end of the text offers the people it may mean.
+  const typed = /(^|\s)@([^@\n]{0,40})$/.exec(text)?.[2];
+  const suggestions = typed === undefined ? [] : people.filter((n) => n.toLowerCase().startsWith(typed.toLowerCase()) && n.toLowerCase() !== typed.trim().toLowerCase()).slice(0, 6);
   const send = () => {
     const value = text.trim();
     if (!value) return;
@@ -61,6 +64,13 @@ export function CommentThread({ root, replies, canWrite, onSave, onReply, onReso
       {canWrite && (
         <>
           <TextField id="comment-text" label={starting ? "Comment" : "Reply"} multiline rows={3} value={text} onChange={setText} maxlength={4000} />
+          {suggestions.length > 0 && (
+            <div className="collab-space-row" role="group" aria-label="Mention">
+              {suggestions.map((n) => (
+                <Button key={n} size="sm" label={`@${n}`} onClick={() => setText((t) => `${t.slice(0, t.length - typed!.length)}${n} `)} />
+              ))}
+            </div>
+          )}
           <div className="collab-space-row">
             <Button size="sm" variant="primary" label={starting ? "Post comment" : "Post reply"} onClick={send} />
             {!starting && <Button size="sm" label={root.content.resolved ? "Reopen" : "Resolve"} onClick={onResolve} />}

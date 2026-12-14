@@ -4,6 +4,7 @@ import { Button, Checkbox, ConfirmAction, Dialog, EmptyState, Form, Loading, Pag
 import { api } from "../feltkit/_generated/api";
 import { atLeast, participantPaint, paths, type AccessLevel } from "../shared/model";
 import { Canvas } from "./Canvas";
+import { Call } from "./collab/Call";
 import { usePresence, useParticipants, type PresenceState } from "./presence";
 import { useHostFeatures } from "./host";
 import { WorkPanel, useWorkPanelState, type Detail } from "./Work";
@@ -90,6 +91,8 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo, o
   // Presence exists where the host provides it (FeltKit); an AppBoundry host has none (host:features, ADR 019).
   const features = useHostFeatures();
   const hasPresence = Boolean(features?.presence);
+  // Calls, uploads, AI, integrations, facilitation and mentions run on FeltKit's runtime only (ADR 019).
+  const extras = features?.host === "feltkit";
   const presenceOn = signedIn && Boolean(ws.data) && hasPresence;
   const { connection, lease, live } = usePresence(wsRid, presenceOn, activity);
   const people = useParticipants(wsRid, presenceOn);
@@ -159,7 +162,13 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo, o
         <Button label={level === "admin" ? "Share / invite" : "Share"} attrs={{ "aria-expanded": shareOpen ? "true" : "false" }} onClick={() => setShareOpen((v) => !v)} />
       </div>
       <div className="collab-space-workspace__body">
-        <Canvas key={current.rid} workspace={w} canvas={current} canvases={list} canWrite={canWrite} signedIn={signedIn} presence={presenceOn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
+        {/* Over the board, not in the bar: the call outlives a change of canvas, and the bar has no room for it. */}
+        {extras && principalId && (
+          <div className="collab-space-calldock">
+            <Call workspaceRid={w.rid} principalId={principalId} onError={onError} />
+          </div>
+        )}
+        <Canvas key={current.rid} workspace={w} canvas={current} canvases={list} canWrite={canWrite} signedIn={signedIn} presence={presenceOn} focusObject={route.object} extras={extras} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
         {work.open && (
           <WorkPanel
             workspace={w}

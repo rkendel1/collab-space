@@ -30,10 +30,13 @@ export const app = feltkit({
   description: "A portable collaborative workspace: addressable spaces, canvases and objects that people and independent agents can discover and use.",
   roles: {
     // People: create workspaces, edit where a workspace grants them write, share what they own, ask for access.
-    member: ["workspaces.*"],
+    // files, notifications (their own inbox), integrations and the model are used through this app's functions, which
+    // check the workspace first. Members and agents never get notifications.send: the application sends. FeltKit records
+    // each model generation as a task of the person who asked, which needs feltkit.agent.write.
+    member: ["workspaces.*", "files.read", "files.write", "notifications.read", "notifications.update", "integrations.use", "feltkit.agent.write"],
     // Agents are participants, never owners: they cannot create workspaces. What they may read or change in a
     // given workspace is decided by that workspace's grants (feltkit/_access.ts), checked on every call.
-    agent: ["workspaces.read", "workspaces.write", "workspaces.request"],
+    agent: ["workspaces.read", "workspaces.write", "workspaces.request", "files.read", "files.write", "notifications.read", "notifications.update"],
     // Operators of a deployment (Studio in production). Grants no workspace content.
     admin: ["feltkit.operations.*"],
   },
@@ -66,6 +69,8 @@ export const app = feltkit({
     { name: "decisions.list", versions: "1", optional: true, purpose: "Read a Meetings decision to promote it, and read it again to check it." },
     { name: "meetings.context", versions: "1", optional: true, purpose: "Read a meeting's decisions, source lines and evidence to offer them for promotion." },
   ],
+  // Uploads, the mention inbox and the environment's model (AI features) are FeltKit's runtime's, like the edge.
+  ...(EDGE ? { services: { files: { maxBytes: 10 * 1024 * 1024 }, notifications: { types: ["mention", "reply"] }, intelligence: true } } : {}),
   // The discovery/REST edge runs where FeltKit runs it. Not in the artifact: see EDGE above.
   ...(EDGE ? {
     components: {

@@ -177,8 +177,8 @@ Object types and their content, and how relationships are drawn as connectors, a
 
 ## 5. AppPort and MCP
 
-FeltKit publishes Collab Space's **70 capabilities** from the same functions, counted in the live manifest
-(2026-12-10):
+FeltKit publishes Collab Space's **79 capabilities** from the same functions, counted in the live manifest
+(2026-12-14):
 
 | Namespace | Count |
 |---|---|
@@ -193,8 +193,13 @@ FeltKit publishes Collab Space's **70 capabilities** from the same functions, co
 | `promotion.*` | 3 (Slice 4) |
 | `relationship.*` | 4 |
 | `record.history` | 1 |
+| `host.*` | 1 |
+| `vote.*` | 3 ([FEATURES.md](FEATURES.md)) |
+| `timer.*` | 2 |
+| `call.participants` | 1 |
+| `notification.list` | 1 |
 
-The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 84 in all. Agents get the same
+The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 92 in all. Agents get the same
 revision checks, grant scoping and revocation through every interface. There is no separate agent endpoint:
 
 - the manifest is at `/appport/manifest`, and discovery at `/.well-known/appport`;

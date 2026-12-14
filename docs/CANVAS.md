@@ -42,13 +42,15 @@ The frame is sandboxed. A page of this deployment's own origin is framed without
 the signed-in person. Sites that send `X-Frame-Options` or `frame-ancestors` show blank; **Open** still works.
 Everyone who views the canvas loads the embedded address.
 
+Uploads, AI, Slack and Jira, the timer, voting, video calls and @mentions are in [FEATURES.md](FEATURES.md).
+
 ## Not here (compared with Miro)
 
-- Integrations with other services (Jira, Slack, Drive and so on).
-- Image and file upload: images are by address.
-- Voting sessions, a shared timer, video calls, AI features.
-- @mentions and notifications.
+- Integrations other than Slack and Jira (Drive, Teams and so on), and anything coming back from them
+  automatically: an imported Jira card is refreshed when you ask.
+- Mentions by e-mail or in Slack: they appear in the in-app list.
+- Screen sharing or recording in calls; calls of more than eight people.
 - Connector ends that are not attached to an item (use the line or arrow drawing tools).
 - Resizing several items at once, free rotation (45° steps only), alignment guides.
-- Exports name embedded apps, links and images instead of picturing them.
+- Exports name embedded apps, links, images and files instead of picturing them.
 - Search covers the current canvas.

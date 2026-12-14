@@ -2,6 +2,7 @@
 import React, { useRef, useState } from "react";
 import { Button, StatusIndicator } from "@stack-ui/react";
 import { participantPaint, type ShapeKind } from "../../shared/model";
+import { fileSize } from "../collab/uploads";
 import { isOpenShape, shapePath, tableRows } from "./shapes";
 import { who, type Obj } from "./types";
 
@@ -25,9 +26,13 @@ export interface ObjectViewProps {
   onChange: (content: Record<string, unknown>) => void;
   onSave: (content: Record<string, unknown>) => void;
   onFollow: (link: string) => void;
+  /** Where to download this item's uploaded file, once known. */
+  fileUrl?: string;
+  /** The open or closed vote, for this item: the caller's own votes, and everyone's once closed. */
+  vote?: { mine: number; total: number | null; left: number; cast: (delta: number) => void };
 }
 
-export function ObjectView({ o, selected, primary, editing, conflicted, canWrite, remote, replies, instance, onChange, onSave, onFollow }: ObjectViewProps) {
+export function ObjectView({ o, selected, primary, editing, conflicted, canWrite, remote, replies, instance, onChange, onSave, onFollow, fileUrl, vote }: ObjectViewProps) {
   const c = o.content;
   const color: string | undefined = PAPER.has(o.type) ? (c.color ?? (o.type === "note" ? "yellow" : undefined)) : undefined;
   const first = remote[0];
@@ -124,7 +129,19 @@ export function ObjectView({ o, selected, primary, editing, conflicted, canWrite
           </a>
         </div>
       )}
-      {o.type === "image" && <img className="image" src={c.src} alt={c.alt ?? ""} draggable={false} referrerPolicy="no-referrer" />}
+      {o.type === "image" &&
+        (!c.file || fileUrl ? <img className="image" src={c.file ? fileUrl : c.src} alt={c.alt ?? ""} draggable={false} referrerPolicy="no-referrer" /> : <div className="collab-space-file__name">{c.name}</div>)}
+      {o.type === "file" && (
+        <div className="collab-space-file">
+          <span className="collab-space-file__name">📄 {c.name}</span>
+          <span className="collab-space-muted">{fileSize(c.size)}</span>
+          {fileUrl && (
+            <a href={fileUrl} download={c.name}>
+              Download
+            </a>
+          )}
+        </div>
+      )}
       {o.type === "embed" && (
         <div className="collab-space-embed">
           <div className="collab-space-embed__head">
@@ -174,6 +191,18 @@ export function ObjectView({ o, selected, primary, editing, conflicted, canWrite
         </div>
       )}
       {c.link && !editing && <Button size="sm" label="↗" className="collab-space-item-link no-drag" attrs={{ "aria-label": "Open link", title: c.link }} onClick={() => onFollow(c.link)} />}
+      {vote && (
+        <div className="collab-space-votes no-drag" data-testid="votes">
+          {vote.total === null ? (
+            <>
+              {vote.mine > 0 && <Button size="sm" label="−" attrs={{ "aria-label": "Take back a vote" }} onClick={() => vote.cast(-1)} />}
+              <Button size="sm" variant={vote.mine ? "primary" : "secondary"} label={vote.mine ? `▲ ${vote.mine}` : "▲"} disabled={vote.left <= 0} attrs={{ "aria-label": "Vote for this", "data-mine": String(vote.mine) }} onClick={() => vote.cast(1)} />
+            </>
+          ) : (
+            vote.total > 0 && <strong data-testid="vote-total">{vote.total} {vote.total === 1 ? "vote" : "votes"}</strong>
+          )}
+        </div>
+      )}
       {locked && <span className="collab-space-lock" title="Locked">🔒</span>}
       {primary && canWrite && !editing && !locked && (
         <>

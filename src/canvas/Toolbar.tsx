@@ -7,7 +7,7 @@ import { TEMPLATES, type Template } from "./templates";
 
 export type Tool = "select" | "connect" | "pen" | "highlighter" | "line" | "arrow";
 export type Pen = { color: string; width: number };
-type Flyout = "shapes" | "draw" | "stamps" | "templates" | null;
+type Flyout = "shapes" | "draw" | "stamps" | "templates" | "more" | null;
 
 export const STAMPS = ["👍", "👎", "❤️", "⭐", "✅", "❌", "❓", "❗", "🔥", "🎉", "💡", "⚠️", "🚀", "👀", "😀", "🤔", "1️⃣", "2️⃣", "3️⃣", "🔴"];
 const words = (s: string) => s.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -32,9 +32,11 @@ export interface ToolbarProps {
   onStamp: (emoji: string) => void;
   onDialog: (kind: "link" | "image" | "app") => void;
   onTemplate: (template: Template) => void;
+  /** Tools this installation offers beyond the canvas itself. */
+  extras?: { label: string; title: string; run: () => void }[];
 }
 
-export function Toolbar({ tool, pen, onTool, onPen, onAdd, onShape, onStamp, onDialog, onTemplate }: ToolbarProps) {
+export function Toolbar({ tool, pen, onTool, onPen, onAdd, onShape, onStamp, onDialog, onTemplate, extras = [] }: ToolbarProps) {
   const [open, setOpen] = useState<Flyout>(null);
   const pick = <T,>(run: (value: T) => void) => (value: T) => (setOpen(null), run(value));
   const button = (label: string, run: () => void, title: string, active = false, expanded?: boolean) => (
@@ -61,6 +63,7 @@ export function Toolbar({ tool, pen, onTool, onPen, onAdd, onShape, onStamp, onD
         {act("Image", () => onDialog("image"), "Image from an address")}
         {act("App", () => onDialog("app"), "Add an application: a web app by its address, or a package artifact")}
         {button("Templates", flyout("templates"), "Start from a template", false, open === "templates")}
+        {extras.length > 0 && button("More", flyout("more"), extras.map((x) => x.label).join(", "), false, open === "more")}
       </div>
       {open === "shapes" && (
         <div className="collab-space-flyout collab-space-flyout--grid" role="group" aria-label="Shapes">
@@ -102,6 +105,13 @@ export function Toolbar({ tool, pen, onTool, onPen, onAdd, onShape, onStamp, onD
         <div className="collab-space-flyout collab-space-flyout--grid" role="group" aria-label="Stamps">
           {STAMPS.map((s) => (
             <Button key={s} size="sm" variant="ghost" label={s} attrs={{ "aria-label": `Stamp ${s}` }} onClick={() => (onTool("select"), pick(onStamp)(s))} />
+          ))}
+        </div>
+      )}
+      {open === "more" && (
+        <div className="collab-space-flyout" role="group" aria-label="More tools">
+          {extras.map((x) => (
+            <Button key={x.label} size="sm" variant="ghost" label={x.label} attrs={{ title: x.title }} onClick={() => (setOpen(null), x.run())} />
           ))}
         </div>
       )}

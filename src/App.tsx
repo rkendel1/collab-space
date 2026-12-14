@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Notifications } from "./collab/Notifications";
+import { useHostFeatures } from "./host";
 import { useConnectionState, useFeltKit, useQueryState, useSession } from "@feltdb/feltkit/react";
 import { Alert, Button, FreshnessLabel, Loading, Select, Shell, readThemePreference, setThemePreference, type ThemePreference } from "@stack-ui/react";
 import { api } from "../feltkit/_generated/api";
@@ -65,6 +67,7 @@ export function App() {
 
   // Back to Workplace, when this deployment names one (WORKPLACE_ORIGIN). The link carries what is on screen,
   // by rid; Workplace re-checks it against this app's own publication (GET /v1/ui) before it keeps it.
+  const features = useHostFeatures();
   const workplace = useQueryState(api.navigation.workplace, {});
   const [here, setHere] = useState<Here>({ surface: "workspaces" });
   const onHere = useCallback((h: Here) => setHere(h), []);
@@ -79,6 +82,7 @@ export function App() {
 
   const account = (
     <div className="collab-space-account">
+      {principal && features?.host === "feltkit" && <Notifications key={principal.id} />}
       <FreshnessLabel freshness={live ? "live" : "unknown"} source={live ? "Changes from anyone appear immediately" : "Connecting to the change stream"} attrs={{ "data-testid": "live" }} />
       {session && session.devUsers.length > 0 && (
         <Select
