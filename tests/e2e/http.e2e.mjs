@@ -151,7 +151,8 @@ test("an independent agent discovers, requests access to, reads and writes a wor
   assert.equal(d.status, 401);
   assert.equal(d.json.status, "access_required");
   assert.equal(d.json.identity.id, ws.id);
-  assert.equal(d.json.identity.canonicalUrl, url);
+  // An outsider is given the permalink, never the slug (which carries the name).
+  assert.equal(d.json.identity.canonicalUrl, `${origin}/w/${ws.rid}`);
   assert.equal(d.text.includes("Pick a launch date") || d.text.includes("Launch Plan"), false, "no content leaks");
   assert.match(d.headers.get("www-authenticate") ?? "", /Bearer/);
 
@@ -193,6 +194,14 @@ test("an independent agent discovers, requests access to, reads and writes a wor
   assert.equal(one.json.value.content.text, "Pick a launch date");
   const rels = await call(srv.base, "GET", `/v1/workspaces/${ws.rid}/relationships`, { token: agent });
   assert.equal(rels.json.value.containment.length, 2);
+  // Connectors over REST: an agent relates two objects, restyles the line and removes it.
+  const extra = await call(srv.base, "POST", `/v1/workspaces/${ws.rid}/objects`, { token: agent, body: { canvas: canvasRid, type: "shape", x: 600, y: 0, content: { shape: "diamond" } } });
+  const made = await call(srv.base, "POST", `/v1/workspaces/${ws.rid}/relationships`, { token: agent, body: { from: objects.json.value.items[0].rid, to: extra.json.value.rid, kind: "depends-on", style: { line: "elbow" } } });
+  assert.equal(made.status, 201, made.text);
+  const restyled = await call(srv.base, "PATCH", `/v1/workspaces/${ws.rid}/relationships/${made.json.value.rid}`, { token: agent, body: { label: "needs" } });
+  assert.equal(restyled.json.value.label, "needs", restyled.text);
+  assert.equal((await call(srv.base, "DELETE", `/v1/workspaces/${ws.rid}/relationships/${made.json.value.rid}`, { token: agent })).status, 200);
+  await call(srv.base, "DELETE", `/v1/workspaces/${ws.rid}/objects/${extra.json.value.rid}?baseRevision=1`, { token: agent });
   const apps = await call(srv.base, "GET", `/v1/workspaces/${ws.rid}/applications`, { token: agent });
   assert.deepEqual(apps.json.value.items, []);
 

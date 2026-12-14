@@ -281,6 +281,7 @@ test("a package is introduced through the canvas from its artifact's manifest; t
   try {
     await newWorkspace(page, `Packages ${Date.now()}`);
     await page.getByRole("toolbar").getByRole("button", { name: "App" }).click();
+    await page.getByRole("tab", { name: "Package manifest" }).click();
     const dialog = page.getByRole("dialog", { name: "Add a package" });
     await dialog.waitFor();
     // Not an artifact: refused by name, nothing is added.

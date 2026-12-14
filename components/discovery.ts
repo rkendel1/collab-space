@@ -47,7 +47,7 @@ export function discoveryDocument(origin: string) {
     protocol: DISCOVERY_PROTOCOL,
     apiVersion: API_VERSION,
     service: "collab-space",
-    description: "Portable collaborative workspaces: canvases of typed objects (notes, links, images, cards, application instances), addressable by URL, readable and writable by people and independent agents under explicit grants.",
+    description: "Portable collaborative workspaces: canvases of typed objects (notes, cards, shapes, text, frames, tables, drawings, links, images, comments, application instances) joined by connectors, addressable by URL, readable and writable by people and independent agents under explicit grants.",
     origin,
     resolve: {
       workspaceUrl: `${origin}/w/{ref}`,
@@ -90,6 +90,9 @@ const REST = [
   { method: "GET", path: "/v1/workspaces/{ref}/objects/{rid}/history", kind: "query", fn: "objects:history", query: ["after", "limit"] },
   { method: "GET", path: "/v1/workspaces/{ref}/applications", kind: "query", fn: "objects:list", query: ["cursor", "limit"], fixed: { type: "app" } },
   { method: "GET", path: "/v1/workspaces/{ref}/relationships", kind: "query", fn: "relationships:list" },
+  { method: "POST", path: "/v1/workspaces/{ref}/relationships", kind: "mutation", fn: "relationships:create", body: ["from", "to", "kind", "label", "style", "fromSide", "toSide"] },
+  { method: "PATCH", path: "/v1/workspaces/{ref}/relationships/{rid}", kind: "mutation", fn: "relationships:update", body: ["from", "to", "kind", "label", "style", "fromSide", "toSide"], args: { rid: "rid" } },
+  { method: "DELETE", path: "/v1/workspaces/{ref}/relationships/{rid}", kind: "mutation", fn: "relationships:remove", args: { rid: "rid" } },
   { method: "GET", path: "/v1/workspaces/{ref}/history", kind: "query", fn: "workspaces:history", query: ["after", "limit"] },
   { method: "GET", path: "/v1/workspaces/{ref}/export", kind: "query", fn: "workspaces:exportWorkspace" },
   { method: "POST", path: "/v1/workspaces/{ref}/access-requests", kind: "mutation", fn: "sharing:requestAccess", body: ["role", "message"] },

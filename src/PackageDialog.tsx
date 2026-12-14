@@ -4,8 +4,9 @@
  * package is and declares, and asks for the instance configuration its contract requires. The server records a
  * reference and the configuration; the package itself is installed and run by its own host.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Alert, Button, Checkbox, Dialog, FieldGroup, Form, MetadataList, Select, TextField } from "@stack-ui/react";
+import { droppedFile } from "./canvas/dialogs";
 import { configProblem, readPackageManifest, type ConfigSchema } from "../shared/packages";
 
 type Values = Record<string, string | boolean>;
@@ -23,8 +24,8 @@ function toConfig(schema: ConfigSchema, values: Values): Record<string, unknown>
   return out;
 }
 
-export function PackageDialog({ onClose, onIntroduce, busy }: { onClose: () => void; onIntroduce: (manifest: string, config: Record<string, unknown>) => void; busy: boolean }) {
-  const [manifest, setManifest] = useState("");
+export function PackageDialog({ onClose, onIntroduce, busy, initial = "", header }: { onClose: () => void; onIntroduce: (manifest: string, config: Record<string, unknown>) => void; busy: boolean; initial?: string; header?: ReactNode }) {
+  const [manifest, setManifest] = useState(initial);
   const [values, setValues] = useState<Values>({});
   const [tried, setTried] = useState(false);
   const read = useMemo(() => (manifest.trim() ? readPackageManifest(manifest) : null), [manifest]);
@@ -39,7 +40,16 @@ export function PackageDialog({ onClose, onIntroduce, busy }: { onClose: () => v
   };
 
   return (
-    <Dialog id="add-app" open title="Add a package" description="Paste the manifest.json of a package artifact (built with feltkit build --target appboundry). This workspace keeps a reference to that exact artifact and this instance's configuration; the package and its data stay with the package." onClose={onClose}>
+    <Dialog id="add-app" open title="Add a package" description="Paste, or drop here, the manifest.json of a package artifact. It is build output: run feltkit build --target appboundry in the package project and take <name>.app/manifest.json. This workspace keeps a reference to that exact artifact and this instance's configuration; the package and its data stay with the package." onClose={onClose}>
+      {header}
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void droppedFile(e)?.text().then(setManifest);
+        }}
+      >
       <Form label="Add a package" submitLabel="Add to canvas" busy={busy} onSubmit={submit} actions={<Button variant="ghost" label="Cancel" onClick={onClose} />}>
         <TextField id="package-manifest" label="Package manifest (manifest.json)" multiline rows={5} value={manifest} onChange={setManifest} required />
         {read && "problem" in read && <Alert tone="critical" title="Not a package artifact">{read.problem}</Alert>}
@@ -71,6 +81,7 @@ export function PackageDialog({ onClose, onIntroduce, busy }: { onClose: () => v
           </>
         )}
       </Form>
+      </div>
     </Dialog>
   );
 }

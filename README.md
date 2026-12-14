@@ -1,7 +1,7 @@
 # collab-space
 
-Portable collaborative workspaces. A workspace is a set of canvases holding typed objects: notes, links,
-image references, cards and package instances. Its sessions, decisions and commitments carry the work across
+Portable collaborative workspaces. A workspace is a set of canvases holding typed objects (notes, shapes, text,
+frames, tables, drawings, comments, links, embedded apps and package instances) joined by connectors. Its sessions, decisions and commitments carry the work across
 meetings and visits. Every workspace has a stable identity and a shareable
 URL. People use it in the browser; agents discover and use it over HTTP from the URL alone. Access is granted
 explicitly by the owner.
@@ -40,13 +40,14 @@ npm run typecheck
 
 ## Use it
 
-- **People:** create a workspace, add objects from the toolbar, double-click a note or card to edit it, drag to move,
-  use the corner handle to resize, and use Share to copy addresses, make it public, or grant and approve access.
+- **People:** create a workspace and build on the canvas with the toolbar: notes, shapes, connectors, frames,
+  drawing, templates and more, with multi-select, undo, presentation and PNG/SVG export
+  ([docs/CANVAS.md](docs/CANVAS.md)). Use Share to copy addresses, make it public, or grant and approve access.
   Owners create invitation links under Share / invite. Everyone in a workspace sees the others' avatars,
   cursors, and what they are selecting or editing. If someone else saved first, you get a dialog that keeps
   your edit and lets you choose what to save. **Work** opens the panel beside the canvas: sessions, decisions
-  (proposed, then explicitly accepted), commitments, and My work. **App** adds a package from its artifact's
-  manifest.
+  (proposed, then explicitly accepted), commitments, and My work. **App** adds a running web app by its address,
+  or a package from its artifact's manifest.
 - **Agents:** `GET /.well-known/collab-space`, then `GET /w/{ref}` with `Accept: application/json`. To pick up
   where things stand, `GET /v1/workspaces/{ref}/continuity`, then `?since=<seq>` on later visits. See
   [docs/API.md](docs/API.md).
@@ -64,7 +65,7 @@ npm run typecheck
 | `packages/checklist` | an example package: an independent FeltKit application built into an `appboundry.app/1` artifact |
 | `tests/` | domain and model tests (`feltkit test`); `tests/e2e/` HTTP and browser tests |
 | `scripts/` | `e2e.mjs` (one-command acceptance), `container-smoke.sh`, `stack-ui-conformance.mjs` |
-| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [API](docs/API.md), [DEPLOYMENT](docs/DEPLOYMENT.md), [STATUS](docs/STATUS.md), [EVIDENCE](docs/EVIDENCE.md), [PACKAGES](docs/PACKAGES.md), [STACK-UI](docs/STACK-UI.md), [ADRs](docs/adr/) |
+| `docs/` | [ARCHITECTURE](docs/ARCHITECTURE.md), [API](docs/API.md), [DEPLOYMENT](docs/DEPLOYMENT.md), [STATUS](docs/STATUS.md), [EVIDENCE](docs/EVIDENCE.md), [PACKAGES](docs/PACKAGES.md), [CANVAS](docs/CANVAS.md), [STACK-UI](docs/STACK-UI.md), [ADRs](docs/adr/) |
 
 ## Decisions
 

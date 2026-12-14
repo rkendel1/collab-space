@@ -8,7 +8,7 @@
 import { fail } from "@feltdb/feltkit";
 import type { Doc } from "@feltdb/feltkit";
 import { atLeast, effectiveLevel, isRid, RID_PREFIX, type AccessLevel, type ResourceKind } from "../shared/model.js";
-import { changes, grants, slugAliases, workspaces } from "./app.js";
+import { changes, relationships, grants, slugAliases, workspaces } from "./app.js";
 
 type Ctx = {
   db: { get: any; find: any; query: any; count: any };
@@ -117,6 +117,17 @@ export function presentChange(c: Record<string, unknown>): any {
 /** The fields of `record` named in `fields` (history keeps only what changed). */
 export function pick(record: Record<string, unknown>, fields: string[]): Record<string, unknown> {
   return Object.fromEntries(fields.map((f) => [f, record[f]]));
+}
+
+/** A connector cannot outlive either end: removes (and records) the relationships that touch deleted objects. */
+export async function removeConnectors(ctx: any, workspaceRid: string, objectRids: readonly string[]): Promise<void> {
+  if (!objectRids.length) return;
+  const gone = new Set(objectRids);
+  for (const r of await ctx.db.find(relationships, { workspaceRid })) {
+    if (!gone.has(r.from) && !gone.has(r.to)) continue;
+    await ctx.db.delete(relationships, r.id);
+    await record(ctx, workspaceRid, "relationship.deleted", { kind: "relationship", rid: r.rid }, r, undefined);
+  }
 }
 
 /** A record as published: storage internals (FeltDB id, version) removed. */

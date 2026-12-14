@@ -65,7 +65,7 @@ export function merge3(base: string, mine: string, theirs: string): TextMerge {
 }
 
 /** The text fields of each type that may be merged. Everything else in content must agree or be unchanged. */
-export const MERGEABLE_TEXT: Record<string, readonly string[]> = { note: ["text"], card: ["title", "body"] };
+export const MERGEABLE_TEXT: Record<string, readonly string[]> = { note: ["text"], card: ["title", "body"], shape: ["text"], text: ["text"], table: ["text"], frame: ["title"], comment: ["text"] };
 
 /**
  * Merges content field by field: a field changed on one side only takes that side; a text field changed on

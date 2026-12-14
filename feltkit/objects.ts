@@ -6,10 +6,15 @@ import { fail, s } from "@feltdb/feltkit";
 import { DEFAULT_SIZE, OBJECT_TYPES, atLeast, decideUpdate, geometryProblem, initialRevisions, normalizeContent, paths, summarize, urnFor, type ObjectType } from "../shared/model.js";
 import { type Out, changeOut, objectOut } from "./_contracts.js";
 import { app, canvases, changes, objects, packageInstances, workspaces } from "./app.js";
-import { actorOf, clampLimit, levelOn, newRid, pick, presentChange, record, requireWorkspace, strip, insertDoc } from "./_access.js";
+import { actorOf, clampLimit, levelOn, newRid, pick, presentChange, record, requireWorkspace, strip, insertDoc, removeConnectors } from "./_access.js";
 
-/** An app object that shows a package instance may only show one of this workspace's instances. */
-async function checkInstance(ctx: any, workspaceRid: string, content: Record<string, unknown>) {
+/** What content points at must be in this workspace: a package instance it shows, a comment it replies to. */
+async function checkReferences(ctx: any, workspaceRid: string, content: Record<string, unknown>) {
+  // A reply belongs to a comment of the same workspace.
+  if (typeof content.parent === "string") {
+    const [parent] = await ctx.db.find(objects, { rid: content.parent }, { limit: 1 });
+    if (!parent || parent.workspaceRid !== workspaceRid || parent.type !== "comment") fail("INVALID_ARGUMENT", `No comment ${content.parent} in this workspace.`);
+  }
   if (typeof content.instance !== "string") return;
   const [pi] = await ctx.db.find(packageInstances, { rid: content.instance }, { limit: 1 });
   if (!pi || pi.workspaceRid !== workspaceRid) fail("INVALID_ARGUMENT", `No package instance ${content.instance} in this workspace.`);
@@ -91,7 +96,7 @@ export const create = app.mutation({
     content: s.optional(s.record(s.unknown())),
   },
   returns: objectOut,
-  capability: { name: "object.create", description: "Place a new object (note, link, image, card or app placeholder) on a canvas." },
+  capability: { name: "object.create", description: "Place a new object on a canvas: note, card, text, shape, frame, table, link, image, drawing, stamp, comment, embedded web app or app placeholder." },
   retry: { sequenceConflicts: 3 },
   handler: async (ctx, args) => {
     const { workspace: w } = await requireWorkspace(ctx, args.ref, "write");
@@ -103,7 +108,7 @@ export const create = app.mutation({
     if (problem) fail("INVALID_ARGUMENT", problem);
     const normalized = normalizeContent(args.type, args.content ?? {});
     if ("problem" in normalized) fail("INVALID_ARGUMENT", normalized.problem);
-    await checkInstance(ctx, w.rid, normalized.content);
+    await checkReferences(ctx, w.rid, normalized.content);
     const top = await ctx.db.query(objects, { where: [{ field: "canvasRid", eq: c.rid }], orderBy: [{ field: "z", direction: "desc" }], limit: 1 });
     const now = Date.now();
     const by = actorOf(ctx);
@@ -157,7 +162,7 @@ export const update = app.mutation({
     if (args.content !== undefined) {
       const normalized = normalizeContent(o.type as ObjectType, args.content);
       if ("problem" in normalized) fail("INVALID_ARGUMENT", normalized.problem);
-      await checkInstance(ctx, w.rid, normalized.content);
+      await checkReferences(ctx, w.rid, normalized.content);
       requested.content = normalized.content;
     }
     // The decision reads `o`; FeltDB fences that read at commit (ifVersion), so a change committed by
@@ -211,6 +216,7 @@ export const remove = app.mutation({
     }
     await ctx.db.delete(objects, o.id);
     await record(ctx, w.rid, "object.deleted", { kind: "object", rid }, o, undefined, { fromRevision: o.revision });
+    await removeConnectors(ctx, w.rid, [rid]);
     return { deleted: rid, revision: o.revision };
   },
 });

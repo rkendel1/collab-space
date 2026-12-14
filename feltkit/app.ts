@@ -9,7 +9,7 @@
 import { feltkit, s } from "@feltdb/feltkit";
 import { singleSignOn } from "./_sso.js";
 import { decisionOrigin } from "./_contracts.js";
-import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, initialRevisions } from "../shared/model.js";
+import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, SIDES, initialRevisions } from "../shared/model.js";
 
 /**
  * Whether this definition declares the discovery/REST edge (components/discovery.ts). FeltKit serves it: always, in
@@ -164,6 +164,13 @@ export const relationships = app.collection(
     kind: s.string({ minLength: 1, maxLength: 64 }),
     createdAt: s.number(),
     createdBy: actor,
+    /** How it is drawn as a connector. All optional: a relationship written without them is drawn plainly. */
+    label: s.optional(s.string({ maxLength: 200 })),
+    style: s.optional(s.record(s.unknown())),
+    fromSide: s.optional(s.enum(SIDES)),
+    toSide: s.optional(s.enum(SIDES)),
+    updatedAt: s.optional(s.number()),
+    updatedBy: s.optional(actor),
   },
   { unique: [["rid"]], indexes: [{ fields: ["workspaceRid", "rid"] }] },
 );

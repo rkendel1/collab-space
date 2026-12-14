@@ -66,6 +66,9 @@ A URL is never a credential. Public workspaces are readable without a token.
 | GET | `/v1/workspaces/{ref}/objects/{rid}` | read | `objects:get` |
 | GET | `/v1/workspaces/{ref}/applications` | read | `objects:list` (type `app`) |
 | GET | `/v1/workspaces/{ref}/relationships` | read | `relationships:list` |
+| POST | `/v1/workspaces/{ref}/relationships` `{from, to, kind, label?, style?, fromSide?, toSide?}` | write | `relationships:create` |
+| PATCH | `/v1/workspaces/{ref}/relationships/{rid}` `{from?, to?, kind?, label?, style?, fromSide?, toSide?}` | write | `relationships:update` |
+| DELETE | `/v1/workspaces/{ref}/relationships/{rid}` | write | `relationships:remove` |
 | GET | `/v1/workspaces/{ref}/history?after=&limit=` | read | `workspaces:history` |
 | GET | `/v1/workspaces/{ref}/export` | owner | `workspaces:exportWorkspace` |
 | POST | `/v1/workspaces/{ref}/access-requests` `{role, message}` | authenticated | `sharing:requestAccess` |
@@ -157,6 +160,8 @@ Codes:
   `revoked`, `expired` or has `inviter_lost_access`.
 - `RATE_LIMITED`: the cursor channel quota.
 
+Object types and their content, and how relationships are drawn as connectors, are in [CANVAS.md](CANVAS.md).
+
 ## 4. Function API (everything, including what REST does not map)
 
 `POST /api/query/<module>:<fn>` or `/api/mutation/<module>:<fn>` with `{"args": {…}}`.
@@ -167,7 +172,7 @@ Codes:
 | `canvases` | `list {ref}`, `create {ref, name}`, `update {rid, name?, viewport?}`, `remove {rid}` |
 | `objects` | `list {ref, canvas?, type?, cursor?, limit?}`, `onCanvas {ref, canvas}` (live), `get {rid}`, `create {ref, canvas, type, x, y, w?, h?, content?}`, `update {rid, …, baseRevision}`, `remove {rid, baseRevision}`, `history {rid, after?, limit?}` |
 | `presence` | `join {ref, connection, client?, canvas?, activity?, object?}`, `heartbeat {lease, canvas?, activity?, object?}`, `leave {lease}`, `list {ref}` (live), `cursor {ref, connection, canvas, x, y}` (channel `workspace.cursor`, received with `useEvent`/`client.subscribe` and scope = workspace rid) |
-| `relationships` | `list {ref}`, `create {ref, from, to, kind}`, `remove {rid}` |
+| `relationships` | `list {ref}`, `onCanvas {ref, canvas}` (live), `create {ref, from, to, kind, label?, style?, fromSide?, toSide?}`, `update {rid, from?, to?, kind?, label?, style?, fromSide?, toSide?}`, `remove {rid}` |
 | `sharing` | `list {ref}`, `grant {ref, principalId, role, ttlMs?, note?}`, `revoke {ref, grantId}`, `requestAccess {ref, role?, message?}`, `decide {ref, requestId, approve, role?}`, `myRequests {ref}`, `participants {ref}`, `changeRole {ref, grantId, role}`, `invite {ref, role, ttlMs?, intendedFor?, note?}` → `{invitation, token, path}` (token shown once), `invitationList {ref}`, `revokeInvitation {ref, invitation}`, `inspectInvitation {token}`, `acceptInvitation {token}` |
 
 ## 5. AppPort and MCP
@@ -186,10 +191,10 @@ FeltKit publishes Collab Space's **70 capabilities** from the same functions, co
 | `canvas.*` | 4 |
 | `presence.*` | 4 |
 | `promotion.*` | 3 (Slice 4) |
-| `relationship.*` | 3 |
+| `relationship.*` | 4 |
 | `record.history` | 1 |
 
-The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 83 in all. Agents get the same
+The manifest also lists 13 AppPort protocol capabilities (`appport.*`), 84 in all. Agents get the same
 revision checks, grant scoping and revocation through every interface. There is no separate agent endpoint:
 
 - the manifest is at `/appport/manifest`, and discovery at `/.well-known/appport`;

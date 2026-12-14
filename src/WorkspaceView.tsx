@@ -159,7 +159,7 @@ export function WorkspaceView({ route, signedIn, principalId, onError, onInfo, o
         <Button label={level === "admin" ? "Share / invite" : "Share"} attrs={{ "aria-expanded": shareOpen ? "true" : "false" }} onClick={() => setShareOpen((v) => !v)} />
       </div>
       <div className="collab-space-workspace__body">
-        <Canvas key={current.rid} workspace={w} canvas={current} canWrite={canWrite} signedIn={signedIn} presence={presenceOn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
+        <Canvas key={current.rid} workspace={w} canvas={current} canvases={list} canWrite={canWrite} signedIn={signedIn} presence={presenceOn} focusObject={route.object} connection={connection} participants={participants} onActivity={onActivity} onError={onError} />
         {work.open && (
           <WorkPanel
             workspace={w}

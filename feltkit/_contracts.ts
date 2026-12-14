@@ -6,7 +6,7 @@ import { s, type Schema } from "@feltdb/feltkit";
 
 /** The TypeScript type a contract describes. */
 export type Out<S> = S extends Schema<infer T> ? T : never;
-import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES } from "../shared/model.js";
+import { COMMITMENT_STATUSES, DECISION_STATUSES, OBJECT_TYPES, REF_KINDS, REF_RELATIONS, SESSION_STATUSES, SIDES } from "../shared/model.js";
 
 export const actorOut = s.object({ id: s.string(), type: s.enum(["user", "agent", "service", "anonymous"]), displayName: s.optional(s.string()) });
 export const revisionsOut = s.object({ geometry: s.number(), layer: s.number(), canvas: s.number(), content: s.number() });
@@ -89,7 +89,22 @@ export const changeOut = s.object({
   after: s.optional(s.unknown()),
 });
 
-export const relationshipOut = s.object({ id: s.string(), rid: s.string(), workspaceRid: s.string(), from: s.string(), to: s.string(), kind: s.string(), createdAt: s.number(), createdBy: actorOut });
+export const relationshipOut = s.object({
+  id: s.string(),
+  rid: s.string(),
+  workspaceRid: s.string(),
+  from: s.string(),
+  to: s.string(),
+  kind: s.string(),
+  createdAt: s.number(),
+  createdBy: actorOut,
+  label: s.optional(s.string()),
+  style: s.optional(s.record(s.unknown())),
+  fromSide: s.optional(s.enum(SIDES)),
+  toSide: s.optional(s.enum(SIDES)),
+  updatedAt: s.optional(s.number()),
+  updatedBy: s.optional(actorOut),
+});
 
 export const grantOut = s.object({
   grantId: s.string(),

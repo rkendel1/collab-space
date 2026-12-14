@@ -3,7 +3,7 @@ import { fail, s } from "@feltdb/feltkit";
 import { paths, urnFor } from "../shared/model.js";
 import { type Out, canvasOut } from "./_contracts.js";
 import { app, canvases, objects } from "./app.js";
-import { actorOf, newRid, record, requireWorkspace, strip, insertDoc } from "./_access.js";
+import { actorOf, newRid, record, requireWorkspace, strip, insertDoc, removeConnectors } from "./_access.js";
 
 function present(c: any, workspaceRef: string): Out<typeof canvasOut> {
   return { id: urnFor("canvas", c.rid), ...(strip(c) as any), path: paths.canvas(workspaceRef, c.rid) };
@@ -71,6 +71,7 @@ export const remove = app.mutation({
       await ctx.db.delete(objects, o.id);
       await record(ctx, w.rid, "object.deleted", { kind: "object", rid: o.rid }, o, undefined);
     }
+    await removeConnectors(ctx, w.rid, contents.map((o) => o.rid));
     await ctx.db.delete(canvases, c.id);
     await record(ctx, w.rid, "canvas.deleted", { kind: "canvas", rid }, c, undefined);
     return { deleted: rid, objectsDeleted: contents.length };

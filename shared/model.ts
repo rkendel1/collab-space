@@ -100,7 +100,7 @@ export function effectiveLevel(
 
 /* ------------------------------------------------------------------ objects */
 
-export const OBJECT_TYPES = ["note", "link", "image", "card", "app"] as const;
+export const OBJECT_TYPES = ["note", "link", "image", "card", "app", "shape", "text", "frame", "draw", "stamp", "table", "embed", "comment"] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
 export const APP_STATUSES = ["placeholder", "stopped", "starting", "running", "failed"] as const;
@@ -114,9 +114,63 @@ export const DEFAULT_SIZE: Record<ObjectType, { w: number; h: number }> = {
   image: { w: 320, h: 220 },
   card: { w: 260, h: 180 },
   app: { w: 420, h: 300 },
+  shape: { w: 180, h: 120 },
+  text: { w: 260, h: 48 },
+  frame: { w: 800, h: 500 },
+  draw: { w: 200, h: 120 },
+  stamp: { w: 56, h: 56 },
+  table: { w: 420, h: 160 },
+  embed: { w: 640, h: 420 },
+  comment: { w: 40, h: 40 },
 };
 
-export const NOTE_COLORS = ["yellow", "blue", "green", "pink", "purple", "gray"] as const;
+export const NOTE_COLORS = ["yellow", "blue", "green", "pink", "purple", "gray", "red", "orange", "white", "black"] as const;
+
+export const SHAPE_KINDS = [
+  "rectangle", "rounded", "ellipse", "triangle", "right-triangle", "diamond", "parallelogram", "trapezoid", "pentagon", "hexagon", "octagon",
+  "star", "cross", "arrow-right", "arrow-left", "arrow-double", "chevron", "callout", "cloud", "cylinder", "document", "terminator",
+  "predefined-process", "manual-input", "delay", "brace-left", "brace-right",
+] as const;
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
+export const TEXT_SIZES = ["s", "m", "l", "xl"] as const;
+export const TEXT_ALIGNS = ["left", "center", "right"] as const;
+export const DRAW_MAX_POINTS = 2000;
+
+/* ------------------------------------------------------------------ connectors (styled relationships) */
+
+export const CONNECTOR_LINES = ["straight", "elbow", "curved"] as const;
+export const CONNECTOR_CAPS = ["none", "arrow", "dot", "diamond"] as const;
+export const SIDES = ["top", "right", "bottom", "left"] as const;
+export type Side = (typeof SIDES)[number];
+export interface ConnectorStyle {
+  line?: (typeof CONNECTOR_LINES)[number];
+  start?: (typeof CONNECTOR_CAPS)[number];
+  end?: (typeof CONNECTOR_CAPS)[number];
+  dashed?: boolean;
+  color?: (typeof NOTE_COLORS)[number];
+  width?: number;
+}
+
+/** Validates how a relationship is drawn. Unknown keys are dropped, like object content. */
+export function normalizeConnectorStyle(raw: unknown): { style: ConnectorStyle } | { problem: string } {
+  const c = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const style: Record<string, unknown> = {};
+  const choices: [string, readonly string[]][] = [["line", CONNECTOR_LINES], ["start", CONNECTOR_CAPS], ["end", CONNECTOR_CAPS], ["color", NOTE_COLORS]];
+  for (const [key, allowed] of choices) {
+    if (c[key] === undefined) continue;
+    if (!allowed.includes(c[key] as string)) return { problem: `style.${key} is one of ${allowed.join(", ")}.` };
+    style[key] = c[key];
+  }
+  if (c.dashed !== undefined) {
+    if (typeof c.dashed !== "boolean") return { problem: "style.dashed is true or false." };
+    style.dashed = c.dashed;
+  }
+  if (c.width !== undefined) {
+    if (typeof c.width !== "number" || !(c.width >= 1 && c.width <= 12)) return { problem: "style.width is between 1 and 12." };
+    style.width = c.width;
+  }
+  return { style: style as ConnectorStyle };
+}
 
 function isHttpUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
@@ -139,6 +193,49 @@ function str(value: unknown, max: number, required: boolean): string | null | un
  * exactly what this returns: unknown keys are dropped, so every stored object has a documented shape.
  */
 export function normalizeContent(type: ObjectType, raw: unknown): { content: Record<string, unknown> } | { problem: string } {
+  const result = normalizeTyped(type, raw);
+  // An object showing a package instance holds only the instance id: nothing is added to it.
+  if ("problem" in result || result.content.instance !== undefined) return result;
+  const common = normalizeCommon((raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>);
+  return "problem" in common ? common : { content: { ...result.content, ...common.content } };
+}
+
+/** A link from an item to somewhere else: a web address, or a resource path of this application (/w/…). */
+export function isItemLink(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  return (value.startsWith("/w/") && !/[\s\\]/.test(value)) || isHttpUrl(value);
+}
+
+/** Fields any item may carry: a link, its group, a lock and a rotation. Absent means none. */
+function normalizeCommon(c: Record<string, unknown>): { content: Record<string, unknown> } | { problem: string } {
+  const out: Record<string, unknown> = {};
+  if (c.link !== undefined && c.link !== null && c.link !== "") {
+    if (!isItemLink(c.link)) return { problem: "link is an http(s) URL or a workspace path (/w/…)." };
+    out.link = c.link;
+  }
+  if (c.group !== undefined && c.group !== null && c.group !== "") {
+    if (typeof c.group !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(c.group)) return { problem: "group is a short identifier (letters, digits, _ and -)." };
+    out.group = c.group;
+  }
+  if (c.locked !== undefined && typeof c.locked !== "boolean") return { problem: "locked is true or false." };
+  if (c.locked) out.locked = true;
+  if (c.rotation !== undefined) {
+    if (typeof c.rotation !== "number" || !Number.isFinite(c.rotation)) return { problem: "rotation is a number of degrees." };
+    const r = ((c.rotation % 360) + 360) % 360;
+    if (r) out.rotation = r;
+  }
+  return { content: out };
+}
+
+/** An optional value from a fixed list: undefined when absent, null when it is not on the list. */
+function oneOf(value: unknown, allowed: readonly string[]): string | null | undefined {
+  if (value === undefined || value === null) return undefined;
+  return typeof value === "string" && allowed.includes(value) ? value : null;
+}
+
+const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+function normalizeTyped(type: ObjectType, raw: unknown): { content: Record<string, unknown> } | { problem: string } {
   const c = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   const color = c.color === undefined ? undefined : (NOTE_COLORS as readonly string[]).includes(c.color as string) ? (c.color as string) : null;
   if (color === null) return { problem: `color is one of ${NOTE_COLORS.join(", ")}.` };
@@ -193,6 +290,64 @@ export function normalizeContent(type: ObjectType, raw: unknown): { content: Rec
       if (!(APP_STATUSES as readonly string[]).includes(status as string)) return { problem: `status is one of ${APP_STATUSES.join(", ")}.` };
       return { content: { appId, appVersion: appVersion ?? "0.0.0", manifest: (c.manifest as string | undefined) ?? null, config, stateRef: stateRef ?? null, capabilities: caps, status } };
     }
+    case "shape": {
+      const shape = oneOf(c.shape ?? "rectangle", SHAPE_KINDS);
+      if (!shape) return { problem: `shape is one of ${SHAPE_KINDS.join(", ")}.` };
+      const text = str(c.text, 10_000, false);
+      if (text === null) return { problem: "A shape's text is a string of at most 10000 characters." };
+      const stroke = oneOf(c.stroke, NOTE_COLORS);
+      const size = oneOf(c.size, TEXT_SIZES);
+      const align = oneOf(c.align, TEXT_ALIGNS);
+      if (stroke === null || size === null || align === null) return { problem: "A shape's stroke, size or align is not a known value." };
+      if (c.dashed !== undefined && typeof c.dashed !== "boolean") return { problem: "dashed is true or false." };
+      return { content: defined({ shape, text: text ?? "", color, stroke, size, align, dashed: c.dashed || undefined }) };
+    }
+    case "text": {
+      const text = str(c.text, 10_000, false);
+      const size = oneOf(c.size, TEXT_SIZES);
+      const align = oneOf(c.align, TEXT_ALIGNS);
+      if (text === null || size === null || align === null) return { problem: "A text item has text (≤ 10000 characters) and an optional size and align." };
+      return { content: defined({ text: text ?? "", color, size, align }) };
+    }
+    case "frame": {
+      const title = str(c.title, 200, false);
+      if (title === null) return { problem: "A frame's title is at most 200 characters." };
+      return { content: defined({ title: title ?? "", color }) };
+    }
+    case "table": {
+      // One line per row, cells separated by "|": plain text, so concurrent edits merge like a note's (ADR 009).
+      const text = str(c.text, 20_000, false);
+      if (text === null) return { problem: "A table's text is at most 20000 characters: one row per line, cells separated by |." };
+      return { content: defined({ text: text ?? "", color }) };
+    }
+    case "draw": {
+      const points = c.points;
+      const unit = (n: unknown) => typeof n === "number" && n >= 0 && n <= 1;
+      if (!Array.isArray(points) || points.length < 2 || points.length > DRAW_MAX_POINTS || points.some((p) => !Array.isArray(p) || p.length !== 2 || !unit(p[0]) || !unit(p[1])))
+        return { problem: `points is 2–${DRAW_MAX_POINTS} [x, y] pairs, each between 0 and 1 (fractions of the object's box).` };
+      const width = c.width === undefined ? 3 : c.width;
+      if (typeof width !== "number" || !(width >= 1 && width <= 40)) return { problem: "A stroke's width is between 1 and 40." };
+      const head = oneOf(c.head, ["arrow"]);
+      if (head === null) return { problem: 'head is "arrow" when given.' };
+      return { content: defined({ points, width, color, head, highlight: c.highlight === true || undefined }) };
+    }
+    case "stamp": {
+      const emoji = str(c.emoji, 16, true);
+      if (!emoji) return { problem: "A stamp has an emoji (at most 16 characters)." };
+      return { content: { emoji } };
+    }
+    case "embed": {
+      if (!isHttpUrl(c.url)) return { problem: "An embedded app's url is an http(s) URL." };
+      const title = str(c.title, 200, false);
+      if (title === null) return { problem: "A title is at most 200 characters." };
+      return { content: { url: c.url, title: title ?? "" } };
+    }
+    case "comment": {
+      const text = str(c.text, 4_000, false);
+      if (text === null) return { problem: "A comment is at most 4000 characters." };
+      if (c.parent !== undefined && !(typeof c.parent === "string" && isRid("object", c.parent))) return { problem: "parent is the comment (ob_…) this one replies to." };
+      return { content: defined({ text: text ?? "", parent: c.parent, resolved: c.resolved === true || undefined }) };
+    }
   }
 }
 
@@ -228,6 +383,21 @@ export function summarize(type: ObjectType, content: Record<string, unknown>): s
       return `${content.alt || "image"} (${content.src})`;
     case "app":
       return `application ${content.appId}@${content.appVersion} (${content.status})`;
+    case "shape":
+      return `${content.shape}${content.text ? `: ${content.text}` : ""}`.slice(0, 280);
+    case "text":
+    case "table":
+      return String(content.text ?? "").slice(0, 280);
+    case "frame":
+      return `frame ${content.title || "(untitled)"}`;
+    case "draw":
+      return content.head ? "arrow" : "drawing";
+    case "stamp":
+      return `stamp ${content.emoji}`;
+    case "embed":
+      return `${content.title || content.url}`;
+    case "comment":
+      return `comment: ${String(content.text ?? "")}`.slice(0, 280);
   }
 }
 
